@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Sliders, Sun, Eye, Sparkles, Wand2, RefreshCw } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
+import { DEFAULT_PREVIEW_FRAME } from "@unierax/shared";
 
 export function EnhancementLab() {
   const [sliderPos, setSliderPos] = useState(50);
@@ -147,7 +148,7 @@ export function EnhancementLab() {
               {/* BEFORE (Raw) */}
               <div className="absolute inset-0">
                 <img
-                  src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80"
+                  src={DEFAULT_PREVIEW_FRAME}
                   alt="Raw footage"
                   className="w-full h-full object-cover"
                 />
@@ -163,7 +164,7 @@ export function EnhancementLab() {
               >
                 <div className="w-full h-full relative" style={{ width: "100%", minWidth: "100%" }}>
                   <img
-                    src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80"
+                    src={DEFAULT_PREVIEW_FRAME}
                     alt="Graded footage"
                     className="w-full h-full object-cover max-w-none"
                     style={{

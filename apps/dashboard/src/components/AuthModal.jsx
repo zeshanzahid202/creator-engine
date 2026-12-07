@@ -81,7 +81,7 @@ export function AuthModal() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Muhammad Zeshan"
+                  placeholder="Alex Morgan"
                   className="w-full pl-9 pr-3 py-2 rounded-xl bg-pearl-elevated dark:bg-obsidian-elevated border border-pearl-border dark:border-obsidian-border text-xs text-pearl-text dark:text-white focus:outline-none focus:border-obsidian-accent"
                 />
               </div>
@@ -99,7 +99,7 @@ export function AuthModal() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="creator@unierax.com"
+                placeholder="creator@studio.example"
                 className="w-full pl-9 pr-3 py-2 rounded-xl bg-pearl-elevated dark:bg-obsidian-elevated border border-pearl-border dark:border-obsidian-border text-xs text-pearl-text dark:text-white focus:outline-none focus:border-obsidian-accent"
               />
             </div>

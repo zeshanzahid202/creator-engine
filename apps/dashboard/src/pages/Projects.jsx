@@ -19,15 +19,11 @@ import {
   RefreshCw
 } from "lucide-react";
 import { Badge, Button, Card, StateBadge } from "@unierax/ui";
+import { DEFAULT_STUDIO_THUMBS } from "@unierax/shared";
 import { useWorkspace } from "../contexts/WorkspaceContext.jsx";
 import { apiClient } from "../services/apiClient.js";
 
-const DEFAULT_THUMBS = [
-  "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1551836022-d5d88e9218df?w=600&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1531482615713-2afd69097998?w=600&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&auto=format&fit=crop&q=80"
-];
+const DEFAULT_THUMBS = DEFAULT_STUDIO_THUMBS;
 
 export function Projects() {
   const { activeWorkspace } = useWorkspace();

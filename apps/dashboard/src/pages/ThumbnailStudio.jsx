@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Image, Type, Square, Download, Sparkles, Layers, Sliders, Palette } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
+import { DEFAULT_PREVIEW_FRAME } from "@unierax/shared";
 
 export function ThumbnailStudio() {
   const [headline, setHeadline] = useState("THE $100K VIDEO SECRET");
@@ -74,7 +75,7 @@ export function ThumbnailStudio() {
             {/* Thumbnail Canvas Frame */}
             <div className="w-[420px] aspect-video bg-obsidian-surface rounded-xl overflow-hidden relative shadow-2xl border-2 border-obsidian-border flex flex-col justify-between p-6">
               <img
-                src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80"
+                src={DEFAULT_PREVIEW_FRAME}
                 alt="Thumbnail subject"
                 className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none"
               />

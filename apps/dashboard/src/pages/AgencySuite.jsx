@@ -98,9 +98,9 @@ export function ClientManagement() {
 
 export function TeamCollaboration() {
   const members = [
-    { name: "Zeshan Zahid", role: "Owner & Lead Architect", email: "zeshan@unierax.io", status: "Active" },
-    { name: "Sarah Chen", role: "Senior Video Editor", email: "sarah@unierax.io", status: "Active" },
-    { name: "Marcus Miller", role: "Copywriter & Hook Strategist", email: "marcus@unierax.io", status: "Active" }
+    { name: "Alex Morgan", role: "Owner & Lead Architect", email: "alex@studio.example", status: "Active" },
+    { name: "Sarah Chen", role: "Senior Video Editor", email: "sarah@studio.example", status: "Active" },
+    { name: "Marcus Miller", role: "Copywriter & Hook Strategist", email: "marcus@studio.example", status: "Active" }
   ];
 
   return (

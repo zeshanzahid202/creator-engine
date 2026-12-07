@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Smartphone, Sparkles, Move, Eye, Check, Sliders } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
+import { DEFAULT_PREVIEW_FRAME } from "@unierax/shared";
 
 export function SmartReframeStudio() {
   const [format, setFormat] = useState("9:16");
@@ -95,7 +96,7 @@ export function SmartReframeStudio() {
               </div>
               <div className="aspect-video w-full bg-obsidian-surface rounded-xl overflow-hidden relative border border-zinc-800 shadow-md">
                 <img
-                  src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80"
+                  src={DEFAULT_PREVIEW_FRAME}
                   alt="Source 16:9"
                   className="w-full h-full object-cover opacity-75"
                 />
@@ -128,7 +129,7 @@ export function SmartReframeStudio() {
                 }`}
               >
                 <img
-                  src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80"
+                  src={DEFAULT_PREVIEW_FRAME}
                   alt="Output 9:16"
                   className="w-full h-full object-cover"
                   style={{

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { SunMedium, Palette, Sparkles, Sliders, Check } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
+import { DEFAULT_PREVIEW_FRAME } from "@unierax/shared";
 
 export function ColorGradingStudio() {
   const [lut, setLut] = useState("cyberpunk");
@@ -89,7 +90,7 @@ export function ColorGradingStudio() {
           <div className="p-6 rounded-2xl bg-zinc-950 border border-pearl-border dark:border-obsidian-border shadow-2xl flex flex-col items-center justify-center">
             <div className="w-full aspect-video rounded-xl overflow-hidden relative shadow-2xl">
               <img
-                src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=800&auto=format&fit=crop&q=80"
+                src={DEFAULT_PREVIEW_FRAME}
                 alt="Color Graded"
                 className="w-full h-full object-cover"
                 style={{

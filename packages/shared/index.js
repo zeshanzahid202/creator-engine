@@ -1,14 +1,25 @@
 /**
- * UniEraX Creator Engine - Shared Constants & Metadata
+ * Creator Engine - Shared Constants, White-Label Brand Config & Offline Media Previews
  */
 
+export { DEFAULT_PREVIEW_FRAME, DEFAULT_STUDIO_THUMBS } from "./sampleMedia.js";
+
+const _env = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env : {};
+
+export const WHITE_LABEL_BRAND = {
+  productName: _env.VITE_BRAND_PRODUCT_NAME || "Creator Engine",
+  organizationLabel: _env.VITE_BRAND_ORG_LABEL || "UniEraX",
+  tagline: _env.VITE_BRAND_TAGLINE || "One Video. Endless Possibilities.",
+  authIssuer: _env.VITE_AUTH_ISSUER || "creator-engine",
+};
+
 export const APP_CONFIG = {
-  name: "UniEraX Creator Engine",
-  tagline: "One Video. Endless Possibilities.",
+  name: _env.VITE_APP_NAME || WHITE_LABEL_BRAND.productName,
+  tagline: WHITE_LABEL_BRAND.tagline,
   version: "1.0.0-phase1",
-  apiUrl: "http://localhost:8000/api/v1",
-  websiteUrl: "http://localhost:3000",
-  dashboardUrl: "http://localhost:3001"
+  apiUrl: _env.VITE_API_URL || "http://localhost:8000/api/v1",
+  websiteUrl: _env.VITE_WEBSITE_URL || "http://localhost:3000",
+  dashboardUrl: _env.VITE_DASHBOARD_URL || "http://localhost:3001"
 };
 
 export const THEME_MODES = {

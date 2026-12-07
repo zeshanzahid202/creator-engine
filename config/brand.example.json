@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "productName": "Creator Engine",
+  "organizationLabel": "Acquirer Studio",
+  "tagline": "Brand-Governed Creative Automation Infrastructure",
+  "supportEmail": "support@creator-engine.example",
+  "authIssuer": "creator-engine",
+  "primaryAccentHex": "#7650D7",
+  "secondaryAccentHex": "#49D5DF",
+  "surfaceDarkHex": "#101116",
+  "surfaceLightHex": "#F6F6FA",
+  "fontPolicy": "system-sans-and-mono-with-optional-selfhosted-webfonts"
+}

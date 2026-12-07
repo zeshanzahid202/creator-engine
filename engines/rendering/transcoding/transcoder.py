@@ -6,7 +6,7 @@ Compiles high-efficiency, faststart H.264/AAC proxies for immediate browser play
 import os
 import logging
 from typing import Optional, Callable, Dict, Any
-from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, run_async_command
+from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, resolve_codec_profile, run_async_command
 
 logger = logging.getLogger("unierax.transcoder")
 
@@ -16,11 +16,13 @@ async def generate_playback_proxy(
     max_height: int = 720,
     crf: int = 24,
     preset: str = "veryfast",
+    video_codec: Optional[str] = None,
+    audio_codec: Optional[str] = None,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     timeout_seconds: float = 600.0
 ) -> str:
     r"""
-    Transcode input video to browser-playable H.264 / AAC MP4 with faststart.
+    Transcode input video to browser-playable proxy using configured runtime codec profile.
     Scale down if height > max_height, keeping aspect ratio even (scale=-2:min(ih\,720)).
     """
     if not os.path.isfile(input_path):
@@ -31,21 +33,21 @@ async def generate_playback_proxy(
 
     # Scale to max height while keeping width even (-2)
     scale_filter = f"scale=-2:'min(ih,{max_height})'"
+    profile = resolve_codec_profile(
+        output_path=output_path,
+        video_codec=video_codec,
+        audio_codec=audio_codec,
+        preset=preset,
+        crf=crf,
+        audio_bitrate="128k",
+    )
 
     cmd = [
         ffmpeg_bin,
         "-y",
         "-i", input_path,
         "-vf", scale_filter,
-        "-c:v", "libx264",
-        "-preset", preset,
-        "-crf", str(crf),
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "128k",
-        "-ar", "48000",
-        "-ac", "2",
-        "-movflags", "+faststart",
+        *profile.output_args,
         "-progress", "pipe:1",
         output_path
     ]

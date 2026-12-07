@@ -6,7 +6,7 @@ Transforms video aspect ratios (9:16, 16:9, 1:1, 4:5) using Fit (pad) and Fill (
 import os
 import logging
 from typing import Optional, Callable, Dict, Any, Tuple
-from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, run_async_command
+from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, resolve_codec_profile, run_async_command
 
 logger = logging.getLogger("unierax.reframing")
 
@@ -67,6 +67,8 @@ async def convert_aspect_ratio(
     bg_color: str = "black",
     crf: int = 21,
     preset: str = "medium",
+    video_codec: Optional[str] = None,
+    audio_codec: Optional[str] = None,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     timeout_seconds: float = 900.0
 ) -> str:
@@ -80,20 +82,21 @@ async def convert_aspect_ratio(
     ffmpeg_bin = get_ffmpeg_binary()
 
     vf_filter = build_reframe_filter(target_aspect, mode=mode, bg_color=bg_color)
+    profile = resolve_codec_profile(
+        output_path=output_path,
+        video_codec=video_codec,
+        audio_codec=audio_codec,
+        preset=preset,
+        crf=crf,
+        audio_bitrate="192k",
+    )
 
     cmd = [
         ffmpeg_bin,
         "-y",
         "-i", input_path,
         "-vf", vf_filter,
-        "-c:v", "libx264",
-        "-preset", preset,
-        "-crf", str(crf),
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ar", "48000",
-        "-movflags", "+faststart",
+        *profile.output_args,
         "-progress", "pipe:1",
         output_path
     ]

@@ -12,6 +12,16 @@ from engines.rendering.reframing.converter import convert_aspect_ratio
 from engines.rendering.exports.exporter import render_final_export
 from engines.rendering.progress.parser import ProgressTracker
 from engines.rendering.previews.preview_service import process_media_previews
+from engines.rendering.utils.ffmpeg_base import (
+    CodecProfile,
+    CodecUnavailableError,
+    MediaLicensePolicyError,
+    MediaRuntimeCapabilities,
+    MediaRuntimeConfig,
+    MediaRuntimeError,
+    detect_media_runtime_capabilities,
+    resolve_codec_profile,
+)
 
 __all__ = [
     "probe_media_file",
@@ -25,5 +35,13 @@ __all__ = [
     "convert_aspect_ratio",
     "render_final_export",
     "ProgressTracker",
-    "process_media_previews"
+    "process_media_previews",
+    "CodecProfile",
+    "CodecUnavailableError",
+    "MediaLicensePolicyError",
+    "MediaRuntimeCapabilities",
+    "MediaRuntimeConfig",
+    "MediaRuntimeError",
+    "detect_media_runtime_capabilities",
+    "resolve_codec_profile",
 ]

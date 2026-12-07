@@ -1,16 +1,26 @@
 """
-UniEraX Creator Engine — FFmpeg Base Subprocess Execution Service
-Safe, non-shell argument-array execution with resource timeout and cancellation.
+UniEraX Creator Engine — Configurable FFmpeg Runtime & Safe Subprocess Service
+Safe, non-shell argument-array execution, dynamic binary discovery, build-flag inspection,
+and configurable commercial/royalty-free codec selection.
 """
 
-import os
-import shutil
+from __future__ import annotations
+
 import asyncio
-import subprocess
 import logging
-from typing import List, Tuple, Optional, Callable, Dict, Any
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("unierax.ffmpeg")
+
+_GPL_VIDEO_ENCODERS = frozenset({"libx264", "libx264rgb", "libx265", "libxvid", "libxavs2"})
+_WEBM_VIDEO_ENCODERS = frozenset({"libvpx-vp9", "libvpx", "libsvtav1", "libaom-av1", "vp8_vaapi", "vp9_vaapi", "vp9_qsv"})
+_WEBM_AUDIO_ENCODERS = frozenset({"libopus", "libvorbis", "opus", "vorbis"})
+
 
 class FFmpegExecutionError(Exception):
     def __init__(self, message: str, returncode: int = -1, stderr: str = ""):
@@ -19,43 +29,361 @@ class FFmpegExecutionError(Exception):
         self.stderr = stderr
 
 
-def get_ffmpeg_binary() -> str:
-    """Locate the ffmpeg binary on the system."""
-    binary = shutil.which("ffmpeg")
-    if not binary:
-        # Common Windows winget / local paths
-        candidates = [
-            os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\BtbN.FFmpeg.GPL_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-N-118437-g3c5d762e5b-win64-gpl\bin\ffmpeg.exe"),
-            r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
-            r"C:\ffmpeg\bin\ffmpeg.exe"
-        ]
-        for c in candidates:
-            if os.path.isfile(c):
-                return c
-        raise RuntimeError("FFmpeg executable not found in PATH or standard installation locations.")
-    return binary
+class MediaRuntimeError(RuntimeError):
+    """Raised when the configured FFmpeg/FFprobe runtime cannot be resolved or inspected."""
 
 
-def get_ffprobe_binary() -> str:
-    """Locate the ffprobe binary on the system."""
-    binary = shutil.which("ffprobe")
-    if not binary:
-        candidates = [
-            os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages\BtbN.FFmpeg.GPL_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-N-118437-g3c5d762e5b-win64-gpl\bin\ffprobe.exe"),
-            r"C:\Program Files\ffmpeg\bin\ffprobe.exe",
-            r"C:\ffmpeg\bin\ffprobe.exe"
-        ]
-        for c in candidates:
-            if os.path.isfile(c):
-                return c
-        raise RuntimeError("FFprobe executable not found in PATH or standard installation locations.")
-    return binary
+class CodecUnavailableError(MediaRuntimeError):
+    """Raised when a requested video or audio codec is unavailable or incompatible."""
+
+
+class MediaLicensePolicyError(MediaRuntimeError):
+    """Raised when runtime binary build flags or codec selection violate configured license policy."""
+
+
+@dataclass(frozen=True)
+class MediaRuntimeConfig:
+    """Runtime configuration resolved from environment variables or explicit overrides."""
+
+    ffmpeg_path: str = ""
+    ffprobe_path: str = ""
+    video_codec: str = "auto"
+    audio_codec: str = "auto"
+    allow_gpl_codecs: bool = False
+    require_lgpl: bool = False
+
+    @classmethod
+    def from_env(cls) -> "MediaRuntimeConfig":
+        """Build a MediaRuntimeConfig snapshot from current process environment."""
+        return cls(
+            ffmpeg_path=os.getenv("FFMPEG_PATH", "").strip(),
+            ffprobe_path=os.getenv("FFPROBE_PATH", "").strip(),
+            video_codec=(os.getenv("MEDIA_VIDEO_CODEC") or os.getenv("VIDEO_CODEC") or "auto").strip(),
+            audio_codec=(os.getenv("MEDIA_AUDIO_CODEC") or os.getenv("AUDIO_CODEC") or "auto").strip(),
+            allow_gpl_codecs=os.getenv("MEDIA_ALLOW_GPL_CODECS", "false").lower() in ("true", "1", "yes"),
+            require_lgpl=os.getenv("MEDIA_REQUIRE_LGPL", "false").lower() in ("true", "1", "yes"),
+        )
+
+
+@dataclass(frozen=True)
+class MediaRuntimeCapabilities:
+    """Inspected capabilities and build-flag license posture for a resolved FFmpeg runtime."""
+
+    ffmpeg_path: str
+    ffprobe_path: Optional[str]
+    ffmpeg_version: str
+    configuration_flags: Tuple[str, ...]
+    gpl_enabled: bool
+    version3_enabled: bool
+    nonfree_enabled: bool
+    lgpl_compatible: bool
+    license_posture: str
+    video_encoders: Tuple[str, ...] = field(default_factory=tuple)
+    audio_encoders: Tuple[str, ...] = field(default_factory=tuple)
+    video_decoders: Tuple[str, ...] = field(default_factory=tuple)
+    audio_decoders: Tuple[str, ...] = field(default_factory=tuple)
+
+    def to_summary(self) -> Dict[str, Any]:
+        """Return a safe, path-redacted runtime summary suitable for diagnostics and health checks."""
+        return {
+            "available": True,
+            "ffmpeg_version": self.ffmpeg_version,
+            "license_posture": self.license_posture,
+            "gpl_enabled": self.gpl_enabled,
+            "version3_enabled": self.version3_enabled,
+            "nonfree_enabled": self.nonfree_enabled,
+            "lgpl_compatible": self.lgpl_compatible,
+            "royalty_free_webm_ready": any(c in self.video_encoders for c in ("libvpx-vp9", "libvpx"))
+            and any(c in self.audio_encoders for c in ("libopus", "libvorbis")),
+            "openh264_ready": "libopenh264" in self.video_encoders,
+            "svt_av1_ready": "libsvtav1" in self.video_encoders,
+            "video_encoder_count": len(self.video_encoders),
+            "audio_encoder_count": len(self.audio_encoders),
+        }
+
+
+@dataclass(frozen=True)
+class CodecProfile:
+    """Resolved container + video/audio codec argument list for an FFmpeg encode call."""
+
+    container: str
+    video_codec: str
+    audio_codec: str
+    output_args: Tuple[str, ...]
+
+
+def _resolve_binary(tool_name: str, env_var: str, explicit_override: Optional[str] = None) -> str:
+    """Resolve an FFmpeg/FFprobe executable without relying on user-local GPL package paths."""
+    configured = (explicit_override if explicit_override is not None else os.getenv(env_var, "")).strip()
+    if configured:
+        if os.path.isfile(configured):
+            return os.path.abspath(configured)
+        raise MediaRuntimeError(f"{env_var} points to a missing binary: {configured}")
+
+    discovered = shutil.which(tool_name)
+    if discovered:
+        return discovered
+
+    exe_suffix = ".exe" if os.name == "nt" else ""
+    candidates = [
+        os.path.join(r"C:\Program Files\ffmpeg\bin", f"{tool_name}{exe_suffix}"),
+        os.path.join(r"C:\ffmpeg\bin", f"{tool_name}{exe_suffix}"),
+        f"/usr/local/bin/{tool_name}",
+        f"/usr/bin/{tool_name}",
+    ]
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+
+    raise MediaRuntimeError(
+        f"{tool_name} executable not found. Configure {env_var} or install {tool_name} on PATH."
+    )
+
+
+def get_ffmpeg_binary(explicit_path: Optional[str] = None) -> str:
+    """Locate the configured ffmpeg executable."""
+    return _resolve_binary("ffmpeg", "FFMPEG_PATH", explicit_override=explicit_path)
+
+
+def get_ffprobe_binary(explicit_path: Optional[str] = None) -> str:
+    """Locate the configured ffprobe executable."""
+    return _resolve_binary("ffprobe", "FFPROBE_PATH", explicit_override=explicit_path)
+
+
+def _parse_codec_table(output: str) -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    """Parse FFmpeg `-encoders` or `-decoders` output into sorted video and audio codec names."""
+    video: List[str] = []
+    audio: List[str] = []
+    line_pattern = re.compile(r"^\s*([VASD\.FXB]{6})\s+([A-Za-z0-9_\-]+)\s+")
+    for raw_line in output.splitlines():
+        match = line_pattern.match(raw_line)
+        if not match:
+            continue
+        flags, name = match.groups()
+        media_kind = flags[0]
+        if media_kind == "V":
+            video.append(name)
+        elif media_kind == "A":
+            audio.append(name)
+    return tuple(sorted(set(video))), tuple(sorted(set(audio)))
+
+
+def _run_probe_cli(binary: str, args: List[str]) -> str:
+    """Run a quick read-only FFmpeg diagnostic command without shell=True."""
+    try:
+        proc = subprocess.run(
+            [binary, *args],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except OSError as exc:
+        raise MediaRuntimeError(f"Failed executing media runtime binary: {exc}") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise MediaRuntimeError("Timed out querying media runtime capabilities.") from exc
+
+    if proc.returncode != 0:
+        raise MediaRuntimeError(
+            f"Media runtime inspection failed ({args}) with exit code {proc.returncode}: {proc.stderr.strip()}"
+        )
+    return proc.stdout
+
+
+def detect_media_runtime_capabilities(
+    config: Optional[MediaRuntimeConfig] = None,
+) -> MediaRuntimeCapabilities:
+    """Inspect FFmpeg version, compile-time build flags, license posture, and installed codecs."""
+    cfg = config or MediaRuntimeConfig.from_env()
+    ffmpeg_bin = get_ffmpeg_binary(cfg.ffmpeg_path or None)
+    try:
+        ffprobe_bin: Optional[str] = get_ffprobe_binary(cfg.ffprobe_path or None)
+    except MediaRuntimeError:
+        ffprobe_bin = None
+
+    version_out = _run_probe_cli(ffmpeg_bin, ["-version"])
+    encoders_out = _run_probe_cli(ffmpeg_bin, ["-hide_banner", "-encoders"])
+    decoders_out = _run_probe_cli(ffmpeg_bin, ["-hide_banner", "-decoders"])
+
+    lines = [line.strip() for line in version_out.splitlines() if line.strip()]
+    version_line = lines[0] if lines else "unknown"
+    version_match = re.match(r"ffmpeg version\s+(\S+)", version_line)
+    ffmpeg_version = version_match.group(1) if version_match else version_line
+
+    config_flags: List[str] = []
+    for line in lines:
+        if line.startswith("configuration:"):
+            config_flags = [tok for tok in line.split(":", 1)[1].strip().split() if tok]
+            break
+
+    gpl_enabled = "--enable-gpl" in config_flags
+    version3_enabled = "--enable-version3" in config_flags
+    nonfree_enabled = "--enable-nonfree" in config_flags
+    lgpl_compatible = not (gpl_enabled or nonfree_enabled)
+
+    if nonfree_enabled:
+        license_posture = "nonfree"
+    elif gpl_enabled and version3_enabled:
+        license_posture = "gpl_v3"
+    elif gpl_enabled:
+        license_posture = "gpl"
+    else:
+        license_posture = "lgpl_compatible"
+
+    v_enc, a_enc = _parse_codec_table(encoders_out)
+    v_dec, a_dec = _parse_codec_table(decoders_out)
+
+    caps = MediaRuntimeCapabilities(
+        ffmpeg_path=ffmpeg_bin,
+        ffprobe_path=ffprobe_bin,
+        ffmpeg_version=ffmpeg_version,
+        configuration_flags=tuple(config_flags),
+        gpl_enabled=gpl_enabled,
+        version3_enabled=version3_enabled,
+        nonfree_enabled=nonfree_enabled,
+        lgpl_compatible=lgpl_compatible,
+        license_posture=license_posture,
+        video_encoders=v_enc,
+        audio_encoders=a_enc,
+        video_decoders=v_dec,
+        audio_decoders=a_dec,
+    )
+    if cfg.require_lgpl and not caps.lgpl_compatible:
+        raise MediaLicensePolicyError(
+            f"MEDIA_REQUIRE_LGPL=true rejected FFmpeg binary with license posture '{caps.license_posture}'."
+        )
+    return caps
+
+
+def _openh264_bitrate_for_crf(crf: int, override_bitrate: Optional[str]) -> str:
+    if override_bitrate:
+        return override_bitrate
+    if crf <= 18:
+        return "4500k"
+    if crf <= 21:
+        return "2500k"
+    if crf <= 24:
+        return "1500k"
+    return "1000k"
+
+
+def resolve_codec_profile(
+    output_path: str,
+    video_codec: Optional[str] = None,
+    audio_codec: Optional[str] = None,
+    preset: str = "medium",
+    crf: int = 23,
+    video_bitrate: Optional[str] = None,
+    audio_bitrate: str = "192k",
+    config: Optional[MediaRuntimeConfig] = None,
+    capabilities: Optional[MediaRuntimeCapabilities] = None,
+) -> CodecProfile:
+    """Resolve and validate video/audio codec arguments against runtime capabilities and license rules."""
+    cfg = config or MediaRuntimeConfig.from_env()
+    caps = capabilities or detect_media_runtime_capabilities(cfg)
+
+    if cfg.require_lgpl and not caps.lgpl_compatible:
+        raise MediaLicensePolicyError(
+            f"MEDIA_REQUIRE_LGPL=true forbids FFmpeg binary posture '{caps.license_posture}'."
+        )
+
+    ext = os.path.splitext(output_path)[1].lower().lstrip(".")
+    container = ext or "mp4"
+
+    requested_video = (video_codec or cfg.video_codec or "auto").strip()
+    requested_audio = (audio_codec or cfg.audio_codec or "auto").strip()
+
+    if requested_video == "auto":
+        if container == "webm":
+            candidates = ("libvpx-vp9", "libvpx", "libsvtav1", "libaom-av1")
+        else:
+            candidates = ("libopenh264", "h264_mf", "libsvtav1")
+            if cfg.allow_gpl_codecs:
+                candidates = (*candidates, "libx264")
+        chosen_video = next((c for c in candidates if c in caps.video_encoders), "")
+        if not chosen_video:
+            raise CodecUnavailableError(
+                f"No permitted auto video codec available for container '.{container}'."
+            )
+    else:
+        if requested_video in _GPL_VIDEO_ENCODERS and not cfg.allow_gpl_codecs:
+            raise MediaLicensePolicyError(
+                f"Video codec '{requested_video}' requires MEDIA_ALLOW_GPL_CODECS=true."
+            )
+        if requested_video not in caps.video_encoders:
+            raise CodecUnavailableError(
+                f"Requested video codec '{requested_video}' is unavailable in configured FFmpeg runtime."
+            )
+        if container == "webm" and requested_video not in _WEBM_VIDEO_ENCODERS:
+            raise CodecUnavailableError(
+                f"Video codec '{requested_video}' is incompatible with '.webm' output."
+            )
+        chosen_video = requested_video
+
+    if requested_audio == "auto":
+        if container == "webm":
+            audio_candidates = ("libopus", "libvorbis", "opus", "vorbis")
+        else:
+            audio_candidates = ("aac", "libopus", "aac_mf")
+        chosen_audio = next((c for c in audio_candidates if c in caps.audio_encoders), "")
+        if not chosen_audio:
+            raise CodecUnavailableError(
+                f"No permitted auto audio codec available for container '.{container}'."
+            )
+    else:
+        if requested_audio not in caps.audio_encoders:
+            raise CodecUnavailableError(
+                f"Requested audio codec '{requested_audio}' is unavailable in configured FFmpeg runtime."
+            )
+        if container == "webm" and requested_audio not in _WEBM_AUDIO_ENCODERS:
+            raise CodecUnavailableError(
+                f"Audio codec '{requested_audio}' is incompatible with '.webm' output."
+            )
+        chosen_audio = requested_audio
+
+    args: List[str] = []
+    if chosen_video == "libopenh264":
+        target_br = _openh264_bitrate_for_crf(crf, video_bitrate)
+        args.extend(["-c:v", "libopenh264", "-b:v", target_br, "-pix_fmt", "yuv420p"])
+    elif chosen_video == "libvpx-vp9":
+        vp9_crf = str(min(63, max(15, crf + 8)))
+        args.extend([
+            "-c:v", "libvpx-vp9",
+            "-b:v", video_bitrate or "0",
+            "-crf", vp9_crf,
+            "-deadline", "good",
+            "-cpu-used", "4",
+            "-pix_fmt", "yuv420p",
+        ])
+    elif chosen_video == "libvpx":
+        args.extend(["-c:v", "libvpx", "-b:v", video_bitrate or "1500k", "-crf", str(crf), "-pix_fmt", "yuv420p"])
+    elif chosen_video == "libsvtav1":
+        svt_crf = str(min(63, max(18, crf + 8)))
+        args.extend(["-c:v", "libsvtav1", "-preset", "8", "-crf", svt_crf, "-pix_fmt", "yuv420p"])
+    elif chosen_video in _GPL_VIDEO_ENCODERS:
+        args.extend(["-c:v", chosen_video, "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p"])
+    else:
+        args.extend(["-c:v", chosen_video, "-pix_fmt", "yuv420p"])
+        if video_bitrate:
+            args.extend(["-b:v", video_bitrate])
+
+    args.extend(["-c:a", chosen_audio, "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2"])
+
+    if container in ("mp4", "m4v", "mov"):
+        args.extend(["-movflags", "+faststart"])
+
+    return CodecProfile(
+        container=container,
+        video_codec=chosen_video,
+        audio_codec=chosen_audio,
+        output_args=tuple(args),
+    )
 
 
 async def run_async_command(
     cmd: List[str],
     timeout_seconds: float = 300.0,
-    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Tuple[int, str, str]:
     """
     Execute an FFmpeg/FFprobe command asynchronously using argument arrays (NO shell=True).
@@ -66,26 +394,27 @@ async def run_async_command(
     process = await asyncio.create_subprocess_exec(
         *cmd,
         stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE
+        stderr=asyncio.subprocess.PIPE,
     )
 
-    stdout_chunks = []
-    stderr_chunks = []
+    stdout_chunks: List[str] = []
+    stderr_chunks: List[str] = []
 
-    async def read_stdout():
+    async def read_stdout() -> None:
         while True:
+            assert process.stdout is not None
             line = await process.stdout.readline()
             if not line:
                 break
             decoded = line.decode("utf-8", errors="replace")
             stdout_chunks.append(decoded)
             if progress_callback and "=" in decoded:
-                # Parse progress key=value pairs (from -progress pipe:1)
                 k, _, v = decoded.strip().partition("=")
                 progress_callback({k.strip(): v.strip()})
 
-    async def read_stderr():
+    async def read_stderr() -> None:
         while True:
+            assert process.stderr is not None
             line = await process.stderr.readline()
             if not line:
                 break
@@ -94,7 +423,7 @@ async def run_async_command(
     try:
         await asyncio.wait_for(
             asyncio.gather(read_stdout(), read_stderr(), process.wait()),
-            timeout=timeout_seconds
+            timeout=timeout_seconds,
         )
     except asyncio.TimeoutError:
         logger.error("FFmpeg process timed out after %s seconds. Terminating...", timeout_seconds)
@@ -103,11 +432,11 @@ async def run_async_command(
             await asyncio.sleep(0.5)
             if process.returncode is None:
                 process.kill()
-        except Exception as e:
-            logger.warning("Error killing timed out process: %s", e)
+        except Exception as exc:
+            logger.warning("Error killing timed out process: %s", exc)
         raise FFmpegExecutionError(f"Process timed out after {timeout_seconds}s", returncode=-9)
 
-    returncode = process.returncode
+    returncode = process.returncode if process.returncode is not None else -1
     stdout_str = "".join(stdout_chunks)
     stderr_str = "".join(stderr_chunks)
 
@@ -116,7 +445,7 @@ async def run_async_command(
         raise FFmpegExecutionError(
             f"Command failed with exit code {returncode}",
             returncode=returncode,
-            stderr=stderr_str
+            stderr=stderr_str,
         )
 
     return returncode, stdout_str, stderr_str
@@ -132,13 +461,13 @@ class CommandResult:
 async def run_ffmpeg(
     args: List[str],
     timeout: float = 300.0,
-    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None
+    progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> CommandResult:
-    """Convenience runner that prepends ffmpeg binary and returns a CommandResult."""
+    """Convenience runner that prepends configured ffmpeg binary and returns a CommandResult."""
     binary = get_ffmpeg_binary()
     cmd = [binary] + list(args)
     try:
         rc, out, err = await run_async_command(cmd, timeout_seconds=timeout, progress_callback=progress_callback)
         return CommandResult(rc, out, err)
-    except FFmpegExecutionError as e:
-        return CommandResult(e.returncode, "", e.stderr)
+    except FFmpegExecutionError as exc:
+        return CommandResult(exc.returncode, "", exc.stderr)

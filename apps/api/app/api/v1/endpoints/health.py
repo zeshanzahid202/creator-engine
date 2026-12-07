@@ -6,6 +6,10 @@ from sqlalchemy import text
 from app.core.database import get_db
 from app.config.settings import settings
 from app.schemas.common import APIResponse
+from engines.rendering.utils.ffmpeg_base import (
+    MediaRuntimeError,
+    detect_media_runtime_capabilities,
+)
 
 router = APIRouter()
 
@@ -19,6 +23,11 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         await db.execute(text("SELECT 1"))
     except Exception as e:
         db_status = f"unhealthy: {str(e)}"
+
+    try:
+        media_runtime = detect_media_runtime_capabilities().to_summary()
+    except MediaRuntimeError as exc:
+        media_runtime = {"available": False, "error": str(exc)}
 
     return {
         "status": "healthy" if db_status == "connected" else "degraded",
@@ -39,6 +48,7 @@ async def health_check(db: AsyncSession = Depends(get_db)):
             "free_gb": round(free / (1024**3), 2),
             "used_gb": round(used / (1024**3), 2)
         },
+        "media_runtime": media_runtime,
         "engines": {
             "whisper_pipeline": "Faster-Whisper (INT8 CPU)",
             "vision_tracking": "MediaPipe (CPU Face/Mesh)",

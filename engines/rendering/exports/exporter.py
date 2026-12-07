@@ -6,7 +6,7 @@ Renders production-ready, broad-compatibility H.264/AAC MP4 files with metadata 
 import os
 import logging
 from typing import Optional, Callable, Dict, Any
-from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, run_async_command
+from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, resolve_codec_profile, run_async_command
 from engines.rendering.probe.prober import probe_media_file
 
 logger = logging.getLogger("unierax.exporter")
@@ -29,11 +29,13 @@ async def render_final_export(
     resolution: str = "1080p",
     quality: str = "standard",
     target_fps: Optional[int] = None,
+    video_codec: Optional[str] = None,
+    audio_codec: Optional[str] = None,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
     timeout_seconds: float = 1800.0 # 30 mins max
 ) -> Dict[str, Any]:
     """
-    Render production MP4 export.
+    Render production export using configurable runtime codecs (MP4 H.264/AAC or royalty-free WebM VP9/Opus).
     Returns dictionary with file_path, file_size_bytes, duration, and render metrics.
     """
     if not os.path.isfile(input_path):
@@ -46,6 +48,15 @@ async def render_final_export(
     crf = q_config["crf"]
     preset = q_config["preset"]
     audio_bitrate = q_config["audio_bitrate"]
+
+    profile = resolve_codec_profile(
+        output_path=output_path,
+        video_codec=video_codec,
+        audio_codec=audio_codec,
+        preset=preset,
+        crf=crf,
+        audio_bitrate=audio_bitrate,
+    )
 
     max_dim = RESOLUTION_MAX_DIMENSIONS.get(resolution, 1920)
 
@@ -64,20 +75,20 @@ async def render_final_export(
         "-y",
         "-i", input_path,
         "-vf", vf_str,
-        "-c:v", "libx264",
-        "-preset", preset,
-        "-crf", str(crf),
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", audio_bitrate,
-        "-ar", "48000",
-        "-ac", "2",
-        "-movflags", "+faststart",
+        *profile.output_args,
         "-progress", "pipe:1",
         output_path
     ]
 
-    logger.info("Rendering export (%s, %s): %s -> %s", resolution, quality, input_path, output_path)
+    logger.info(
+        "Rendering export (%s, %s, %s/%s): %s -> %s",
+        resolution,
+        quality,
+        profile.video_codec,
+        profile.audio_codec,
+        input_path,
+        output_path,
+    )
     await run_async_command(cmd, timeout_seconds=timeout_seconds, progress_callback=progress_callback)
 
     if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
@@ -95,6 +106,7 @@ async def render_final_export(
         "duration_seconds": duration,
         "resolution": resolution,
         "quality": quality,
-        "video_codec": "h264",
-        "audio_codec": "aac"
+        "container": profile.container,
+        "video_codec": profile.video_codec,
+        "audio_codec": profile.audio_codec,
     }

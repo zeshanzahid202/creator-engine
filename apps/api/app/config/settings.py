@@ -54,6 +54,14 @@ class Settings(BaseModel):
     STORAGE_EXPORTS: str = os.getenv("STORAGE_EXPORTS", "./storage/exports")
     STORAGE_TEMPORARY: str = os.getenv("STORAGE_TEMPORARY", "./storage/temporary")
 
+    # Media Runtime Configuration (configurable paths & commercial codec policy)
+    FFMPEG_PATH: str = os.getenv("FFMPEG_PATH", "")
+    FFPROBE_PATH: str = os.getenv("FFPROBE_PATH", "")
+    MEDIA_VIDEO_CODEC: str = os.getenv("MEDIA_VIDEO_CODEC", os.getenv("VIDEO_CODEC", "auto"))
+    MEDIA_AUDIO_CODEC: str = os.getenv("MEDIA_AUDIO_CODEC", os.getenv("AUDIO_CODEC", "auto"))
+    MEDIA_ALLOW_GPL_CODECS: bool = os.getenv("MEDIA_ALLOW_GPL_CODECS", "false").lower() in ("true", "1")
+    MEDIA_REQUIRE_LGPL: bool = os.getenv("MEDIA_REQUIRE_LGPL", "false").lower() in ("true", "1")
+
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "60"))
     AUTH_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "10"))

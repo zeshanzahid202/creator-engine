@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@creator-engine/shared-contracts": ["packages/shared-contracts/src/index.ts"],
+      "@creator-engine/scene-engine": ["packages/scene-engine/src/index.ts"],
+      "@creator-engine/brand-engine": ["packages/brand-engine/src/index.ts"],
+      "@creator-engine/sdk": ["packages/sdk/src/index.ts"]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": {
+      "@creator-engine/shared-contracts": ["packages/shared-contracts/src/index.ts"],
+      "@creator-engine/scene-engine": ["packages/scene-engine/src/index.ts"],
+      "@creator-engine/brand-engine": ["packages/brand-engine/src/index.ts"],
+      "@creator-engine/sdk": ["packages/sdk/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

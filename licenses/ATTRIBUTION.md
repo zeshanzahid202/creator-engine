@@ -1,6 +1,8 @@
-# UniEraX Creator Engine — Third-Party Attributions & Open-Source Licenses
+# Creator Engine — Legacy Attribution Note (Superseded)
 
-This project acknowledges and respects the authors of the following open-source libraries and foundations:
+> **SUPERSEDED ON DAY 4 (Dec 8, 2026):** For complete, verified license and binary notices backed by CycloneDX SBOMs (`SBOM_*.cdx.json`), see [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md). Note that `MediaPipe`, `WaveSurfer.js`, `Motion`, and `Fabric.js` listed historically below are not installed in the active runtime manifests.
+
+This legacy document acknowledges historical open-source references:
 
 1. **ClipsAI** (`https://github.com/ClipsAI/clipsai`)
    - License: Apache License 2.0

@@ -1,0 +1,2376 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:80026f8a-e562-40b2-9e1a-85674ec69f77",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-07T19:33:56+00:00",
+    "component": {
+      "type": "application",
+      "bom-ref": "creator-engine-python-env",
+      "name": "creator-engine-python-environment",
+      "version": "1.0.0-day04"
+    },
+    "properties": [
+      {
+        "name": "python:executable",
+        "value": "python.exe"
+      },
+      {
+        "name": "python:version",
+        "value": "3.14.5"
+      },
+      {
+        "name": "creator-engine:api-requirements-count",
+        "value": "9"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/aiosqlite@0.22.1",
+      "name": "aiosqlite",
+      "version": "0.22.1",
+      "purl": "pkg:pypi/aiosqlite@0.22.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/alembic@1.20.1",
+      "name": "alembic",
+      "version": "1.20.1",
+      "purl": "pkg:pypi/alembic@1.20.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/annotated-doc@0.0.6",
+      "name": "annotated-doc",
+      "version": "0.0.6",
+      "purl": "pkg:pypi/annotated-doc@0.0.6",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/annotated-types@0.8.0",
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "purl": "pkg:pypi/annotated-types@0.8.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/anyio@4.16.0",
+      "name": "anyio",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/anyio@4.16.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/av@19.0.2",
+      "name": "av",
+      "version": "19.0.2",
+      "purl": "pkg:pypi/av@19.0.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/certifi@2026.10.23",
+      "name": "certifi",
+      "version": "2026.10.23",
+      "purl": "pkg:pypi/certifi@2026.10.23",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MPL-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cffi@2.1.1",
+      "name": "cffi",
+      "version": "2.1.1",
+      "purl": "pkg:pypi/cffi@2.1.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT-0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/charset-normalizer@3.5.2",
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "purl": "pkg:pypi/charset-normalizer@3.5.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/click@8.5.1",
+      "name": "click",
+      "version": "8.5.1",
+      "purl": "pkg:pypi/click@8.5.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cloudpickle@3.1.2",
+      "name": "cloudpickle",
+      "version": "3.1.2",
+      "purl": "pkg:pypi/cloudpickle@3.1.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/colorama@0.4.6",
+      "name": "colorama",
+      "version": "0.4.6",
+      "purl": "pkg:pypi/colorama@0.4.6",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD License"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD License"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cryptography@50.0.2",
+      "name": "cryptography",
+      "version": "50.0.2",
+      "purl": "pkg:pypi/cryptography@50.0.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR BSD-3-Clause"
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0 OR BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/ctranslate2@4.9.0",
+      "name": "ctranslate2",
+      "version": "4.9.0",
+      "purl": "pkg:pypi/ctranslate2@4.9.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/defusedxml@0.7.1",
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "purl": "pkg:pypi/defusedxml@0.7.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSFL"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PSFL"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/dnspython@2.9.2",
+      "name": "dnspython",
+      "version": "2.9.2",
+      "purl": "pkg:pypi/dnspython@2.9.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "ISC"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/et-xmlfile@2.0.0",
+      "name": "et_xmlfile",
+      "version": "2.0.0",
+      "purl": "pkg:pypi/et-xmlfile@2.0.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/fastapi@0.163.1",
+      "name": "fastapi",
+      "version": "0.163.1",
+      "purl": "pkg:pypi/fastapi@0.163.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/faster-whisper@1.2.1",
+      "name": "faster-whisper",
+      "version": "1.2.1",
+      "purl": "pkg:pypi/faster-whisper@1.2.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/filelock@4.2.12",
+      "name": "filelock",
+      "version": "4.2.12",
+      "purl": "pkg:pypi/filelock@4.2.12",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/flatbuffers@25.12.19",
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "purl": "pkg:pypi/flatbuffers@25.12.19",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/free-proxy@1.3.1",
+      "name": "free_proxy",
+      "version": "1.3.1",
+      "purl": "pkg:pypi/free-proxy@1.3.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "unused-dev-package-exclude-from-production"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/fsspec@2026.9.0",
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "purl": "pkg:pypi/fsspec@2026.9.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/greenlet@3.5.6",
+      "name": "greenlet",
+      "version": "3.5.6",
+      "purl": "pkg:pypi/greenlet@3.5.6",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT AND PSF-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT AND PSF-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/h11@0.16.0",
+      "name": "h11",
+      "version": "0.16.0",
+      "purl": "pkg:pypi/h11@0.16.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/hf-xet@1.8.0",
+      "name": "hf-xet",
+      "version": "1.8.0",
+      "purl": "pkg:pypi/hf-xet@1.8.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/httpcore@1.0.9",
+      "name": "httpcore",
+      "version": "1.0.9",
+      "purl": "pkg:pypi/httpcore@1.0.9",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/httpcore2@2.16.2",
+      "name": "httpcore2",
+      "version": "2.16.2",
+      "purl": "pkg:pypi/httpcore2@2.16.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/httpx@0.28.1",
+      "name": "httpx",
+      "version": "0.28.1",
+      "purl": "pkg:pypi/httpx@0.28.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/httpx2@2.16.2",
+      "name": "httpx2",
+      "version": "2.16.2",
+      "purl": "pkg:pypi/httpx2@2.16.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/huggingface-hub@2.4.0",
+      "name": "huggingface_hub",
+      "version": "2.4.0",
+      "purl": "pkg:pypi/huggingface-hub@2.4.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/idna@3.20",
+      "name": "idna",
+      "version": "3.20",
+      "purl": "pkg:pypi/idna@3.20",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/iniconfig@2.3.1",
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "purl": "pkg:pypi/iniconfig@2.3.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/joblib@1.6.0",
+      "name": "joblib",
+      "version": "1.6.0",
+      "purl": "pkg:pypi/joblib@1.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/lxml@6.1.3",
+      "name": "lxml",
+      "version": "6.1.3",
+      "purl": "pkg:pypi/lxml@6.1.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/mako@1.4.3",
+      "name": "Mako",
+      "version": "1.4.3",
+      "purl": "pkg:pypi/mako@1.4.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/markdown-it-py@4.3.0",
+      "name": "markdown-it-py",
+      "version": "4.3.0",
+      "purl": "pkg:pypi/markdown-it-py@4.3.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/markupsafe@3.0.4",
+      "name": "MarkupSafe",
+      "version": "3.0.4",
+      "purl": "pkg:pypi/markupsafe@3.0.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/mdurl@0.1.2",
+      "name": "mdurl",
+      "version": "0.1.2",
+      "purl": "pkg:pypi/mdurl@0.1.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/narwhals@2.28.0",
+      "name": "narwhals",
+      "version": "2.28.0",
+      "purl": "pkg:pypi/narwhals@2.28.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/numpy@2.5.5",
+      "name": "numpy",
+      "version": "2.5.5",
+      "purl": "pkg:pypi/numpy@2.5.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/onnxruntime@1.32.0",
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "purl": "pkg:pypi/onnxruntime@1.32.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/opencv-python@5.1.0.95",
+      "name": "opencv-python",
+      "version": "5.1.0.95",
+      "purl": "pkg:pypi/opencv-python@5.1.0.95",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/openpyxl@3.1.5",
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "purl": "pkg:pypi/openpyxl@3.1.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/opentelemetry-api@1.45.2",
+      "name": "opentelemetry-api",
+      "version": "1.45.2",
+      "purl": "pkg:pypi/opentelemetry-api@1.45.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/packaging@26.3",
+      "name": "packaging",
+      "version": "26.3",
+      "purl": "pkg:pypi/packaging@26.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0 OR BSD-2-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pandas@3.1.1",
+      "name": "pandas",
+      "version": "3.1.1",
+      "purl": "pkg:pypi/pandas@3.1.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pip@26.1.1",
+      "name": "pip",
+      "version": "26.1.1",
+      "purl": "pkg:pypi/pip@26.1.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/platformdirs@4.14.8",
+      "name": "platformdirs",
+      "version": "4.14.8",
+      "purl": "pkg:pypi/platformdirs@4.14.8",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/playwright@1.60.0",
+      "name": "playwright",
+      "version": "1.60.0",
+      "purl": "pkg:pypi/playwright@1.60.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pluggy@1.7.0",
+      "name": "pluggy",
+      "version": "1.7.0",
+      "purl": "pkg:pypi/pluggy@1.7.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/protobuf@7.36.2",
+      "name": "protobuf",
+      "version": "7.36.2",
+      "purl": "pkg:pypi/protobuf@7.36.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "3-Clause BSD License"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "3-Clause BSD License"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pycparser@3.12",
+      "name": "pycparser",
+      "version": "3.12",
+      "purl": "pkg:pypi/pycparser@3.12",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pydantic@2.14.3",
+      "name": "pydantic",
+      "version": "2.14.3",
+      "purl": "pkg:pypi/pydantic@2.14.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pydantic-core@2.50.4",
+      "name": "pydantic_core",
+      "version": "2.50.4",
+      "purl": "pkg:pypi/pydantic-core@2.50.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyee@13.0.1",
+      "name": "pyee",
+      "version": "13.0.1",
+      "purl": "pkg:pypi/pyee@13.0.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pygments@2.21.0",
+      "name": "Pygments",
+      "version": "2.21.0",
+      "purl": "pkg:pypi/pygments@2.21.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-2-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyjwt@2.15.1",
+      "name": "PyJWT",
+      "version": "2.15.1",
+      "purl": "pkg:pypi/pyjwt@2.15.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pypdf@7.1.1",
+      "name": "pypdf",
+      "version": "7.1.1",
+      "purl": "pkg:pypi/pypdf@7.1.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pytest@9.2.0",
+      "name": "pytest",
+      "version": "9.2.0",
+      "purl": "pkg:pypi/pytest@9.2.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/python-dateutil@4.0.0",
+      "name": "python-dateutil",
+      "version": "4.0.0",
+      "purl": "pkg:pypi/python-dateutil@4.0.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/python-multipart@0.0.34",
+      "name": "python-multipart",
+      "version": "0.0.34",
+      "purl": "pkg:pypi/python-multipart@0.0.34",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyyaml@6.0.4",
+      "name": "PyYAML",
+      "version": "6.0.4",
+      "purl": "pkg:pypi/pyyaml@6.0.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/requests@2.34.2",
+      "name": "requests",
+      "version": "2.34.2",
+      "purl": "pkg:pypi/requests@2.34.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/rich@15.0.0",
+      "name": "rich",
+      "version": "15.0.0",
+      "purl": "pkg:pypi/rich@15.0.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/scenedetect@0.7.3",
+      "name": "scenedetect",
+      "version": "0.7.3",
+      "purl": "pkg:pypi/scenedetect@0.7.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/scikit-learn@1.9.1",
+      "name": "scikit-learn",
+      "version": "1.9.1",
+      "purl": "pkg:pypi/scikit-learn@1.9.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/scipy@1.18.1",
+      "name": "scipy",
+      "version": "1.18.1",
+      "purl": "pkg:pypi/scipy@1.18.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD License"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD License"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/sqlalchemy@2.1.9",
+      "name": "SQLAlchemy",
+      "version": "2.1.9",
+      "purl": "pkg:pypi/sqlalchemy@2.1.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "declared-in-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/starlette@1.10.0",
+      "name": "starlette",
+      "version": "1.10.0",
+      "purl": "pkg:pypi/starlette@1.10.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/threadpoolctl@3.8.0",
+      "name": "threadpoolctl",
+      "version": "3.8.0",
+      "purl": "pkg:pypi/threadpoolctl@3.8.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/tokenizers@0.23.3",
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "purl": "pkg:pypi/tokenizers@0.23.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/tqdm@4.70.1",
+      "name": "tqdm",
+      "version": "4.70.1",
+      "purl": "pkg:pypi/tqdm@4.70.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "MPL-2.0 AND MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MPL-2.0 AND MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/truststore@0.10.5",
+      "name": "truststore",
+      "version": "0.10.5",
+      "purl": "pkg:pypi/truststore@0.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/typing-inspection@0.4.5",
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "purl": "pkg:pypi/typing-inspection@0.4.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/typing-extensions@4.16.0",
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/typing-extensions@4.16.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PSF-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/tzdata@2026.6",
+      "name": "tzdata",
+      "version": "2026.6",
+      "purl": "pkg:pypi/tzdata@2026.6",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/urllib3@2.8.0",
+      "name": "urllib3",
+      "version": "2.8.0",
+      "purl": "pkg:pypi/urllib3@2.8.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/uvicorn@0.54.0",
+      "name": "uvicorn",
+      "version": "0.54.0",
+      "purl": "pkg:pypi/uvicorn@0.54.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/youtube-transcript-api@1.2.5",
+      "name": "youtube-transcript-api",
+      "version": "1.2.5",
+      "purl": "pkg:pypi/youtube-transcript-api@1.2.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "installed-env-undeclared-in-api-requirements"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/yt-dlp@2026.10.26",
+      "name": "yt-dlp",
+      "version": "2026.10.26",
+      "purl": "pkg:pypi/yt-dlp@2026.10.26",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Unlicense"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:ecosystem",
+          "value": "pypi"
+        },
+        {
+          "name": "creator-engine:manifest-status",
+          "value": "unused-dev-package-exclude-from-production"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Unlicense"
+        }
+      ]
+    }
+  ]
+}

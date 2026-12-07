@@ -1,0 +1,304 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:3a0cd7f7-5632-4b11-a4aa-b85ca28575e1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-07T19:33:56+00:00",
+    "component": {
+      "type": "platform",
+      "bom-ref": "creator-engine-media-runtime",
+      "name": "creator-engine-media-and-ai-binary-runtime",
+      "version": "1.0.0-day04"
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "runtime:ffmpeg",
+      "name": "ffmpeg",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:build-license-posture",
+          "value": "gpl_v3"
+        },
+        {
+          "name": "creator-engine:gpl-enabled",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:version3-enabled",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:nonfree-enabled",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:lgpl-compatible",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:video-encoder-count",
+          "value": "141"
+        },
+        {
+          "name": "creator-engine:audio-encoder-count",
+          "value": "83"
+        },
+        {
+          "name": "creator-engine:commercial-action",
+          "value": "MUST swap host GPLv3 binary with --disable-gpl LGPL build before distribution"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "runtime:ffprobe",
+      "name": "ffprobe",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:build-license-posture",
+          "value": "gpl_v3"
+        },
+        {
+          "name": "creator-engine:commercial-action",
+          "value": "Matched pair with ffmpeg runtime binary"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wheel:opencv-python:bundled-media",
+      "name": "opencv-python (bundled FFmpeg DLL)",
+      "version": "5.1.0.95",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        },
+        {
+          "license": {
+            "name": "LGPL/GPL-notices-in-cv2-LICENSE-3RD-PARTY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:bundled-binaries",
+          "value": "cv2.pyd, opencv_videoio_ffmpeg510_64.dll"
+        },
+        {
+          "name": "creator-engine:commercial-action",
+          "value": "Verify LGPL dynamic linkage or swap to clean LGPL build with LICENSE-3RD-PARTY.txt notices"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wheel:av:bundled-media",
+      "name": "PyAV (av bundled FFmpeg libs)",
+      "version": "19.0.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        },
+        {
+          "license": {
+            "name": "LGPL-2.1-or-later-bundled-libav"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:bundled-binaries",
+          "value": "_core.pyd, _cyutil.pyd, audio/codeccontext.pyd, audio/fifo.pyd, audio/format.pyd, audio/frame.pyd, audio/layout.pyd, audio/plane.pyd, audio/resampler.pyd, audio/stream.pyd, bitstream.pyd, buffer.pyd, codec/codec.pyd, codec/context.pyd, codec/hwaccel.pyd, container/core.pyd, container/input.pyd, container/output.pyd, container/pyio.pyd, container/streams.pyd, device.pyd, dictionary.pyd, error.pyd, filter/context.pyd, filter/filter.pyd, filter/graph.pyd, filter/link.pyd, filter/loudnorm.pyd, format.pyd, frame.pyd, index.pyd, logging.pyd, opaque.pyd, packet.pyd, plane.pyd, rational.pyd, sidedata/encparams.pyd, sidedata/motionvectors.pyd, sidedata/sidedata.pyd, stream.pyd, subtitles/codeccontext.pyd, subtitles/stream.pyd, subtitles/subtitle.pyd, utils.pyd, video/codeccontext.pyd, video/format.pyd, video/frame.pyd, video/plane.pyd, video/reformatter.pyd, video/stream.pyd"
+        },
+        {
+          "name": "creator-engine:gpl-x264-x265-present",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wheel:ctranslate2:bundled-runtime",
+      "name": "CTranslate2 (optional faster-whisper AI runtime)",
+      "version": "4.9.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        },
+        {
+          "license": {
+            "name": "NVIDIA-cuDNN-and-Intel-OpenMP-redistributable-EULA-NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:bundled-binaries",
+          "value": "_ext.cp314-win_amd64.pyd, ctranslate2.dll, cudnn64_9.dll, libiomp5md.dll"
+        },
+        {
+          "name": "creator-engine:commercial-action",
+          "value": "Optional AI runtime; audit cudnn64_9.dll and libiomp5md.dll redistribution terms before shipping GPU/CPU binary bundle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libvpx-vp9",
+      "name": "ffmpeg-codec:libvpx-vp9 / libvpx",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "royalty-free-preferred-webm-default"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libopus",
+      "name": "ffmpeg-codec:libopus",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "royalty-free-preferred-webm-audio"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libvorbis",
+      "name": "ffmpeg-codec:libvorbis",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "royalty-free-webm-audio-fallback"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libsvtav1",
+      "name": "ffmpeg-codec:libsvtav1 / libaom-av1",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause / AOM-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "royalty-free-av1-option"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libopenh264",
+      "name": "ffmpeg-codec:libopenh264",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause (Cisco binary EULA nuance)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "non-gpl-h264-adapter-patent-review-required"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:aac",
+      "name": "ffmpeg-codec:aac",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "FFmpeg built-in AAC (LGPL-compatible; patent review advisory)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "mp4-audio-adapter"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "codec:libx264",
+      "name": "ffmpeg-codec:libx264 / libx265",
+      "version": "N-128227-g4811625b5f-20261031",
+      "licenses": [
+        {
+          "license": {
+            "name": "GPL-2.0-or-later"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:codec-policy",
+          "value": "disabled-by-default-via-MEDIA_ALLOW_GPL_CODECS=false"
+        }
+      ]
+    }
+  ]
+}

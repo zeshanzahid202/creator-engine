@@ -36,9 +36,10 @@ HANDLERS = {
 }
 
 class BackgroundWorkerService:
-    def __init__(self, max_concurrency: int = 2):
-        self.max_concurrency = max_concurrency
-        self.semaphore = asyncio.Semaphore(max_concurrency)
+    def __init__(self, max_concurrency: int = 1):
+        env_conc = int(os.getenv("MAX_CONCURRENT_JOBS", str(max_concurrency)))
+        self.max_concurrency = max(1, min(env_conc, 2))
+        self.semaphore = asyncio.Semaphore(self.max_concurrency)
         self.running = False
         self._poll_task: Optional[asyncio.Task] = None
         self._active_jobs: Set[str] = set()
@@ -143,8 +144,9 @@ class BackgroundWorkerService:
 
                 except Exception as e:
                     logger.error("Error executing job %s: %s", job_id, e, exc_info=True)
+                    safe_msg = f"{type(e).__name__}: Job processing failed. Check server logs for job {job_id}."
                     job.status = JobStatus.FAILED
-                    job.error_message = str(e)
+                    job.error_message = safe_msg
                     job.completed_at = datetime.now(timezone.utc)
                     await db.commit()
 
@@ -153,7 +155,7 @@ class BackgroundWorkerService:
                         "status": JobStatus.FAILED,
                         "progress_percentage": job.progress_percentage,
                         "current_stage": "Failed",
-                        "error": str(e)
+                        "error": safe_msg
                     })
 
                 finally:
@@ -221,5 +223,5 @@ class BackgroundWorkerService:
             except asyncio.CancelledError:
                 pass
 
-# Global singleton worker instance
-worker_service = BackgroundWorkerService(max_concurrency=2)
+# Global singleton worker instance (throttled for 8 GB RAM hardware)
+worker_service = BackgroundWorkerService(max_concurrency=1)

@@ -1,21 +1,39 @@
 import os
+import re
 import json
 import uuid
 from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete
+from sqlalchemy import select
 from pydantic import BaseModel, Field
 
+from app.config.settings import settings
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, AuthenticatedUser
+from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role
+from app.core.storage_security import resolve_safe_storage_path
 from app.models.projects import MediaAsset
 from app.models.ai import ProcessingJob, Transcript, TranscriptSegment, ClipCandidate, Clip
 from apps.worker.jobs.job_types import JobType, JobStatus
 from engines.intelligence.providers.ollama_provider import OllamaProvider
 
 router = APIRouter(prefix="/clipping", tags=["AI Clipping & Highlight Intelligence"])
+
+
+async def _resolve_candidate_context(db: AsyncSession, candidate_id: str):
+    cand = (await db.execute(select(ClipCandidate).where(ClipCandidate.id == candidate_id))).scalars().first()
+    if not cand:
+        raise HTTPException(status_code=404, detail="Candidate not found")
+
+    asset = None
+    if cand.media_asset_id:
+        asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == cand.media_asset_id))).scalars().first()
+
+    ws_id = cand.workspace_id or (asset.workspace_id if asset else None)
+    if not ws_id:
+        raise HTTPException(status_code=403, detail="Candidate workspace ownership could not be verified.")
+    return cand, asset, ws_id
 
 # Schemas
 class StartClippingRequest(BaseModel):
@@ -61,7 +79,14 @@ async def start_ai_clipping_analysis(
     if not asset:
         raise HTTPException(status_code=404, detail="Media asset not found")
 
-    ws_id = req.workspace_id or asset.workspace_id
+    if req.workspace_id and req.workspace_id != asset.workspace_id:
+        raise HTTPException(status_code=403, detail="Workspace mismatch for target media asset.")
+
+    role = await get_user_workspace_role(asset.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions to analyze media.")
+
+    ws_id = asset.workspace_id
 
     payload = {
         "media_asset_id": asset.id,
@@ -106,6 +131,8 @@ async def get_clipping_job_status(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
+    await get_user_workspace_role(job.workspace_id, user, db)
+
     result = {}
     if job.result_json:
         try:
@@ -130,6 +157,11 @@ async def get_media_transcript(
     user: AuthenticatedUser = Depends(get_current_user)
 ):
     """Retrieves the full timestamped transcript and segments for a media asset."""
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == media_asset_id))).scalars().first()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found")
+    await get_user_workspace_role(asset.workspace_id, user, db)
+
     stmt = select(Transcript).where(Transcript.media_asset_id == media_asset_id)
     trans = (await db.execute(stmt)).scalars().first()
     if not trans:
@@ -179,6 +211,18 @@ async def update_transcript_segment(
     if not seg:
         raise HTTPException(status_code=404, detail="Transcript segment not found")
 
+    trans = (await db.execute(select(Transcript).where(Transcript.id == seg.transcript_id))).scalars().first()
+    ws_id = trans.workspace_id if trans else None
+    if not ws_id and trans and trans.media_asset_id:
+        a = (await db.execute(select(MediaAsset).where(MediaAsset.id == trans.media_asset_id))).scalars().first()
+        ws_id = a.workspace_id if a else None
+    if not ws_id:
+        raise HTTPException(status_code=403, detail="Workspace ownership could not be verified.")
+
+    role = await get_user_workspace_role(ws_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot edit transcripts.")
+
     seg.text = req.text.strip()
     seg.is_user_edited = True
     await db.commit()
@@ -193,6 +237,11 @@ async def get_clip_candidates(
     user: AuthenticatedUser = Depends(get_current_user)
 ):
     """Retrieves all AI-generated highlight clip candidates for review."""
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == media_asset_id))).scalars().first()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found")
+    await get_user_workspace_role(asset.workspace_id, user, db)
+
     stmt = select(ClipCandidate).where(
         ClipCandidate.media_asset_id == media_asset_id
     ).order_by(ClipCandidate.viral_score.desc())
@@ -234,10 +283,10 @@ async def update_clip_candidate(
     user: AuthenticatedUser = Depends(get_current_user)
 ):
     """Adjusts candidate start/end timestamps, title, or review status."""
-    stmt = select(ClipCandidate).where(ClipCandidate.id == candidate_id)
-    cand = (await db.execute(stmt)).scalars().first()
-    if not cand:
-        raise HTTPException(status_code=404, detail="Candidate not found")
+    cand, _, ws_id = await _resolve_candidate_context(db, candidate_id)
+    role = await get_user_workspace_role(ws_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions to edit clip candidate.")
 
     if req.start_time is not None:
         cand.start_time = max(0.0, req.start_time)
@@ -268,19 +317,20 @@ async def approve_candidate(
     user: AuthenticatedUser = Depends(get_current_user)
 ):
     """Approves a candidate clip and registers it as an approved Clip entity."""
-    stmt = select(ClipCandidate).where(ClipCandidate.id == candidate_id)
-    cand = (await db.execute(stmt)).scalars().first()
-    if not cand:
-        raise HTTPException(status_code=404, detail="Candidate not found")
+    cand, asset, ws_id = await _resolve_candidate_context(db, candidate_id)
+    role = await get_user_workspace_role(ws_id, user, db)
+    if role not in ("owner", "admin", "editor", "reviewer"):
+        raise HTTPException(status_code=403, detail="Viewers cannot approve clip candidates.")
 
     cand.status = "approved"
+    resolved_project_id = cand.project_id or (asset.project_id if asset else None)
 
-    # Also register in clips table
+    # Also register in clips table with authoritative workspace & nullable project ID
     clip_id = str(uuid.uuid4())
     clip_record = Clip(
         id=clip_id,
-        project_id=cand.project_id or cand.media_asset_id,
-        workspace_id=cand.workspace_id or "default",
+        project_id=resolved_project_id,
+        workspace_id=ws_id,
         title=cand.title or "Approved AI Highlight",
         description=cand.topic_summary,
         start_time=cand.start_time,
@@ -303,10 +353,10 @@ async def reject_candidate(
     user: AuthenticatedUser = Depends(get_current_user)
 ):
     """Marks a candidate clip as rejected."""
-    stmt = select(ClipCandidate).where(ClipCandidate.id == candidate_id)
-    cand = (await db.execute(stmt)).scalars().first()
-    if not cand:
-        raise HTTPException(status_code=404, detail="Candidate not found")
+    cand, _, ws_id = await _resolve_candidate_context(db, candidate_id)
+    role = await get_user_workspace_role(ws_id, user, db)
+    if role not in ("owner", "admin", "editor", "reviewer"):
+        raise HTTPException(status_code=403, detail="Viewers cannot reject clip candidates.")
 
     cand.status = "rejected"
     await db.commit()
@@ -316,27 +366,38 @@ async def reject_candidate(
 async def stream_candidate_preview(
     candidate_id: str,
     request: Request,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
 ):
     """Streams the rendered preview MP4 for a clip candidate with HTTP 206 Partial Content."""
-    stmt = select(ClipCandidate).where(ClipCandidate.id == candidate_id)
-    cand = (await db.execute(stmt)).scalars().first()
-    if not cand or not cand.preview_path or not os.path.isfile(cand.preview_path):
+    cand, _, ws_id = await _resolve_candidate_context(db, candidate_id)
+    await get_user_workspace_role(ws_id, user, db)
+
+    if not cand.preview_path:
         raise HTTPException(status_code=404, detail="Preview video clip not found or not rendered yet.")
 
-    path = cand.preview_path
+    try:
+        path = resolve_safe_storage_path(settings.STORAGE_PREVIEWS, cand.preview_path)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Access to preview file rejected.")
+
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Preview video clip not found or not rendered yet.")
+
     file_size = os.path.getsize(path)
     range_header = request.headers.get("range")
 
     if range_header:
-        # Parse Range header: bytes=start-end
-        bytes_prefix = "bytes="
-        if not range_header.startswith(bytes_prefix):
-            raise HTTPException(status_code=400, detail="Invalid Range header")
+        range_match = re.fullmatch(r"bytes=(\d+)-(\d*)", range_header.strip())
+        if not range_match:
+            raise HTTPException(
+                status_code=416,
+                detail="Requested Range Not Satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"}
+            )
 
-        parts = range_header[len(bytes_prefix):].split("-")
-        start = int(parts[0]) if parts[0] else 0
-        end = int(parts[1]) if len(parts) > 1 and parts[1] else file_size - 1
+        start = int(range_match.group(1))
+        end = int(range_match.group(2)) if range_match.group(2) else file_size - 1
 
         if start >= file_size or end >= file_size or start > end:
             raise HTTPException(

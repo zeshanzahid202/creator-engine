@@ -5,6 +5,8 @@ from typing import Dict, Any, Callable, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 
+from app.config.settings import settings
+from app.core.storage_security import resolve_safe_storage_path
 from app.models.ai import ProcessingJob, Transcript, TranscriptSegment, DetectedScene, ClipCandidate
 from app.models.projects import MediaAsset
 from apps.worker.handlers.base_handler import BaseJobHandler
@@ -34,6 +36,12 @@ class AIClippingHandler(BaseJobHandler):
         asset = (await db.execute(stmt)).scalars().first()
         if not asset:
             raise ValueError(f"MediaAsset {asset_id} not found")
+        if asset.workspace_id != job.workspace_id:
+            raise PermissionError("Cross-tenant media access rejected for AI clipping job.")
+
+        workspace_id = asset.workspace_id
+        project_id = asset.project_id
+        input_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
 
         orchestrator = AIPipelineOrchestrator(whisper_model="base")
 
@@ -42,7 +50,7 @@ class AIClippingHandler(BaseJobHandler):
                 progress_callback(pct, f"{stage}: {msg}")
 
         pipeline_result = await orchestrator.run(
-            video_path=asset.file_path,
+            video_path=input_path,
             media_duration=asset.duration_seconds or 60.0,
             workspace_id=workspace_id,
             media_asset_id=asset.id,

@@ -60,7 +60,7 @@ async def create_workspace(
         name=req.name,
         slug=slug,
         owner_id=user.user_id,
-        plan_tier=req.plan_tier or "free",
+        plan_tier="free",
         is_personal=False
     )
     db.add(workspace)
@@ -158,19 +158,20 @@ async def add_workspace_member(
     if role not in ("owner", "admin"):
         raise HTTPException(status_code=403, detail="Only owners and admins can invite members.")
 
-    # Find profile by email
-    stmt = select(Profile).where(Profile.email == req.email)
+    # Find existing registered profile by normalized email (do not auto-create placeholder profiles)
+    normalized_email = req.email.strip().lower()
+    stmt = select(Profile).where(Profile.email == normalized_email)
     res = await db.execute(stmt)
     target_profile = res.scalar_one_or_none()
 
     if not target_profile:
-        # Create user profile placeholder
-        target_profile = Profile(
-            id=str(uuid.uuid4()),
-            email=req.email,
-            full_name=req.email.split("@")[0].title()
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Target user account not found. User must register before joining workspace.",
         )
-        db.add(target_profile)
+
+    if req.role not in ("admin", "editor", "reviewer", "viewer"):
+        raise HTTPException(status_code=400, detail="Invalid workspace member role.")
 
     # Check if already member
     check_stmt = select(WorkspaceMember).where(
@@ -179,6 +180,8 @@ async def add_workspace_member(
     )
     existing = (await db.execute(check_stmt)).scalar_one_or_none()
     if existing:
+        if existing.role == "owner" and role != "owner":
+            raise HTTPException(status_code=403, detail="Only a workspace owner can modify owner roles.")
         existing.role = req.role
         await db.commit()
         return APIResponse(

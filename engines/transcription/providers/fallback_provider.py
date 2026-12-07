@@ -4,11 +4,10 @@ from engines.transcription.validation.validator import validate_transcript_segme
 
 class DeterministicFallbackProvider:
     """
-    Deterministic audio activity and transcript fallback provider.
-    Used when audio has no detectable speech, faster-whisper weights are not cached,
-    or during deterministic unit test runs.
+    Explicit synthetic demonstration transcript generator for isolated unit tests ONLY.
+    Refuses to run unless explicit_demo=True is passed by test harness.
     """
-    def __init__(self, model_size: str = "fallback"):
+    def __init__(self, model_size: str = "synthetic-demo-only"):
         self.model_size = model_size
 
     async def transcribe(
@@ -16,8 +15,13 @@ class DeterministicFallbackProvider:
         audio_path: str,
         language: Optional[str] = "en",
         max_duration: float = 30.0,
-        word_timestamps: bool = True
+        word_timestamps: bool = True,
+        explicit_demo: bool = False,
     ) -> Dict[str, Any]:
+        if not explicit_demo:
+            raise RuntimeError(
+                "AI transcription unavailable: synthetic fallback provider cannot be used for real transcription requests."
+            )
         if not os.path.isfile(audio_path):
             raise FileNotFoundError(f"Audio file not found: {audio_path}")
 
@@ -57,10 +61,13 @@ class DeterministicFallbackProvider:
         full_text = " ".join([s["text"] for s in validated])
 
         return {
-            "provider": "deterministic-fallback",
+            "provider": "synthetic-demo-only",
+            "is_synthetic_demo": True,
+            "ai_available": False,
+            "warning": "SYNTHETIC_DEMO_TRANSCRIPT_NOT_GENERATED_FROM_AUDIO",
             "model_size": self.model_size,
             "language": language or "en",
-            "language_confidence": 1.0,
+            "language_confidence": 0.0,
             "full_text": full_text,
             "word_count": len(full_text.split()),
             "segments": validated

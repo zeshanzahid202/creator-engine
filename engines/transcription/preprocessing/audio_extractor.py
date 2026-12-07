@@ -1,4 +1,5 @@
 import os
+import uuid
 import asyncio
 from typing import Optional
 from engines.rendering.utils.ffmpeg_base import run_ffmpeg
@@ -16,8 +17,9 @@ async def extract_audio_for_transcription(
         raise FileNotFoundError(f"Source video not found: {video_path}")
 
     if not output_wav_path:
-        base, _ = os.path.splitext(video_path)
-        output_wav_path = f"{base}_temp_audio.wav"
+        temp_root = os.getenv("STORAGE_TEMPORARY", "./storage/temporary")
+        os.makedirs(temp_root, exist_ok=True)
+        output_wav_path = os.path.join(temp_root, f"audio_{uuid.uuid4().hex}.wav")
 
     os.makedirs(os.path.dirname(os.path.abspath(output_wav_path)), exist_ok=True)
 

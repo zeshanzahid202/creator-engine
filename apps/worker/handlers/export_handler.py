@@ -8,6 +8,8 @@ from typing import Dict, Any, Callable, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.config.settings import settings
+from app.core.storage_security import resolve_safe_storage_path
 from app.models.ai import ProcessingJob
 from app.models.projects import MediaAsset
 from app.models.editing import Export
@@ -32,11 +34,18 @@ class ExportHandler(BaseJobHandler):
         asset = (await db.execute(stmt)).scalars().first()
         if not asset:
             raise ValueError(f"MediaAsset {asset_id} not found")
+        if asset.workspace_id != job.workspace_id:
+            raise PermissionError("Cross-tenant media access rejected for export job.")
 
-        exports_dir = os.path.join("storage", "exports", asset.workspace_id, asset.id)
+        input_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+
+        exports_dir = resolve_safe_storage_path(
+            settings.STORAGE_EXPORTS,
+            os.path.join(asset.workspace_id, asset.id),
+        )
         os.makedirs(exports_dir, exist_ok=True)
         out_filename = f"export_{resolution}_{quality}_{uuid.uuid4().hex[:6]}.mp4"
-        out_path = os.path.join(exports_dir, out_filename)
+        out_path = resolve_safe_storage_path(exports_dir, out_filename)
 
         tracker = ProgressTracker(total_duration_seconds=asset.duration_seconds or 10.0)
 
@@ -52,7 +61,7 @@ class ExportHandler(BaseJobHandler):
             progress_callback(5, f"Starting {resolution} MP4 render (preset: {quality})")
 
         exp_res = await render_final_export(
-            input_path=asset.file_path,
+            input_path=input_path,
             output_path=out_path,
             resolution=resolution,
             quality=quality,

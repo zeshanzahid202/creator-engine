@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Literal
 from datetime import datetime
 from pydantic import BaseModel, Field
 
@@ -23,7 +23,10 @@ class WorkspaceResponse(BaseModel):
 
 class MemberAddRequest(BaseModel):
     email: str
-    role: str = Field(default="editor", description="admin, editor, reviewer, viewer")
+    role: Literal["admin", "editor", "reviewer", "viewer"] = Field(
+        default="editor",
+        description="admin, editor, reviewer, viewer",
+    )
 
 class MemberResponse(BaseModel):
     id: str

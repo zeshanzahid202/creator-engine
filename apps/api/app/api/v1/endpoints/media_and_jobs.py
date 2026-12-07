@@ -21,8 +21,10 @@ from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, desc, func
 
+from app.config.settings import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role
+from app.core.storage_security import resolve_safe_storage_path, sanitize_filename, validate_video_magic_bytes
 from app.models.projects import MediaAsset, MediaFolder, Project
 from app.models.ai import ProcessingJob, Clip
 from app.models.editing import Export
@@ -122,23 +124,57 @@ async def upload_media_file(
             detail="Content rights confirmation is mandatory. You must affirm copyright ownership to ingest media."
         )
 
+    # Validate workspace ownership of linked project/folder
+    if project_id:
+        proj = (await db.execute(select(Project).where(Project.id == project_id))).scalars().first()
+        if not proj or proj.workspace_id != workspace_id:
+            raise HTTPException(status_code=403, detail="Project does not belong to target workspace.")
+
+    if folder_id:
+        fld = (await db.execute(select(MediaFolder).where(MediaFolder.id == folder_id))).scalars().first()
+        if not fld or fld.workspace_id != workspace_id:
+            raise HTTPException(status_code=403, detail="Folder does not belong to target workspace.")
+
     # Validate extension
-    _, ext = os.path.splitext(file.filename or "")
+    safe_original_name = sanitize_filename(file.filename, default="uploaded_video.mp4")
+    _, ext = os.path.splitext(safe_original_name)
     if ext.lower() not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
             detail=f"Unsupported media extension '{ext}'. Supported: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
         )
 
+    # Read first chunk and verify container magic bytes BEFORE writing to disk
+    first_chunk = await file.read(1024 * 1024)
+    if not first_chunk or not validate_video_magic_bytes(first_chunk[:512], ext):
+        raise HTTPException(
+            status_code=400,
+            detail="Uploaded file content failed container magic-byte validation."
+        )
+
+    if len(first_chunk) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size of {MAX_FILE_SIZE_BYTES / (1024*1024):.0f} MB."
+        )
+
     asset_id = str(uuid.uuid4())
     secure_filename = f"source_{asset_id[:8]}{ext.lower()}"
-    dest_dir = os.path.join("storage", "uploads", workspace_id, asset_id)
+    try:
+        dest_dir = resolve_safe_storage_path(
+            settings.STORAGE_UPLOADS,
+            os.path.join(workspace_id, asset_id),
+        )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid storage destination.")
+
     os.makedirs(dest_dir, exist_ok=True)
-    dest_path = os.path.join(dest_dir, secure_filename)
+    dest_path = resolve_safe_storage_path(dest_dir, secure_filename)
 
     # Chunked stream write to avoid high RAM consumption
-    total_bytes = 0
+    total_bytes = len(first_chunk)
     with open(dest_path, "wb") as out_f:
+        out_f.write(first_chunk)
         while True:
             chunk = await file.read(1024 * 1024) # 1 MB chunks
             if not chunk:
@@ -165,7 +201,7 @@ async def upload_media_file(
         project_id=project_id,
         folder_id=folder_id,
         uploaded_by_id=user.user_id,
-        file_name=file.filename or "uploaded_video.mp4",
+        file_name=safe_original_name,
         file_path=normalized_path,
         file_size_bytes=total_bytes,
         mime_type=file.content_type or "video/mp4",
@@ -173,6 +209,7 @@ async def upload_media_file(
         rights_confirmed=True
     )
     db.add(asset)
+    await db.flush()
 
     # Queue background MEDIA_PROBE job
     job = ProcessingJob(
@@ -184,7 +221,7 @@ async def upload_media_file(
         status=JobStatus.WAITING,
         progress_percentage=0,
         current_stage="Queued for validation & probe",
-        payload_json=json.dumps({"media_asset_id": asset.id, "file_path": normalized_path})
+        payload_json=json.dumps({"media_asset_id": asset.id})
     )
     db.add(job)
 
@@ -233,11 +270,18 @@ async def get_media_thumbnail(
 
     await get_user_workspace_role(asset.workspace_id, user, db)
 
-    thumb_path = asset.thumbnail_path
-    if not thumb_path or not os.path.isfile(thumb_path):
+    if not asset.thumbnail_path:
         raise HTTPException(status_code=404, detail="Thumbnail not yet generated or missing")
 
-    return FileResponse(thumb_path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+    try:
+        thumb_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.thumbnail_path)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Invalid thumbnail path.")
+
+    if not os.path.isfile(thumb_path):
+        raise HTTPException(status_code=404, detail="Thumbnail not yet generated or missing")
+
+    return FileResponse(thumb_path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @media_router.get("/{asset_id}/stream", summary="Stream Video with HTTP 206 Partial Content Range Support")
@@ -255,9 +299,19 @@ async def stream_media_video(
 
     await get_user_workspace_role(asset.workspace_id, user, db)
 
-    video_path = asset.file_path
-    if use_proxy and asset.proxy_path and os.path.isfile(asset.proxy_path):
-        video_path = asset.proxy_path
+    raw_path = asset.file_path
+    if use_proxy and asset.proxy_path:
+        try:
+            proxy_candidate = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.proxy_path)
+            if os.path.isfile(proxy_candidate):
+                raw_path = proxy_candidate
+        except ValueError:
+            pass
+
+    try:
+        video_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, raw_path)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Invalid media storage path.")
 
     if not os.path.isfile(video_path):
         raise HTTPException(status_code=404, detail="Video file not found on disk")
@@ -441,22 +495,27 @@ async def delete_media_asset(
     if role not in ("owner", "admin"):
         raise HTTPException(status_code=403, detail="Only workspace Owners or Admins can delete media assets.")
 
-    # Clean disk files safely
+    # Clean disk files safely within storage root
     for p in [asset.file_path, asset.thumbnail_path, asset.proxy_path]:
-        if p and os.path.isfile(p):
+        if p:
             try:
-                os.remove(p)
+                safe_p = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, p)
+                if os.path.isfile(safe_p):
+                    os.remove(safe_p)
             except Exception:
                 pass
 
-    # Remove asset directory if empty
-    asset_dir = os.path.join("storage", "uploads", asset.workspace_id, asset.id)
-    if os.path.isdir(asset_dir):
-        try:
+    # Remove asset directory if inside storage uploads root
+    try:
+        asset_dir = resolve_safe_storage_path(
+            settings.STORAGE_UPLOADS,
+            os.path.join(asset.workspace_id, asset.id),
+        )
+        if os.path.isdir(asset_dir):
             import shutil
             shutil.rmtree(asset_dir, ignore_errors=True)
-        except Exception:
-            pass
+    except Exception:
+        pass
 
     await db.delete(asset)
     await db.commit()
@@ -516,7 +575,9 @@ async def get_job(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    await get_user_workspace_role(job.workspace_id, user, db)
+    role = await get_user_workspace_role(job.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot cancel processing jobs.")
 
     return APIResponse(
         data=JobResponse(
@@ -549,7 +610,9 @@ async def stream_job_progress(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    await get_user_workspace_role(job.workspace_id, user, db)
+    role = await get_user_workspace_role(job.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot cancel processing jobs.")
 
     q = worker_service.subscribe_to_job(job_id)
 
@@ -595,7 +658,9 @@ async def cancel_job(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    await get_user_workspace_role(job.workspace_id, user, db)
+    role = await get_user_workspace_role(job.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot cancel processing jobs.")
 
     if job.status in (JobStatus.COMPLETED, JobStatus.FAILED, JobStatus.CANCELLED):
         return APIResponse(data={"job_id": job.id, "status": job.status}, message="Job already finished.")
@@ -666,6 +731,11 @@ async def create_export_job(
     if role not in ("owner", "admin", "editor"):
         raise HTTPException(status_code=403, detail="Viewers cannot queue exports.")
 
+    if req.project_id:
+        proj = (await db.execute(select(Project).where(Project.id == req.project_id))).scalars().first()
+        if not proj or proj.workspace_id != asset.workspace_id:
+            raise HTTPException(status_code=403, detail="Target project does not belong to source media workspace.")
+
     job = ProcessingJob(
         id=str(uuid.uuid4()),
         workspace_id=asset.workspace_id,
@@ -723,14 +793,20 @@ async def download_export(
 
     await get_user_workspace_role(exp.workspace_id, user, db)
 
-    if not os.path.isfile(exp.file_path):
+    try:
+        safe_exp_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, exp.file_path)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Invalid export file path.")
+
+    if not os.path.isfile(safe_exp_path):
         raise HTTPException(status_code=404, detail="Rendered export file missing from disk")
 
+    safe_name = sanitize_filename(exp.file_name, default="export.mp4")
     return FileResponse(
-        path=exp.file_path,
+        path=safe_exp_path,
         media_type="video/mp4",
-        filename=exp.file_name,
-        headers={"Content-Disposition": f'attachment; filename="{exp.file_name}"'}
+        filename=safe_name,
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"'}
     )
 
 
@@ -768,12 +844,16 @@ async def get_usage_summary(
 
 @notifications_router.get("/", response_model=APIResponse[List[NotificationResponse]], summary="List In-App Notifications")
 async def list_notifications(
+    workspace_id: Optional[str] = None,
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(Notification).where(
-        or_(Notification.user_id == user.user_id, Notification.user_id == "system")
-    ).order_by(desc(Notification.created_at)).limit(20)
+    conditions = [Notification.user_id == user.user_id]
+    if workspace_id:
+        await get_user_workspace_role(workspace_id, user, db)
+        conditions.append(Notification.workspace_id == workspace_id)
+
+    stmt = select(Notification).where(and_(*conditions)).order_by(desc(Notification.created_at)).limit(50)
 
     items = (await db.execute(stmt)).scalars().all()
     return APIResponse(data=[
@@ -789,6 +869,42 @@ async def list_notifications(
         )
         for n in items
     ])
+
+
+@notifications_router.post("/{notification_id}/read", response_model=APIResponse[NotificationResponse], summary="Mark Notification as Read")
+async def mark_notification_read(
+    notification_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(Notification).where(Notification.id == notification_id)
+    notif = (await db.execute(stmt)).scalars().first()
+    if not notif:
+        raise HTTPException(status_code=404, detail="Notification not found.")
+
+    if notif.user_id != user.user_id:
+        raise HTTPException(status_code=403, detail="Access forbidden: notification belongs to another user.")
+
+    if notif.workspace_id:
+        await get_user_workspace_role(notif.workspace_id, user, db)
+
+    notif.is_read = True
+    await db.commit()
+    await db.refresh(notif)
+
+    return APIResponse(
+        data=NotificationResponse(
+            id=notif.id,
+            user_id=notif.user_id,
+            workspace_id=notif.workspace_id,
+            title=notif.title,
+            message=notif.message,
+            notification_type=notif.notification_type,
+            is_read=notif.is_read,
+            created_at=notif.created_at,
+        ),
+        message="Notification marked as read.",
+    )
 
 
 @clips_router.get("/", response_model=APIResponse[List[ClipResponse]], summary="List Clips in Project or Workspace")

@@ -82,7 +82,8 @@ class AIPipelineOrchestrator:
         # Stage 5: Candidate Previews Generation via Phase 03 Trimmer
         if render_previews and candidates:
             await report("RENDERING_PREVIEWS", 85, f"Rendering {len(candidates)} highlight clip previews...")
-            previews_dir = os.path.join("storage", "previews", workspace_id, "clips")
+            previews_root = os.getenv("STORAGE_PREVIEWS", "./storage/previews")
+            previews_dir = os.path.join(previews_root, workspace_id, "clips")
             os.makedirs(previews_dir, exist_ok=True)
 
             for idx, cand in enumerate(candidates):

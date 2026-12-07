@@ -10,6 +10,8 @@ from typing import Dict, Any, Callable, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.config.settings import settings
+from app.core.storage_security import resolve_safe_storage_path
 from app.models.ai import ProcessingJob
 from app.models.projects import MediaAsset
 from apps.worker.handlers.base_handler import BaseJobHandler
@@ -40,10 +42,12 @@ class MediaProbeHandler(BaseJobHandler):
         asset = (await db.execute(stmt)).scalars().first()
         if not asset:
             raise ValueError(f"MediaAsset {asset_id} not found in database")
+        if asset.workspace_id != job.workspace_id:
+            raise PermissionError("Cross-tenant media access rejected for worker job.")
 
-        file_path = payload.get("file_path") or asset.file_path
+        file_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
         if not os.path.isfile(file_path):
-            raise FileNotFoundError(f"Source video file not found at {file_path}")
+            raise FileNotFoundError("Source media file is unavailable.")
 
         # 1. Probe & Extract Metadata
         probe_data = await probe_media_file(file_path)
@@ -58,9 +62,12 @@ class MediaProbeHandler(BaseJobHandler):
             progress_callback(40, "Metadata validated. Extracting poster thumbnail...")
 
         # 3. Generate Primary Poster Thumbnail
-        previews_dir = os.path.join("storage", "previews", asset.workspace_id, asset.id)
+        previews_dir = resolve_safe_storage_path(
+            settings.STORAGE_PREVIEWS,
+            os.path.join(asset.workspace_id, asset.id),
+        )
         os.makedirs(previews_dir, exist_ok=True)
-        thumb_path = os.path.join(previews_dir, "thumb_default.jpg")
+        thumb_path = resolve_safe_storage_path(previews_dir, "thumb_default.jpg")
 
         thumb_time = min(1.0, meta["duration_seconds"] * 0.1) if meta["duration_seconds"] > 0 else 0.5
         try:

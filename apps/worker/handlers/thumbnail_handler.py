@@ -7,6 +7,8 @@ from typing import Dict, Any, Callable, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.config.settings import settings
+from app.core.storage_security import resolve_safe_storage_path
 from app.models.ai import ProcessingJob
 from app.models.projects import MediaAsset
 from apps.worker.handlers.base_handler import BaseJobHandler
@@ -31,17 +33,24 @@ class ThumbnailHandler(BaseJobHandler):
         asset = (await db.execute(stmt)).scalars().first()
         if not asset:
             raise ValueError(f"MediaAsset {asset_id} not found")
+        if asset.workspace_id != job.workspace_id:
+            raise PermissionError("Cross-tenant media access rejected for thumbnail job.")
 
-        previews_dir = os.path.join("storage", "previews", asset.workspace_id, asset.id)
+        input_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+
+        previews_dir = resolve_safe_storage_path(
+            settings.STORAGE_PREVIEWS,
+            os.path.join(asset.workspace_id, asset.id),
+        )
         os.makedirs(previews_dir, exist_ok=True)
         thumb_name = f"thumb_{int(timestamp * 1000)}ms.jpg"
-        out_path = os.path.join(previews_dir, thumb_name)
+        out_path = resolve_safe_storage_path(previews_dir, thumb_name)
 
         if progress_callback:
             progress_callback(50, f"Extracting frame at {timestamp}s")
 
         await extract_thumbnail(
-            input_path=asset.file_path,
+            input_path=input_path,
             output_path=out_path,
             timestamp_seconds=timestamp,
             width=width

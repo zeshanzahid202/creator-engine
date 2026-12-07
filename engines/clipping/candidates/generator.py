@@ -85,7 +85,7 @@ async def generate_clip_candidates(
                 target_platform=target_platform
             )
             score = scored["score"]
-            reasoning = scored["reasoning"]
+            reasoning = f"[Rule-based heuristic — Ollama unavailable] {scored['reasoning']}"
             meta = generate_metadata_for_highlight(text, index=idx + 1)
 
         raw_candidates.append({
@@ -93,6 +93,7 @@ async def generate_clip_candidates(
             "end_time": refined["end_time"],
             "duration_seconds": refined["duration"],
             "viral_score": score,
+            "analysis_mode": "ollama_llm" if (ollama_result and ollama_result.get("is_highlight")) else "rule_based_heuristic",
             "hook_text": meta["hook_text"],
             "title": meta["title"],
             "topic_summary": meta["topic_summary"],

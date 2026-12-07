@@ -7,14 +7,20 @@ from engines.transcription.providers.fallback_provider import DeterministicFallb
 
 logger = logging.getLogger("unierax.transcription")
 
+
+class TranscriptionUnavailableError(RuntimeError):
+    """Raised when no real speech-to-text model is available."""
+
+
 class TranscriptionEngine:
     """
-    Unified speech-to-text facade for UniEraX Creator Engine.
-    Attempts Faster-Whisper local model inference first; gracefully falls back
-    to deterministic extraction if offline or uninitialized.
+    Unified speech-to-text facade for Creator Engine.
+    Runs Faster-Whisper local model inference and fails explicitly when unavailable
+    rather than fabricating fake promotional transcripts.
     """
-    def __init__(self, model_size: str = "base"):
+    def __init__(self, model_size: str = "base", allow_synthetic_demo: bool = False):
         self.model_size = model_size
+        self.allow_synthetic_demo = allow_synthetic_demo
         self.faster_provider = FasterWhisperProvider(model_size=model_size)
         self.fallback_provider = DeterministicFallbackProvider(model_size="fallback")
 
@@ -37,15 +43,22 @@ class TranscriptionEngine:
                 max_duration=max_duration,
                 word_timestamps=word_timestamps
             )
+            result.setdefault("is_synthetic_demo", False)
             return result
         except Exception as e:
-            logger.warning(f"Faster-Whisper inference unavailable or failed ({e}). Falling back to deterministic provider.")
-            return await self.fallback_provider.transcribe(
-                wav_path,
-                language=language,
-                max_duration=max_duration,
-                word_timestamps=word_timestamps
-            )
+            if self.allow_synthetic_demo:
+                logger.warning("Explicit synthetic demo mode enabled; generating labeled demo transcript.")
+                return await self.fallback_provider.transcribe(
+                    wav_path,
+                    language=language,
+                    max_duration=max_duration,
+                    word_timestamps=word_timestamps,
+                    explicit_demo=True,
+                )
+            logger.error("Faster-Whisper transcription unavailable (%s); failing explicitly without synthetic fallback.", type(e).__name__)
+            raise TranscriptionUnavailableError(
+                "AI transcription unavailable: faster-whisper model weights or runtime dependency not configured."
+            ) from e
         finally:
             # Cleanup intermediate WAV
             try:

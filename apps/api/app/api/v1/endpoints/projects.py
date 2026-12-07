@@ -109,7 +109,7 @@ async def create_project(
         description=req.description,
         project_type=req.project_type,
         status="draft",
-        thumbnail_url="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&auto=format&fit=crop&q=80"
+        thumbnail_url=None
     )
     db.add(project)
 

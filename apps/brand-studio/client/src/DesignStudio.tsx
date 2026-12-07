@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ApiResponse } from "./api";
 import {
-drawScene, renderScenePng, blobToBase64, downloadBlob, uid,
+drawScene, renderScenePng, blobToBase64, downloadBlob, uid, resolveTokens,
 PRESET_LIST, type Scene, type Layer,
 } from "./scene";
 import { Badge, Btn, Card, ErrorNote, Field, statusTone, shortHash } from "./ui";
@@ -389,11 +389,13 @@ export function DesignStudio({
                   <li key={t.id}>
                     <button type="button" className="w-full rounded-[10px] bg-[var(--surface-2)] px-2.5 py-2 text-left text-sm transition-colors duration-150 hover:text-[var(--accent)]"
                       onClick={() => {
-                        import("./scene").then(({ resolveTokens }) => {
+                        try {
                           const s = resolveTokens(JSON.parse(t.sceneJson) as Scene, campaign.brandVersion.palette);
                           mutateScene(s);
                           setSelectedId(null);
-                        }).catch(() => setErr("Template could not be loaded."));
+                        } catch {
+                          setErr("Template could not be loaded.");
+                        }
                       }}>
                       {t.name} <span className="font-mono2 text-xs text-[var(--dim)]">{t.width}×{t.height}</span>
                     </button>

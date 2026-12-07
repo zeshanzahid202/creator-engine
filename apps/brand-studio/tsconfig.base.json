@@ -19,6 +19,12 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "incremental": true,
-    "tsBuildInfoFile": "./.tsbuildinfo"
+    "tsBuildInfoFile": "./.tsbuildinfo",
+    "baseUrl": ".",
+    "paths": {
+      "@hatch/space-sdk": ["./sdk/index.ts"],
+      "@hatch/space-sdk/client": ["./sdk/client.tsx"],
+      "@hatch/space-sdk/fields": ["./sdk/fields.ts"]
+    }
   }
 }

@@ -6,6 +6,13 @@ import path from "node:path";
 export default defineConfig({
   root: path.resolve(__dirname, "client"),
   plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@hatch/space-sdk/client": path.resolve(__dirname, "sdk/client.tsx"),
+      "@hatch/space-sdk/fields": path.resolve(__dirname, "sdk/fields.ts"),
+      "@hatch/space-sdk": path.resolve(__dirname, "sdk/index.ts"),
+    },
+  },
   server: {
     port: 5173,
     proxy: {

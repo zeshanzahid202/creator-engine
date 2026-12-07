@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "tsx watch server/src/server.ts",
+    "dev:server": "tsx --tsconfig server/tsconfig.json watch server/src/server.ts",
     "dev:client": "vite",
-    "start": "tsx server/src/server.ts",
+    "start": "tsx --tsconfig server/tsconfig.json server/src/server.ts",
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit -p client/tsconfig.json && tsc --noEmit -p server/tsconfig.json"

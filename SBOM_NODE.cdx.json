@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:b122189f-de20-49e6-8eef-13511cc5d71c",
+  "serialNumber": "urn:uuid:9b7f52c1-e78d-406d-8e47-980218e3d6d8",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-07T19:33:56+00:00",
+    "timestamp": "2026-12-07T19:44:50+00:00",
     "component": {
       "type": "application",
       "bom-ref": "creator-engine-node-ecosystems",
@@ -14,7 +14,7 @@
     "properties": [
       {
         "name": "root-workspace-packages",
-        "value": "251"
+        "value": "265"
       },
       {
         "name": "isolated-brand-studio-packages",
@@ -61,6 +61,47 @@
         {
           "name": "creator-engine:raw-license-metadata",
           "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:apps/studio@1.0.0",
+      "name": "@creator-engine/studio",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@creator-engine/studio@1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "PROPRIETARY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "apps/studio"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PROPRIETARY"
         }
       ]
     },
@@ -963,6 +1004,206 @@
         {
           "name": "creator-engine:raw-license-metadata",
           "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@creator-engine/brand-engine@0.0.0",
+      "name": "@creator-engine/brand-engine",
+      "version": "0.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@creator-engine/brand-engine"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@creator-engine/scene-engine@0.0.0",
+      "name": "@creator-engine/scene-engine",
+      "version": "0.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@creator-engine/scene-engine"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@creator-engine/sdk@0.0.0",
+      "name": "@creator-engine/sdk",
+      "version": "0.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@creator-engine/sdk"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@creator-engine/shared-contracts@0.0.0",
+      "name": "@creator-engine/shared-contracts",
+      "version": "0.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@creator-engine/shared-contracts"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@creator-engine/studio@0.0.0",
+      "name": "@creator-engine/studio",
+      "version": "0.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@creator-engine/studio"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "NOASSERTION"
         }
       ]
     },
@@ -4022,6 +4263,129 @@
         {
           "name": "creator-engine:lock-path",
           "value": "node_modules/@types/estree"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@types/prop-types@15.7.15",
+      "name": "@types/prop-types",
+      "version": "15.7.15",
+      "purl": "pkg:npm/@types/prop-types@15.7.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@types/prop-types"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@types/react@18.3.32",
+      "name": "@types/react",
+      "version": "18.3.32",
+      "purl": "pkg:npm/@types/react@18.3.32",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@types/react"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/@types/react-dom@18.3.7",
+      "name": "@types/react-dom",
+      "version": "18.3.7",
+      "purl": "pkg:npm/@types/react-dom@18.3.7",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/@types/react-dom"
         },
         {
           "name": "creator-engine:dev-dependency",
@@ -9738,6 +10102,47 @@
     },
     {
       "type": "library",
+      "bom-ref": "root-monorepo-workspace:node_modules/typescript@5.9.3",
+      "name": "typescript",
+      "version": "5.9.3",
+      "purl": "pkg:npm/typescript@5.9.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "node_modules/typescript"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "root-monorepo-workspace:node_modules/update-browserslist-db@1.4.0",
       "name": "update-browserslist-db",
       "version": "1.4.0",
@@ -10228,6 +10633,129 @@
     },
     {
       "type": "library",
+      "bom-ref": "root-monorepo-workspace:packages/brand-engine@1.0.0",
+      "name": "@creator-engine/brand-engine",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@creator-engine/brand-engine@1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "PROPRIETARY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "packages/brand-engine"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PROPRIETARY"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:packages/scene-engine@1.0.0",
+      "name": "@creator-engine/scene-engine",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@creator-engine/scene-engine@1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "PROPRIETARY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "packages/scene-engine"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PROPRIETARY"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:packages/sdk@1.0.0",
+      "name": "@creator-engine/sdk",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@creator-engine/sdk@1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "PROPRIETARY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "packages/sdk"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PROPRIETARY"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "root-monorepo-workspace:packages/shared@1.0.0",
       "name": "@unierax/shared",
       "version": "1.0.0",
@@ -10264,6 +10792,47 @@
         {
           "name": "creator-engine:raw-license-metadata",
           "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo-workspace:packages/shared-contracts@1.0.0",
+      "name": "@creator-engine/shared-contracts",
+      "version": "1.0.0",
+      "purl": "pkg:npm/@creator-engine/shared-contracts@1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "PROPRIETARY"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo-workspace"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "packages/shared-contracts"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:workspace-link",
+          "value": "true"
+        },
+        {
+          "name": "creator-engine:hatch-boundary-isolated",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "PROPRIETARY"
         }
       ]
     },

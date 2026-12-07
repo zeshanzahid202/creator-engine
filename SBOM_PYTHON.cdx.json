@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:80026f8a-e562-40b2-9e1a-85674ec69f77",
+  "serialNumber": "urn:uuid:14a3491a-2ae7-4637-9dda-d56d8f4fdd7f",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-07T19:33:56+00:00",
+    "timestamp": "2026-12-07T19:44:50+00:00",
     "component": {
       "type": "application",
       "bom-ref": "creator-engine-python-env",

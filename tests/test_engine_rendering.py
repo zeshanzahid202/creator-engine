@@ -18,7 +18,7 @@ from engines.rendering.trimming.trimmer import trim_video
 from engines.rendering.reframing.converter import convert_aspect_ratio
 from engines.rendering.exports.exporter import render_final_export
 
-async def test_rendering_engine():
+async def _run_rendering_engine():
     print("=== Testing UniEraX Rendering Engine with Synthetic Media ===")
     test_dir = "./storage/temporary/test_run"
     os.makedirs(test_dir, exist_ok=True)
@@ -89,5 +89,9 @@ async def test_rendering_engine():
     shutil.rmtree(test_dir, ignore_errors=True)
     print("=== All 7 Engine Capabilities Verified Successfully ===")
 
+def test_rendering_engine():
+    asyncio.run(_run_rendering_engine())
+
+
 if __name__ == "__main__":
-    asyncio.run(test_rendering_engine())
+    test_rendering_engine()

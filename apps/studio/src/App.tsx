@@ -1,7 +1,16 @@
 import React, { useState } from "react";
 import { DEFAULT_WHITE_LABEL_CONFIG, PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
-import { SCENE_ENGINE_SCHEMA_VERSION } from "@creator-engine/scene-engine";
-import { BRAND_ENGINE_SCHEMA_VERSION } from "@creator-engine/brand-engine";
+import {
+  SCENE_ENGINE_SCHEMA_VERSION,
+  SYNTHETIC_SCENE_GRAPH_FIXTURE,
+  validateSceneGraph,
+} from "@creator-engine/scene-engine";
+import {
+  BRAND_ENGINE_SCHEMA_VERSION,
+  SYNTHETIC_BRAND_DNA_FIXTURE,
+  contrastRatio,
+  validateBrandDNA,
+} from "@creator-engine/brand-engine";
 import { CreatorEngineClient } from "@creator-engine/sdk";
 
 type StudioSection = "architecture" | "scene-contract" | "brand-dna" | "media-runtime";
@@ -13,6 +22,12 @@ const sdkClient = new CreatorEngineClient({
 export function App(): React.ReactElement {
   const [section, setSection] = useState<StudioSection>("architecture");
   const sdkMeta = sdkClient.getSdkMetadata(DEFAULT_WHITE_LABEL_CONFIG);
+  const validatedScene = validateSceneGraph(SYNTHETIC_SCENE_GRAPH_FIXTURE);
+  const validatedBrand = validateBrandDNA(SYNTHETIC_BRAND_DNA_FIXTURE);
+  const primaryContrast = contrastRatio(
+    validatedBrand.deterministicRules.palette.text_primary,
+    validatedBrand.deterministicRules.palette.background
+  ).toFixed(2);
 
   return (
     <main style={{ maxWidth: 980, margin: "0 auto", padding: "32px 24px" }}>
@@ -55,7 +70,9 @@ export function App(): React.ReactElement {
           Unified clean-room studio shell decoupled from legacy Hatch Brand Studio and configured via white-label contracts.
         </p>
         <div style={{ fontSize: 12, fontFamily: "monospace", background: "#101116", padding: 12, borderRadius: 8 }}>
-          Safe Zones Loaded: {Object.keys(PLATFORM_SAFE_ZONES).join(", ")}
+          Safe Zones Loaded: {Object.keys(PLATFORM_SAFE_ZONES).join(", ")} | Scene Fixture:{" "}
+          {validatedScene.id} ({validatedScene.layers.length} layers) | Brand Contrast Ratio:{" "}
+          {primaryContrast}:1
         </div>
       </section>
     </main>

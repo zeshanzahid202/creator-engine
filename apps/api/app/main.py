@@ -23,6 +23,7 @@ from apps.worker.services.worker_service import worker_service
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Initializing UniEraX Creator Engine Backend...")
+    settings.validate_auth_config()
     await init_db()
     logger.info("Database verified.")
     try:

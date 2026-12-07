@@ -1,68 +1,48 @@
 from typing import Optional
-from fastapi import Depends, HTTPException, status, Header
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.core.database import get_db
 from app.core.auth import security_scheme, verify_jwt_token, AuthenticatedUser, check_permission
-from app.config.settings import settings
-from app.models.identity import Profile, Workspace, WorkspaceMember
+from app.models.identity import Profile, Workspace, WorkspaceMember, RevokedToken
 
-LOCAL_DEV_USER_ID = "00000000-0000-0000-0000-000000000001"
-LOCAL_DEV_USER_EMAIL = "creator@unierax.io"
 
 async def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_scheme),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ) -> AuthenticatedUser:
-    # 1. Bearer token present
-    if credentials:
-        payload = verify_jwt_token(credentials.credentials)
-        user_id = payload.get("sub") or payload.get("user_id") or LOCAL_DEV_USER_ID
-        email = payload.get("email") or LOCAL_DEV_USER_EMAIL
-
-        # Ensure Profile exists in database
-        stmt = select(Profile).where(Profile.id == user_id)
-        res = await db.execute(stmt)
-        profile = res.scalar_one_or_none()
-        if not profile:
-            profile = Profile(
-                id=user_id,
-                email=email,
-                full_name=payload.get("user_metadata", {}).get("full_name", "Creator User"),
-                onboarding_completed=True
-            )
-            db.add(profile)
-            await db.commit()
-
-        return AuthenticatedUser(user_id=user_id, email=email, metadata=payload)
-
-    # 2. Local dev bypass if enabled
-    if settings.AUTH_ALLOW_LOCAL_DEV_BYPASS:
-        stmt = select(Profile).where(Profile.id == LOCAL_DEV_USER_ID)
-        res = await db.execute(stmt)
-        profile = res.scalar_one_or_none()
-        if not profile:
-            profile = Profile(
-                id=LOCAL_DEV_USER_ID,
-                email=LOCAL_DEV_USER_EMAIL,
-                full_name="Zeshan Zahid (Lead Creator)",
-                creator_type="YouTuber",
-                onboarding_completed=True
-            )
-            db.add(profile)
-            await db.commit()
-
-        return AuthenticatedUser(
-            user_id=LOCAL_DEV_USER_ID,
-            email=LOCAL_DEV_USER_EMAIL,
-            role="owner"
+    if not credentials or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
         )
 
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Missing Authorization header."
+    payload = verify_jwt_token(credentials.credentials)
+    user_id = payload["sub"]
+    jti = payload["jti"]
+
+    revoked_stmt = select(RevokedToken.jti).where(RevokedToken.jti == jti)
+    if (await db.execute(revoked_stmt)).scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked.",
+        )
+
+    stmt = select(Profile).where(Profile.id == user_id)
+    profile = (await db.execute(stmt)).scalar_one_or_none()
+    if not profile or not profile.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication session.",
+        )
+
+    return AuthenticatedUser(
+        user_id=profile.id,
+        email=profile.email,
+        jti=jti,
+        metadata=payload,
     )
 
 async def get_user_workspace_role(

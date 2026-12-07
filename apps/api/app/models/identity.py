@@ -1,14 +1,17 @@
-from sqlalchemy import String, Boolean, ForeignKey, Text, JSON, UniqueConstraint, Index
+from sqlalchemy import String, Boolean, ForeignKey, Text, DateTime, UniqueConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import Optional, List
+from datetime import datetime
 from app.core.database import Base
-from app.models.base import TimestampMixin, generate_uuid
+from app.models.base import TimestampMixin, generate_uuid, utc_now
 
 class Profile(Base, TimestampMixin):
     __tablename__ = "profiles"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    password_hash: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     creator_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True) # YouTuber, Streamer, etc.
@@ -70,3 +73,12 @@ class UserPreference(Base, TimestampMixin):
     notification_settings: Mapped[Optional[str]] = mapped_column(Text, default="{}", nullable=False)
 
     user: Mapped["Profile"] = relationship("Profile", back_populates="preferences")
+
+
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

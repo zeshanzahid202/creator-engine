@@ -3,13 +3,13 @@ from pydantic import BaseModel, Field
 
 class RegisterRequest(BaseModel):
     email: str = Field(..., description="User email address")
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=10, max_length=256)
     full_name: Optional[str] = None
     creator_type: Optional[str] = "YouTuber"
 
 class LoginRequest(BaseModel):
     email: str = Field(..., description="User email address")
-    password: str
+    password: str = Field(min_length=1, max_length=256)
 
 class AuthTokenResponse(BaseModel):
     access_token: str

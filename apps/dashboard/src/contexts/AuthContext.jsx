@@ -15,40 +15,23 @@ export function AuthProvider({ children }) {
     const token = apiClient.getToken();
     if (token) {
       try {
-        const data = await apiClient.get("/auth/me");
-        setUser(data.user);
-        setProfile(data.profile);
-        if (data.profile && !data.profile.onboarding_completed) {
+        const res = await apiClient.get("/auth/me");
+        const p = res?.data ?? res;
+        setUser({ id: p.id, email: p.email });
+        setProfile(p);
+        if (p && !p.onboarding_completed) {
           setOnboardingOpen(true);
         }
-      } catch (err) {
-        console.warn("[AuthContext] Token validation failed or server offline:", err.message);
-        // Fallback to local offline creator state if server can't be reached
-        setUser({
-          id: "00000000-0000-0000-0000-000000000001",
-          email: "creator@unierax.local",
-          role: "owner"
-        });
-        setProfile({
-          id: "00000000-0000-0000-0000-000000000001",
-          full_name: "Muhammad Zeshan",
-          creator_type: "content_creator",
-          onboarding_completed: true
-        });
+      } catch (_err) {
+        apiClient.setToken(null);
+        setUser(null);
+        setProfile(null);
+        setAuthModalOpen(true);
       }
     } else {
-      // Default initial session for immediate workspace exploration
-      setUser({
-        id: "00000000-0000-0000-0000-000000000001",
-        email: "zeshan@unierax.com",
-        role: "owner"
-      });
-      setProfile({
-        id: "00000000-0000-0000-0000-000000000001",
-        full_name: "Muhammad Zeshan",
-        creator_type: "video_editor",
-        onboarding_completed: true
-      });
+      setUser(null);
+      setProfile(null);
+      setAuthModalOpen(true);
     }
     setIsLoading(false);
   }, []);
@@ -61,14 +44,17 @@ export function AuthProvider({ children }) {
     setIsLoading(true);
     try {
       const resp = await apiClient.post("/auth/login", { email, password });
-      apiClient.setToken(resp.access_token);
-      setUser(resp.user);
-      setProfile(resp.profile);
-      if (resp.profile && !resp.profile.onboarding_completed) {
+      const payload = resp?.data ?? resp;
+      apiClient.setToken(payload.access_token);
+      const me = await apiClient.get("/auth/me");
+      const p = me?.data ?? me;
+      setUser({ id: p.id, email: p.email });
+      setProfile(p);
+      if (p && !p.onboarding_completed) {
         setOnboardingOpen(true);
       }
       setIsLoading(false);
-      return { success: true, user: resp.user };
+      return { success: true, user: { id: p.id, email: p.email } };
     } catch (err) {
       setIsLoading(false);
       throw err;
@@ -83,24 +69,31 @@ export function AuthProvider({ children }) {
         password,
         full_name: full_name || email.split("@")[0]
       });
-      apiClient.setToken(resp.access_token);
-      setUser(resp.user);
-      setProfile(resp.profile);
+      const payload = resp?.data ?? resp;
+      apiClient.setToken(payload.access_token);
+      const me = await apiClient.get("/auth/me");
+      const p = me?.data ?? me;
+      setUser({ id: p.id, email: p.email });
+      setProfile(p);
       setOnboardingOpen(true);
       setIsLoading(false);
-      return { success: true, user: resp.user };
+      return { success: true, user: { id: p.id, email: p.email } };
     } catch (err) {
       setIsLoading(false);
       throw err;
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await apiClient.post("/auth/logout", {});
+    } catch (_) {
+      // Clear local session even if backend unreachable
+    }
     apiClient.setToken(null);
     setUser(null);
     setProfile(null);
-    // Reset to local guest mode
-    initAuth();
+    setAuthModalOpen(true);
   };
 
   const completeOnboarding = async (data) => {

@@ -3,7 +3,8 @@ from app.models.identity import (
     Workspace,
     WorkspaceMember,
     WorkspaceInvitation,
-    UserPreference
+    UserPreference,
+    RevokedToken,
 )
 from app.models.projects import (
     Project,
@@ -41,6 +42,7 @@ __all__ = [
     "WorkspaceMember",
     "WorkspaceInvitation",
     "UserPreference",
+    "RevokedToken",
     "Project",
     "ProjectSetting",
     "MediaFolder",

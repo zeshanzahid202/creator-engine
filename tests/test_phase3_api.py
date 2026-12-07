@@ -15,11 +15,12 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../apps/api")))
 
 import pytest
-import jwt
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.config.settings import settings
-from app.core.database import AsyncSessionLocal
+from app.core.auth import hash_password
+from app.core.database import AsyncSessionLocal, init_db
+from app.api.v1.endpoints.auth import create_jwt
 from app.models.identity import Profile, Workspace, WorkspaceMember
 from app.models.projects import Project, MediaAsset
 from app.models.ai import ProcessingJob
@@ -27,21 +28,18 @@ from apps.worker.jobs.job_types import JobType, JobStatus
 from apps.worker.services.worker_service import worker_service
 
 def create_test_token(user_id: str, email: str, role: str = "owner") -> str:
-    payload = {
-        "sub": user_id,
-        "email": email,
-        "role": role,
-        "exp": int(datetime.now(timezone.utc).timestamp()) + 7200
-    }
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm="HS256")
+    return create_jwt(user_id=user_id, email=email)
 
 async def run_all_tests():
     print("============================================================")
     print("UniEraX Creator Engine — Phase 03 Video Engine Test Suite")
     print("============================================================")
 
-    # 1. Create a 3-second synthetic test video
-    temp_dir = "./storage/temporary/phase3_tests"
+    settings.validate_auth_config()
+    await init_db()
+
+    # 1. Create a 3-second synthetic test video inside isolated temporary storage
+    temp_dir = os.path.join(settings.STORAGE_TEMPORARY, f"phase3_{uuid.uuid4().hex[:8]}")
     os.makedirs(temp_dir, exist_ok=True)
     sample_mp4 = os.path.join(temp_dir, "test_sample_1280x720.mp4")
 
@@ -66,6 +64,8 @@ async def run_all_tests():
         user = Profile(
             id=user_id,
             email=f"tester_{user_id[:6]}@unierax.com",
+            password_hash=hash_password("Phase3SecurePass123!"),
+            is_active=True,
             full_name="Phase 3 Engineer",
             creator_type="video_editor",
             onboarding_completed=True
@@ -233,6 +233,15 @@ async def run_all_tests():
 
         # TEST 11: Cross-workspace media isolation
         other_user_id = str(uuid.uuid4())
+        async with AsyncSessionLocal() as db:
+            db.add(Profile(
+                id=other_user_id,
+                email=f"outsider_{other_user_id[:6]}@other.com",
+                password_hash=hash_password("OutsiderPass123!"),
+                is_active=True,
+                full_name="Outsider User",
+            ))
+            await db.commit()
         other_token = create_test_token(user_id=other_user_id, email="outsider@other.com", role="viewer")
         other_headers = {"Authorization": f"Bearer {other_token}"}
         cross_resp = await client.get(f"/api/v1/media/{asset_id}", headers=other_headers)
@@ -251,8 +260,15 @@ async def run_all_tests():
     print(f"Results: {passed} Passed, {total - passed} Failed")
     print("============================================================")
 
-    if passed != total:
-        sys.exit(1)
+    return passed, total
+
+
+def test_phase3_video_pipeline():
+    passed, total = asyncio.run(run_all_tests())
+    assert passed == total and total >= 12
+
 
 if __name__ == "__main__":
-    asyncio.run(run_all_tests())
+    passed, total = asyncio.run(run_all_tests())
+    if passed != total:
+        sys.exit(1)

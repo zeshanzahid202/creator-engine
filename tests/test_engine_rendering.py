@@ -4,6 +4,7 @@ UniEraX Creator Engine — Test Script for Video Rendering Engine
 
 import os
 import sys
+import uuid
 import asyncio
 import subprocess
 import shutil
@@ -20,7 +21,8 @@ from engines.rendering.exports.exporter import render_final_export
 
 async def _run_rendering_engine():
     print("=== Testing UniEraX Rendering Engine with Synthetic Media ===")
-    test_dir = "./storage/temporary/test_run"
+    temp_root = os.getenv("STORAGE_TEMPORARY", "./storage/temporary")
+    test_dir = os.path.join(temp_root, f"render_run_{uuid.uuid4().hex[:8]}")
     os.makedirs(test_dir, exist_ok=True)
     test_video = os.path.join(test_dir, "synthetic_test.mp4")
 

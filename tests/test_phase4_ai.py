@@ -15,16 +15,16 @@ Verifies:
 
 import sys
 import os
+import uuid
 import asyncio
-import jwt
 import httpx
-from datetime import datetime, timezone
 
 # Ensure project root is in sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "apps", "api")))
 
 from engines.rendering.utils.ffmpeg_base import run_ffmpeg
+from engines.transcription import TranscriptionEngine, TranscriptionUnavailableError
 from engines.transcription.preprocessing.audio_extractor import extract_audio_for_transcription
 from engines.transcription.validation.validator import validate_transcript_segments
 from engines.transcription.providers.fallback_provider import DeterministicFallbackProvider
@@ -37,8 +37,13 @@ from engines.intelligence.title_generation.metadata_generator import generate_me
 from engines.clipping.boundaries.refiner import refine_clip_boundaries
 from engines.clipping.deduplication.deduplicator import compute_temporal_iou, deduplicate_candidates
 from engines.clipping.candidates.generator import generate_clip_candidates
-from engines.orchestration.ai_pipeline import AIPipelineOrchestrator
+from app.main import app
 from app.config.settings import settings
+from app.core.auth import hash_password
+from app.core.database import AsyncSessionLocal, init_db
+from app.api.v1.endpoints.auth import create_jwt
+from app.models.identity import Profile, Workspace, WorkspaceMember
+from app.models.projects import MediaAsset
 
 passed = 0
 failed = 0
@@ -69,11 +74,13 @@ async def create_synthetic_test_video(path: str, duration: int = 10):
 
 async def run_tests():
     global passed, failed
+    passed = 0
+    failed = 0
     print("==================================================")
     print("UniEraX Creator Engine — Phase 04 AI Intelligence Tests")
     print("==================================================\n")
 
-    test_video = os.path.abspath("storage/temporary/test_phase4_media.mp4")
+    test_video = os.path.join(settings.STORAGE_TEMPORARY, f"test_phase4_{uuid.uuid4().hex[:8]}.mp4")
     await create_synthetic_test_video(test_video, duration=10)
     assert_test(os.path.isfile(test_video), "Synthetic test video created")
 
@@ -145,58 +152,83 @@ async def run_tests():
     deduped = deduplicate_candidates(dummy_cands, iou_threshold=0.5)
     assert_test(len(deduped) == 1 and deduped[0]["viral_score"] == 95, "Redundant candidate pruned by deduplicator")
 
-    # 10. Master AI Pipeline Orchestration
-    orchestrator = AIPipelineOrchestrator(whisper_model="base")
-    pipeline_res = await orchestrator.run(
-        video_path=test_video,
-        media_duration=10.0,
-        workspace_id="test_ws",
-        media_asset_id="test_asset_uuid",
-        max_clips=2,
-        render_previews=True
-    )
-    assert_test("transcript" in pipeline_res, "Master pipeline extracted transcript")
-    assert_test("candidates" in pipeline_res, "Master pipeline generated highlight candidates")
-    assert_test(len(pipeline_res["candidates"]) > 0, "Candidates list populated with previews")
+    # 10. Verify Fake AI Fallback Elimination & Explicit Demo Labeling
+    fb = DeterministicFallbackProvider()
+    blocked_silent = False
+    try:
+        await fb.transcribe(wav_path)
+    except RuntimeError:
+        blocked_silent = True
+    assert_test(blocked_silent, "DeterministicFallbackProvider refuses silent invocation")
 
-    # 11. Live FastAPI Endpoints Test
-    print("\n--- Testing Live FastAPI AI Clipping Endpoints ---")
-    token = jwt.encode(
-        {"sub": "00000000-0000-0000-0000-000000000001", "email": "creator@unierax.io"},
-        settings.SECRET_KEY,
-        algorithm="HS256"
+    demo_engine = TranscriptionEngine(model_size="base", allow_synthetic_demo=True)
+    demo_res = await demo_engine.transcribe_video(test_video, max_duration=10.0)
+    assert_test(demo_res.get("is_synthetic_demo") is True, "Explicit demo transcript is clearly labeled synthetic")
+
+    # Test real/unconfigured engine raises explicit error when synthetic demo disabled
+    real_engine = TranscriptionEngine(model_size="base", allow_synthetic_demo=False)
+    try:
+        t_res = await real_engine.transcribe_video(test_video, max_duration=10.0)
+        assert_test(t_res.get("is_synthetic_demo") is False, "Real transcription succeeded without synthetic fallback")
+    except TranscriptionUnavailableError:
+        assert_test(True, "Unavailable Whisper model raises explicit TranscriptionUnavailableError")
+
+    # Deterministic heuristic candidate generator labeling
+    cands = await generate_clip_candidates(
+        transcript_segments=validated,
+        silences=silences,
+        scenes=scenes,
+        media_duration=10.0,
+        max_clips=2,
+        min_clip_duration=2.0,
+        max_clip_duration=9.0,
+        ollama_provider=None,
     )
+    assert_test(len(cands) > 0 and cands[0].get("analysis_mode") == "rule_based_heuristic", "Heuristic candidates explicitly labeled rule_based_heuristic")
+
+    # 11. Isolated In-Process FastAPI AI Clipping Endpoints Test
+    await init_db()
+    uid = str(uuid.uuid4())
+    ws_id = str(uuid.uuid4())
+    asset_id = str(uuid.uuid4())
+    email = f"ai_tester_{uid[:6]}@unierax.com"
+    async with AsyncSessionLocal() as db:
+        db.add(Profile(
+            id=uid,
+            email=email,
+            password_hash=hash_password("Phase4SecurePass123!"),
+            is_active=True,
+            full_name="Phase 4 AI Tester",
+        ))
+        db.add(Workspace(id=ws_id, name="AI Lab", slug=f"ai-{uid[:6]}", owner_id=uid, plan_tier="free", is_personal=False))
+        db.add(WorkspaceMember(id=str(uuid.uuid4()), workspace_id=ws_id, user_id=uid, role="owner"))
+        db.add(MediaAsset(
+            id=asset_id,
+            workspace_id=ws_id,
+            file_name="phase4.mp4",
+            file_path=test_video,
+            file_size_bytes=os.path.getsize(test_video),
+            rights_confirmed=True,
+        ))
+        await db.commit()
+
+    token = create_jwt(user_id=uid, email=email)
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with httpx.AsyncClient(base_url="http://127.0.0.1:8000/api/v1", timeout=30.0) as client:
-        # Check Ollama Status
-        res = await client.get("/clipping/ollama/status", headers=headers)
-        assert_test(res.status_code == 200, f"GET /clipping/ollama/status returned 200 (Available: {res.json().get('available')})")
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        res = await client.get("/api/v1/clipping/ollama/status", headers=headers)
+        assert_test(res.status_code == 200, "GET /clipping/ollama/status returned 200")
 
-        # Get existing media to test analyze submission
-        media_list = await client.get("/media/", headers=headers)
-        if media_list.status_code == 200 and len(media_list.json()) > 0:
-            asset = media_list.json()[0]
-            asset_id = asset["id"]
-
-            # Submit AI Clipping Job
-            analyze_res = await client.post(
-                "/clipping/analyze",
-                json={
-                    "media_asset_id": asset_id,
-                    "language": "en",
-                    "max_clips": 3,
-                    "target_platform": "tiktok"
-                },
-                headers=headers
-            )
-            assert_test(analyze_res.status_code == 202, f"POST /clipping/analyze accepted (Job ID: {analyze_res.json().get('job_id')})")
-            job_id = analyze_res.json().get("job_id")
-
-            # Check job status
-            if job_id:
-                job_check = await client.get(f"/clipping/status/{job_id}", headers=headers)
-                assert_test(job_check.status_code == 200, f"GET /clipping/status/{job_id} returned 200 OK (Status: {job_check.json().get('status')})")
+        analyze_res = await client.post(
+            "/api/v1/clipping/analyze",
+            json={"media_asset_id": asset_id, "language": "en", "max_clips": 3, "target_platform": "tiktok"},
+            headers=headers,
+        )
+        assert_test(analyze_res.status_code == 202, "POST /clipping/analyze accepted with 202")
+        job_id = analyze_res.json().get("job_id")
+        if job_id:
+            job_check = await client.get(f"/api/v1/clipping/status/{job_id}", headers=headers)
+            assert_test(job_check.status_code == 200, "GET /clipping/status returned 200 OK")
 
     # Cleanup temporary files
     try:
@@ -210,9 +242,15 @@ async def run_tests():
     print("\n==================================================")
     print(f"Phase 04 AI Test Suite: {passed} Passed, {failed} Failed")
     print("==================================================")
+    return passed, failed
 
-    if failed > 0:
-        sys.exit(1)
+
+def test_phase4_ai_pipeline():
+    p, f = asyncio.run(run_tests())
+    assert f == 0 and p >= 12
+
 
 if __name__ == "__main__":
-    asyncio.run(run_tests())
+    _, f = asyncio.run(run_tests())
+    if f > 0:
+        sys.exit(1)

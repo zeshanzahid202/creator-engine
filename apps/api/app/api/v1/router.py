@@ -1,0 +1,28 @@
+from fastapi import APIRouter
+from app.api.v1.endpoints.health import router as health_router
+from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.workspaces import router as workspaces_router
+from app.api.v1.endpoints.projects import router as projects_router
+from app.api.v1.endpoints.media_and_jobs import (
+    media_router,
+    jobs_router,
+    clips_router,
+    exports_router,
+    usage_router,
+    notifications_router
+)
+from app.api.v1.endpoints.clipping import router as clipping_router
+
+api_router = APIRouter()
+
+api_router.include_router(health_router, tags=["Health & Diagnostics"])
+api_router.include_router(auth_router, prefix="/auth", tags=["Authentication & Onboarding"])
+api_router.include_router(workspaces_router, prefix="/workspaces", tags=["Workspaces & RBAC"])
+api_router.include_router(projects_router, prefix="/projects", tags=["Project Management"])
+api_router.include_router(media_router, prefix="/media", tags=["Media Library"])
+api_router.include_router(jobs_router, prefix="/jobs", tags=["Background AI Processing"])
+api_router.include_router(clips_router, prefix="/clips", tags=["Clip Candidates & Highlights"])
+api_router.include_router(clipping_router, tags=["AI Clipping & Highlight Intelligence"])
+api_router.include_router(exports_router, prefix="/exports", tags=["Export & Render"])
+api_router.include_router(usage_router, prefix="/usage", tags=["Usage Metering"])
+api_router.include_router(notifications_router, prefix="/notifications", tags=["Notifications"])

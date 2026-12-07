@@ -1,0 +1,35 @@
+{
+  "name": "unierax-creator-engine",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/website",
+    "apps/dashboard",
+    "packages/*"
+  ],
+  "scripts": {
+    "install:all": "npm install && npm --prefix apps/brand-studio install",
+    "dev": "concurrently -n \"website,dashboard\" -c \"cyan,magenta\" \"npm run dev:website\" \"npm run dev:dashboard\"",
+    "start": "concurrently -n \"website,dashboard\" -c \"cyan,magenta\" \"npm run dev:website\" \"npm run dev:dashboard\"",
+    "dev:dashboard": "npm run dev --workspace=apps/dashboard",
+    "dev:website": "npm run dev --workspace=apps/website",
+    "dev:brand-studio": "npm --prefix apps/brand-studio run dev",
+    "dev:all": "concurrently -n \"website,dashboard,brand-studio\" -c \"cyan,magenta,yellow\" \"npm run dev:website\" \"npm run dev:dashboard\" \"npm run dev:brand-studio\"",
+    "dev:api": "python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --app-dir apps/api",
+    "build:website": "npm run build --workspace=apps/website",
+    "build:dashboard": "npm run build --workspace=apps/dashboard",
+    "build:brand-studio": "npm --prefix apps/brand-studio run build",
+    "build": "npm run build:website && npm run build:dashboard && npm run build:brand-studio",
+    "typecheck": "npm --prefix apps/brand-studio run typecheck",
+    "test": "node scripts/test-runner.js"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^10.0.7",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.0.7"
+  }
+}

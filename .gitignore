@@ -1,0 +1,85 @@
+# UniEraX Creator Engine .gitignore
+
+# Dependencies
+node_modules/
+apps/*/node_modules/
+.pnp
+.pnp.js
+
+# Production builds & TypeScript incremental caches
+dist/
+apps/*/dist/
+apps/brand-studio/client/dist/
+build/
+out/
+*.tsbuildinfo
+*.tsbuildinfo.*
+
+# Python & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Environment variables, credentials & secrets
+.env
+.env.*
+!.env.example
+!apps/*/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+*credentials*.json
+
+# Databases (may contain personal or test data)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Local storage, private media & backups
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/previews/*
+!storage/previews/.gitkeep
+storage/exports/*
+!storage/exports/.gitkeep
+storage/temporary/*
+!storage/temporary/.gitkeep
+apps/brand-studio/storage/
+_backups/
+AUDIT_OUTPUT/
+
+# AI models and large weights
+*.bin
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+*.tar.gz
+
+# Research repository clones
+research/repositories/*
+!research/repositories/.gitkeep
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,217 @@
+import uuid
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, and_
+
+from app.core.database import get_db
+from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role, require_workspace_permission
+from app.models.identity import Workspace, WorkspaceMember, Profile
+from app.schemas.workspace import (
+    WorkspaceCreate,
+    WorkspaceUpdate,
+    WorkspaceResponse,
+    MemberAddRequest,
+    MemberResponse
+)
+from app.schemas.common import APIResponse
+
+router = APIRouter()
+
+@router.get("/", response_model=APIResponse[List[WorkspaceResponse]], summary="List Workspaces for Authenticated User")
+async def list_workspaces(
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    stmt = (
+        select(Workspace, WorkspaceMember.role)
+        .join(WorkspaceMember, WorkspaceMember.workspace_id == Workspace.id)
+        .where(WorkspaceMember.user_id == user.user_id)
+        .order_by(Workspace.is_personal.desc(), Workspace.created_at.asc())
+    )
+    res = await db.execute(stmt)
+    results = []
+    for ws, role in res.all():
+        results.append(WorkspaceResponse(
+            id=ws.id,
+            name=ws.name,
+            slug=ws.slug,
+            owner_id=ws.owner_id,
+            plan_tier=ws.plan_tier,
+            logo_url=ws.logo_url,
+            is_personal=ws.is_personal,
+            created_at=ws.created_at,
+            role=role
+        ))
+
+    return APIResponse(data=results)
+
+@router.post("/", response_model=APIResponse[WorkspaceResponse], status_code=status.HTTP_201_CREATED, summary="Create New Workspace")
+async def create_workspace(
+    req: WorkspaceCreate,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    ws_id = str(uuid.uuid4())
+    slug = f"{req.name.lower().replace(' ', '-')}-{ws_id[:6]}"
+
+    workspace = Workspace(
+        id=ws_id,
+        name=req.name,
+        slug=slug,
+        owner_id=user.user_id,
+        plan_tier=req.plan_tier or "free",
+        is_personal=False
+    )
+    db.add(workspace)
+
+    member = WorkspaceMember(
+        id=str(uuid.uuid4()),
+        workspace_id=ws_id,
+        user_id=user.user_id,
+        role="owner"
+    )
+    db.add(member)
+
+    await db.commit()
+
+    return APIResponse(
+        data=WorkspaceResponse(
+            id=workspace.id,
+            name=workspace.name,
+            slug=workspace.slug,
+            owner_id=workspace.owner_id,
+            plan_tier=workspace.plan_tier,
+            logo_url=workspace.logo_url,
+            is_personal=workspace.is_personal,
+            created_at=workspace.created_at,
+            role="owner"
+        ),
+        message="Workspace created successfully."
+    )
+
+@router.get("/{workspace_id}", response_model=APIResponse[WorkspaceResponse], summary="Get Workspace by ID")
+async def get_workspace(
+    workspace_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+
+    stmt = select(Workspace).where(Workspace.id == workspace_id)
+    res = await db.execute(stmt)
+    ws = res.scalar_one_or_none()
+
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+
+    return APIResponse(
+        data=WorkspaceResponse(
+            id=ws.id,
+            name=ws.name,
+            slug=ws.slug,
+            owner_id=ws.owner_id,
+            plan_tier=ws.plan_tier,
+            logo_url=ws.logo_url,
+            is_personal=ws.is_personal,
+            created_at=ws.created_at,
+            role=role
+        )
+    )
+
+@router.get("/{workspace_id}/members", response_model=APIResponse[List[MemberResponse]], summary="List Workspace Members")
+async def list_workspace_members(
+    workspace_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    await get_user_workspace_role(workspace_id, user, db)
+
+    stmt = (
+        select(WorkspaceMember, Profile.email, Profile.full_name)
+        .join(Profile, Profile.id == WorkspaceMember.user_id)
+        .where(WorkspaceMember.workspace_id == workspace_id)
+    )
+    res = await db.execute(stmt)
+    members = []
+    for m, email, full_name in res.all():
+        members.append(MemberResponse(
+            id=m.id,
+            workspace_id=m.workspace_id,
+            user_id=m.user_id,
+            email=email,
+            full_name=full_name,
+            role=m.role,
+            created_at=m.created_at
+        ))
+
+    return APIResponse(data=members)
+
+@router.post("/{workspace_id}/members", response_model=APIResponse[MemberResponse], summary="Add/Invite Member to Workspace")
+async def add_workspace_member(
+    workspace_id: str,
+    req: MemberAddRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+    if role not in ("owner", "admin"):
+        raise HTTPException(status_code=403, detail="Only owners and admins can invite members.")
+
+    # Find profile by email
+    stmt = select(Profile).where(Profile.email == req.email)
+    res = await db.execute(stmt)
+    target_profile = res.scalar_one_or_none()
+
+    if not target_profile:
+        # Create user profile placeholder
+        target_profile = Profile(
+            id=str(uuid.uuid4()),
+            email=req.email,
+            full_name=req.email.split("@")[0].title()
+        )
+        db.add(target_profile)
+
+    # Check if already member
+    check_stmt = select(WorkspaceMember).where(
+        WorkspaceMember.workspace_id == workspace_id,
+        WorkspaceMember.user_id == target_profile.id
+    )
+    existing = (await db.execute(check_stmt)).scalar_one_or_none()
+    if existing:
+        existing.role = req.role
+        await db.commit()
+        return APIResponse(
+            data=MemberResponse(
+                id=existing.id,
+                workspace_id=workspace_id,
+                user_id=target_profile.id,
+                email=target_profile.email,
+                full_name=target_profile.full_name,
+                role=existing.role,
+                created_at=existing.created_at
+            ),
+            message="Member role updated."
+        )
+
+    new_member = WorkspaceMember(
+        id=str(uuid.uuid4()),
+        workspace_id=workspace_id,
+        user_id=target_profile.id,
+        role=req.role
+    )
+    db.add(new_member)
+    await db.commit()
+
+    return APIResponse(
+        data=MemberResponse(
+            id=new_member.id,
+            workspace_id=workspace_id,
+            user_id=target_profile.id,
+            email=target_profile.email,
+            full_name=target_profile.full_name,
+            role=new_member.role,
+            created_at=new_member.created_at
+        ),
+        message="Member added successfully."
+    )

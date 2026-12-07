@@ -12,10 +12,18 @@ export interface BlobStore {
   delete(key: string): Promise<void>;
 }
 
+export interface AuthActor {
+  memberId: number;
+  workspaceId: number;
+  role: string;
+  name: string;
+}
+
 export interface Ctx {
   db<TSchema extends Record<string, unknown> = Record<string, never>>(): SqliteRemoteDatabase<TSchema>;
   invalidateQueries(keys?: unknown[]): void;
   blobs: BlobStore;
+  actor?: AuthActor;
 }
 
 export interface ActionDefinition<
@@ -60,7 +68,7 @@ function toSqlParams(params: unknown[]): SQLInputValue[] {
 export function createSqliteDrizzle(dbPath: string) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const sqlite = new DatabaseSync(dbPath);
-  sqlite.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = OFF;");
+  sqlite.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
 
   const db = drizzle(async (sql, params, method) => {
     const stmt = sqlite.prepare(sql);
@@ -81,15 +89,29 @@ export function createSqliteDrizzle(dbPath: string) {
   return { sqlite, db };
 }
 
+function resolveSafeBlobPath(blobsDir: string, key: string): { safeKey: string; fullPath: string } {
+  if (!key || key.includes("\0")) {
+    throw new Error("Invalid blob key.");
+  }
+  const normalized = key.replace(/\\/g, "/").replace(/^\/+/, "");
+  const segments = normalized.split("/").filter(Boolean);
+  if (segments.length === 0 || segments.some((s) => s === "." || s === ".." || s.endsWith(".meta.json"))) {
+    throw new Error("Invalid blob key.");
+  }
+  const safeKey = segments.map((s) => s.replace(/[^a-zA-Z0-9._-]/g, "_")).join("/");
+  const realRoot = path.resolve(blobsDir);
+  const fullPath = path.resolve(realRoot, safeKey);
+  if (!(fullPath === realRoot || fullPath.startsWith(realRoot + path.sep))) {
+    throw new Error("Blob path escapes storage root.");
+  }
+  return { safeKey, fullPath };
+}
+
 export function createLocalBlobStore(blobsDir: string): BlobStore {
   fs.mkdirSync(blobsDir, { recursive: true });
   return {
     async put(key: string, data: Uint8Array, opts?: { contentType?: string }) {
-      const safeKey = key.replace(/[^a-zA-Z0-9._/-]/g, "_");
-      const fullPath = path.resolve(blobsDir, safeKey);
-      if (!fullPath.startsWith(path.resolve(blobsDir))) {
-        throw new Error("Invalid blob key.");
-      }
+      const { fullPath } = resolveSafeBlobPath(blobsDir, key);
       fs.mkdirSync(path.dirname(fullPath), { recursive: true });
       fs.writeFileSync(fullPath, data);
       if (opts?.contentType) {
@@ -97,12 +119,11 @@ export function createLocalBlobStore(blobsDir: string): BlobStore {
       }
     },
     async getUrl(key: string) {
-      const safeKey = key.replace(/[^a-zA-Z0-9._/-]/g, "_");
-      return `/blobs/${safeKey}`;
+      const { safeKey } = resolveSafeBlobPath(blobsDir, key);
+      return `/api/blobs/${safeKey}`;
     },
     async delete(key: string) {
-      const safeKey = key.replace(/[^a-zA-Z0-9._/-]/g, "_");
-      const fullPath = path.resolve(blobsDir, safeKey);
+      const { fullPath } = resolveSafeBlobPath(blobsDir, key);
       if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
       if (fs.existsSync(fullPath + ".meta.json")) fs.unlinkSync(fullPath + ".meta.json");
     },

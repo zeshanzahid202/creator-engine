@@ -42,17 +42,64 @@ function randomToken(): string {
 const ROLES = ["owner", "director", "designer", "copywriter", "reviewer"] as const;
 type Role = (typeof ROLES)[number];
 
-async function getMember(ctx: Ctx, memberId: number) {
-  const rows = await db(ctx).select().from(schema.members).where(eq(schema.members.id, memberId)).limit(1);
+export class HttpError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+async function getMember(ctx: Ctx, requestedMemberId?: number) {
+  if (!ctx.actor) {
+    throw new HttpError(401, "Authentication required.");
+  }
+  if (requestedMemberId !== undefined && requestedMemberId !== ctx.actor.memberId) {
+    throw new HttpError(403, "Cannot act as another workspace member.");
+  }
+  const rows = await db(ctx).select().from(schema.members).where(eq(schema.members.id, ctx.actor.memberId)).limit(1);
   const m = rows[0];
-  if (!m) throw new Error("Member not found. Reload the workspace and pick a member again.");
+  if (!m) throw new HttpError(401, "Authenticated member not found.");
   return m;
 }
 
 function requireRole(member: { role: string }, allowed: Role[], actionLabel: string) {
   if (!allowed.includes(member.role as Role)) {
-    throw new Error(`Your role (${member.role}) cannot ${actionLabel}. Switch to a permitted role.`);
+    throw new HttpError(403, `Your role (${member.role}) cannot ${actionLabel}.`);
   }
+}
+
+function hasValidImageMagic(bytes: Uint8Array, mime: string): boolean {
+  if (mime === "image/png") {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mime === "image/jpeg") {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mime === "image/webp") {
+    return (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  return false;
 }
 
 async function campaignOfDeliverable(ctx: Ctx, deliverableId: number) {
@@ -78,7 +125,7 @@ async function revisionContext(ctx: Ctx, revisionId: number) {
 
 function assertWorkspace(member: { workspaceId: number }, workspaceId: number) {
   if (member.workspaceId !== workspaceId) {
-    throw new Error("This record belongs to a different workspace. Access denied.");
+    throw new HttpError(403, "This record belongs to a different workspace. Access denied.");
   }
 }
 
@@ -294,10 +341,11 @@ async function assetOut(ctx: Ctx, a: typeof schema.assets.$inferSelect) {
 
 export const Actions = {
   getBootstrap: defineAction({
-    description: "Loads the workspace, members, starter templates and live counts; creates the default workspace/owner and seeds starter templates on first run.",
+    description: "Loads the authenticated workspace, current member, members, starter templates and workspace-scoped counts.",
     request: z.object({}),
     response: z.object({
       workspace: z.object({ id: z.number(), name: z.string() }),
+      currentMember: memberShape,
       members: z.array(memberShape),
       templates: z.array(z.object({
         id: z.number(), name: z.string(), category: z.string(), preset: z.string(),
@@ -309,20 +357,11 @@ export const Actions = {
       }),
     }),
     async handler(ctx) {
+      const actor = await getMember(ctx);
       const d = db(ctx);
-      let ws = (await d.select().from(schema.workspaces).orderBy(asc(schema.workspaces.id)).limit(1))[0];
-      if (!ws) {
-        const ins = await d.insert(schema.workspaces).values({ name: "Creator Workspace" }).returning({ id: schema.workspaces.id });
-        const row = ins[0];
-        if (!row) throw new Error("Could not create workspace.");
-        ws = (await d.select().from(schema.workspaces).where(eq(schema.workspaces.id, row.id)).limit(1))[0];
-        if (!ws) throw new Error("Workspace missing after create.");
-      }
-      let memberRows = await d.select().from(schema.members).where(eq(schema.members.workspaceId, ws.id)).orderBy(asc(schema.members.id));
-      if (memberRows.length === 0) {
-        await d.insert(schema.members).values({ workspaceId: ws.id, name: "Workspace Owner", role: "owner" });
-        memberRows = await d.select().from(schema.members).where(eq(schema.members.workspaceId, ws.id)).orderBy(asc(schema.members.id));
-      }
+      const ws = (await d.select().from(schema.workspaces).where(eq(schema.workspaces.id, actor.workspaceId)).limit(1))[0];
+      if (!ws) throw new HttpError(404, "Workspace not found.");
+      const memberRows = await d.select().from(schema.members).where(eq(schema.members.workspaceId, ws.id)).orderBy(asc(schema.members.id));
       const existingTemplates = await d.select().from(schema.templates).orderBy(asc(schema.templates.id));
       if (existingTemplates.length === 0) {
         for (const t of starterTemplates()) {
@@ -336,16 +375,20 @@ export const Actions = {
       const kits = await d.select().from(schema.brandKits).where(eq(schema.brandKits.workspaceId, ws.id));
       const camps = await d.select().from(schema.campaigns).where(eq(schema.campaigns.workspaceId, ws.id));
       const assetRows = await d.select().from(schema.assets).where(eq(schema.assets.workspaceId, ws.id));
-      const revRows = await d.select().from(schema.revisions);
       const campIds = new Set(camps.map((c) => c.id));
       const delRows = camps.length
         ? await d.select().from(schema.deliverables)
         : [];
       const delIds = new Set(delRows.filter((x) => campIds.has(x.campaignId)).map((x) => x.id));
+      const revRows = delIds.size > 0 ? await d.select().from(schema.revisions) : [];
       const myRevs = revRows.filter((r) => delIds.has(r.deliverableId));
-      const renderRows = await d.select().from(schema.renderJobs).where(eq(schema.renderJobs.status, "done"));
+      const myRevIds = new Set(myRevs.map((r) => r.id));
+      const renderRows = myRevIds.size > 0
+        ? (await d.select().from(schema.renderJobs).where(eq(schema.renderJobs.status, "done"))).filter((j) => myRevIds.has(j.revisionId))
+        : [];
       return {
         workspace: { id: ws.id, name: ws.name },
+        currentMember: { id: actor.id, name: actor.name, role: actor.role },
         members: memberRows.map((m) => ({ id: m.id, name: m.name, role: m.role })),
         templates: templates.map((t) => ({
           id: t.id, name: t.name, category: t.category, preset: t.preset,
@@ -443,6 +486,10 @@ export const Actions = {
       const kit = (await d.select().from(schema.brandKits).where(eq(schema.brandKits.id, args.brandKitId)).limit(1))[0];
       if (!kit) throw new Error("Brand kit not found.");
       assertWorkspace(actor, kit.workspaceId);
+      if (args.logoAssetId != null) {
+        const a = (await d.select().from(schema.assets).where(eq(schema.assets.id, args.logoAssetId)).limit(1))[0];
+        if (!a || a.workspaceId !== actor.workspaceId) throw new HttpError(403, "Logo asset not found in this workspace.");
+      }
       const versions = await d.select().from(schema.brandVersions)
         .where(eq(schema.brandVersions.brandKitId, kit.id)).orderBy(desc(schema.brandVersions.versionNo));
       const nextNo = (versions[0]?.versionNo ?? 0) + 1;
@@ -469,6 +516,8 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
+      assertWorkspace(actor, args.workspaceId);
       const d = db(ctx);
       const kits = await d.select().from(schema.brandKits)
         .where(eq(schema.brandKits.workspaceId, args.workspaceId)).orderBy(desc(schema.brandKits.id));
@@ -515,13 +564,20 @@ export const Actions = {
       if (bytes.length > MAX_ASSET_BYTES) {
         throw new Error(`File is ${(bytes.length / 1024 / 1024).toFixed(1)} MB — the limit is 5 MB. Compress it and try again.`);
       }
+      if (!hasValidImageMagic(bytes, args.mime)) {
+        throw new Error("Uploaded file header does not match declared image type.");
+      }
       const rand = randomToken().slice(0, 10);
       const blobKey = `assets/${actor.workspaceId}/${Date.now()}-${rand}`;
       await ctx.blobs.put(blobKey, new Uint8Array(bytes), { contentType: args.mime });
       let thumbBlobKey: string | null = null;
       if (args.thumbBase64) {
+        const thumbBytes = Buffer.from(args.thumbBase64, "base64");
+        if (thumbBytes.length > 512 * 1024 || !hasValidImageMagic(thumbBytes, "image/png")) {
+          throw new Error("Thumbnail must be a valid PNG under 512 KB.");
+        }
         thumbBlobKey = `${blobKey}-thumb`;
-        await ctx.blobs.put(thumbBlobKey, new Uint8Array(Buffer.from(args.thumbBase64, "base64")), { contentType: "image/png" });
+        await ctx.blobs.put(thumbBlobKey, new Uint8Array(thumbBytes), { contentType: "image/png" });
       }
       const ins = await db(ctx).insert(schema.assets).values({
         workspaceId: actor.workspaceId, name: args.name, folder: args.folder,
@@ -546,6 +602,8 @@ export const Actions = {
     }),
     response: z.object({ assets: z.array(assetShape) }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
+      assertWorkspace(actor, args.workspaceId);
       const rows = await db(ctx).select().from(schema.assets)
         .where(eq(schema.assets.workspaceId, args.workspaceId)).orderBy(desc(schema.assets.id));
       const q = args.query.trim().toLowerCase();
@@ -638,6 +696,8 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
+      assertWorkspace(actor, args.workspaceId);
       const d = db(ctx);
       const rows = await d.select().from(schema.campaigns)
         .where(eq(schema.campaigns.workspaceId, args.workspaceId)).orderBy(desc(schema.campaigns.id));
@@ -815,9 +875,11 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
       const d = db(ctx);
       const campaign = (await d.select().from(schema.campaigns).where(eq(schema.campaigns.id, args.campaignId)).limit(1))[0];
       if (!campaign) throw new Error("Campaign not found.");
+      assertWorkspace(actor, campaign.workspaceId);
       const bv = (await d.select().from(schema.brandVersions).where(eq(schema.brandVersions.id, campaign.brandVersionId)).limit(1))[0];
       if (!bv) throw new Error("Brand version not found.");
       const dels = await d.select().from(schema.deliverables)
@@ -890,8 +952,10 @@ export const Actions = {
       }),
     }),
     async handler(ctx, args) {
-      const r = (await db(ctx).select().from(schema.revisions).where(eq(schema.revisions.id, args.revisionId)).limit(1))[0];
-      if (!r) throw new Error("Revision not found.");
+      const actor = await getMember(ctx);
+      const { revision, campaign } = await revisionContext(ctx, args.revisionId);
+      assertWorkspace(actor, campaign.workspaceId);
+      const r = revision;
       return {
         revision: {
           id: r.id, deliverableId: r.deliverableId, kind: r.kind, title: r.title,
@@ -1008,7 +1072,9 @@ export const Actions = {
       checkedAt: z.string(),
     }),
     async handler(ctx, args) {
-      const { revision, deliverable, brandVersion } = await revisionContext(ctx, args.revisionId);
+      const actor = await getMember(ctx);
+      const { revision, deliverable, campaign, brandVersion } = await revisionContext(ctx, args.revisionId);
+      assertWorkspace(actor, campaign.workspaceId);
       const items: { check: string; severity: "error" | "warning"; message: string }[] = [];
       const palette = parseJson<string[]>(brandVersion.paletteJson, []).map((c) => c.toUpperCase());
       const fonts = parseJson<string[]>(brandVersion.fontsJson, []);
@@ -1158,6 +1224,8 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
+      assertWorkspace(actor, args.workspaceId);
       const d = db(ctx);
       const rows = await d.select().from(schema.reviews)
         .where(eq(schema.reviews.workspaceId, args.workspaceId)).orderBy(desc(schema.reviews.id));
@@ -1168,7 +1236,7 @@ export const Actions = {
         const { deliverable, campaign } = await campaignOfDeliverable(ctx, rev.deliverableId);
         const state = r.decision ? "decided" : r.expiresAt.getTime() < Date.now() ? "expired" : "pending";
         out.push({
-          id: r.id, token: r.token, revisionId: rev.id, revisionTitle: rev.title,
+          id: r.id, token: `${r.token.slice(0, 6)}…`, revisionId: rev.id, revisionTitle: rev.title,
           versionNo: rev.versionNo, contentHash: rev.contentHash, campaignName: campaign.name,
           deliverableLabel: `${deliverable.channel} · ${deliverable.format}`, kind: rev.kind,
           state, decision: r.decision, decidedBy: r.decidedBy,
@@ -1242,7 +1310,8 @@ export const Actions = {
       const d = db(ctx);
       const review = (await d.select().from(schema.reviews).where(eq(schema.reviews.token, args.token)).limit(1))[0];
       if (!review) throw new Error("Review code not found.");
-      if (!review.decision && review.expiresAt.getTime() < Date.now()) throw new Error("This review link has expired.");
+      if (review.decision) throw new Error("This review has already been decided.");
+      if (review.expiresAt.getTime() < Date.now()) throw new Error("This review link has expired.");
       const ins = await d.insert(schema.reviewComments).values({
         revisionId: review.revisionId, authorName: args.authorName, authorRole: "reviewer", body: args.body,
       }).returning({ id: schema.reviewComments.id });
@@ -1340,9 +1409,13 @@ export const Actions = {
     }),
     response: z.object({ ok: z.literal(true), checksum: z.string(), sizeBytes: z.number() }),
     async handler(ctx, args): Promise<{ ok: true; checksum: string; sizeBytes: number }> {
+      const actor = await getMember(ctx);
+      requireRole(actor, ["owner", "director", "designer"], "complete renders");
       const d = db(ctx);
       const job = (await d.select().from(schema.renderJobs).where(eq(schema.renderJobs.id, args.jobId)).limit(1))[0];
       if (!job) throw new Error("Render job not found.");
+      const { campaign } = await revisionContext(ctx, job.revisionId);
+      assertWorkspace(actor, campaign.workspaceId);
       if (job.status === "done") throw new Error("This render job is already complete.");
       const bytes = new Uint8Array(Buffer.from(args.dataBase64, "base64"));
       const fail = async (message: string) => {
@@ -1380,9 +1453,14 @@ export const Actions = {
     }),
     response: z.object({ ok: z.literal(true) }),
     async handler(ctx, args): Promise<{ ok: true }> {
+      const actor = await getMember(ctx);
+      requireRole(actor, ["owner", "director", "designer"], "fail renders");
       const d = db(ctx);
       const job = (await d.select().from(schema.renderJobs).where(eq(schema.renderJobs.id, args.jobId)).limit(1))[0];
       if (!job) throw new Error("Render job not found.");
+      const { campaign } = await revisionContext(ctx, job.revisionId);
+      assertWorkspace(actor, campaign.workspaceId);
+      if (job.status === "done") throw new Error("Completed render jobs cannot be marked failed.");
       await d.update(schema.renderJobs).set({ status: "failed", error: args.error, completedAt: new Date() })
         .where(eq(schema.renderJobs.id, job.id));
       ctx.invalidateQueries();
@@ -1402,7 +1480,11 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
+      const actor = await getMember(ctx);
       const d = db(ctx);
+      const campaign = (await d.select().from(schema.campaigns).where(eq(schema.campaigns.id, args.campaignId)).limit(1))[0];
+      if (!campaign) throw new Error("Campaign not found.");
+      assertWorkspace(actor, campaign.workspaceId);
       const dels = await d.select().from(schema.deliverables).where(eq(schema.deliverables.campaignId, args.campaignId));
       const out = [];
       for (const del of dels) {
@@ -1454,7 +1536,10 @@ export const Actions = {
       const bv = (await d.select().from(schema.brandVersions).where(eq(schema.brandVersions.id, campaign.brandVersionId)).limit(1))[0];
       const dels = await d.select().from(schema.deliverables)
         .where(eq(schema.deliverables.campaignId, campaign.id)).orderBy(asc(schema.deliverables.id));
-      const csvEsc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+      const csvEsc = (v: string) => {
+        const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
       const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "file";
       const files: {
         fileName: string; kind: string; revisionId: number; versionNo: number; contentHash: string;
@@ -1548,7 +1633,12 @@ export const Actions = {
       })),
     }),
     async handler(ctx, args) {
-      const rows = await db(ctx).select().from(schema.exportRecords)
+      const actor = await getMember(ctx);
+      const d = db(ctx);
+      const campaign = (await d.select().from(schema.campaigns).where(eq(schema.campaigns.id, args.campaignId)).limit(1))[0];
+      if (!campaign) throw new Error("Campaign not found.");
+      assertWorkspace(actor, campaign.workspaceId);
+      const rows = await d.select().from(schema.exportRecords)
         .where(eq(schema.exportRecords.campaignId, args.campaignId)).orderBy(desc(schema.exportRecords.id));
       return {
         exports: rows.map((r) => ({

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import { api, type ApiResponse } from "./api";
@@ -38,19 +38,11 @@ const ROLE_LABELS: Record<string, string> = {
 export function App() {
   const bootstrap = useQuery({ queryKey: ["bootstrap"], queryFn: () => api.getBootstrap({}) });
   const [view, setView] = useState<View>("dashboard");
-  const [memberId, setMemberId] = useState<number>(() => {
-    const saved = Number(localStorage.getItem("ce-member") ?? "");
-    return Number.isFinite(saved) && saved > 0 ? saved : 0;
-  });
   const [openCampaignId, setOpenCampaignId] = useState<number | null>(null);
   const [reviewCode, setReviewCode] = useState<string>("");
 
   const members = bootstrap.data?.members ?? [];
-  const member: Member | undefined = members.find((m) => m.id === memberId) ?? members[0];
-  useEffect(() => {
-    if (member && member.id !== memberId) setMemberId(member.id);
-    if (member) localStorage.setItem("ce-member", String(member.id));
-  }, [member, memberId]);
+  const member: Member | undefined = bootstrap.data?.currentMember ?? members[0];
 
   const workspaceId = bootstrap.data?.workspace.id ?? 0;
   const assetsQuery = useQuery({
@@ -66,7 +58,7 @@ export function App() {
   if (bootstrap.error || !bootstrap.data || !member) {
     return (
       <div className="mx-auto max-w-md px-4 py-16">
-        <ErrorNote message="The workspace could not be loaded. Reload to try again." />
+        <ErrorNote message="Authenticated workspace session required. Sign in through Creator Engine to access Brand Studio." />
       </div>
     );
   }
@@ -85,19 +77,10 @@ export function App() {
           <span className="font-display text-base font-extrabold tracking-tight">{bootstrap.data.workspace.name}</span>
           <span aria-hidden className="hidden h-5 w-px bg-[var(--border)] sm:block" />
           <Badge tone="warn">P0 MVP — pilot build, not production</Badge>
-          <span className="ml-auto flex items-center gap-2">
-            <label htmlFor="member-switch" className="!mb-0 hidden sm:block">Acting as</label>
-            <select
-              id="member-switch"
-              aria-label="Acting member and role"
-              value={member.id}
-              onChange={(e) => setMemberId(Number(e.target.value))}
-              className="!w-auto"
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name} — {ROLE_LABELS[m.role] ?? m.role}</option>
-              ))}
-            </select>
+          <span className="ml-auto flex items-center gap-2 text-xs text-[var(--dim)]">
+            <span>Signed in as</span>
+            <strong className="font-semibold text-[var(--text)]">{member.name}</strong>
+            <Badge tone="dim">{ROLE_LABELS[member.role] ?? member.role}</Badge>
           </span>
         </div>
         <nav aria-label="Studio sections" className="mx-auto flex max-w-[1440px] gap-1 overflow-x-auto px-4 pb-2.5 lg:px-8">

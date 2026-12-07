@@ -36,9 +36,14 @@ export function createActionClient<TActions extends ActionsModule>(
     get(_target, prop) {
       if (typeof prop !== "string") return undefined;
       return async (args: unknown) => {
+        const headers: Record<string, string> = { "content-type": "application/json" };
+        if (typeof localStorage !== "undefined") {
+          const token = localStorage.getItem("ce_brand_studio_token");
+          if (token) headers.authorization = `Bearer ${token}`;
+        }
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers,
           body: JSON.stringify({ action: prop, args: args ?? {} }),
         });
         const payload = (await res.json().catch(() => ({}))) as {

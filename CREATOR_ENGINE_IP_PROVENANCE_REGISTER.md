@@ -43,3 +43,10 @@ All files in `apps/brand-studio/` directly derived from or coupled to the Hatch 
 - **Portable Relative-Path Resolution:** Configured explicit relative `paths` in `apps/brand-studio/tsconfig.base.json`, `resolve.alias` in `apps/brand-studio/vite.config.ts`, and `tsx --tsconfig server/tsconfig.json` in `apps/brand-studio/package.json`. Verified by temporarily renaming `apps/brand-studio/node_modules/@hatch/space-sdk` aside that `typecheck`, `vite build`, and `tsx` runtime all succeed (`exit 0`) without relying on machine-specific Windows NTFS junctions. *(Note: On Day 2 inspection, `node_modules/@hatch/space-sdk` junction CreationTime `12/7/2026 11:45:29 AM` already pointed to `03-UniEraX-Creator-Engine\apps\brand-studio\sdk`.)*
 - **Acquisition Deliverable Boundary:** While `apps/brand-studio/` (`client/`, `server/`, `drizzle/`, `DATA-PLAN.md`) now compiles and runs cleanly, its commercial transfer rights remain unverified until Hatch Terms of Service / ownership proof is archived. Accordingly, `apps/brand-studio/` remains **isolated from the clean-room IP core** (`apps/api/app/`, `apps/worker/`, `engines/`, `packages/`, `database/`) during Week 1 recovery.
 - **Obsolete Mock Endpoint Quarantine:** Quarantined 7 legacy Phase 01 API files to `_quarantine/phase01_api/`, including `apps/api/api/v1/endpoints/projects.py` which previously harbored hardcoded `images.unsplash.com` mock URLs in dead code.
+
+---
+
+## 5. Day 3 Provenance & Asset Hygiene Updates (December 7, 2026)
+
+- **Unsplash URL Removal (`apps/api`):** Removed hardcoded `images.unsplash.com` thumbnail URL from `apps/api/app/api/v1/endpoints/projects.py` (`thumbnail_url=None`). *(Note: UI marketing/mock pages in `apps/dashboard` remain queued for unification/quarantine cleanup.)*
+- **Brand Studio Isolation Boundary Maintained:** Even after Day 3 security remediation (HS256 Bearer auth, server-derived `ctx.actor`, removal of public `/blobs` static exposure), `apps/brand-studio/` remains **isolated from the clean-room IP deliverable** pending Hatch ToS verification or Week 2+ clean-room replacement.

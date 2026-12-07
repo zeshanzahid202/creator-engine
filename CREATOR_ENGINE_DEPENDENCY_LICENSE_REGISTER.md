@@ -74,3 +74,10 @@
 - **`npm audit --json` Baseline:**
   - Root workspace (`exit 1`): `2` vulnerabilities (`1 high`: `react-router` `6.0.0 - 7.18.2`; `1 moderate`: `react-router-dom` `6.0.0-alpha.0 - 7.17.0`; locked `6.30.6`). Patching queued for security/dependency remediation milestone (PKR 0, offline upgrade deferred until scheduled npm maintenance window).
   - `apps/brand-studio` (`exit 0`): `0` vulnerabilities (`total: 0`).
+
+---
+
+## 5. Day 3 Security Dependency & Crypto Verification (December 7, 2026)
+
+- **Argon2id Implementation (`cryptography==50.0.2`, `Apache-2.0 OR BSD-3-Clause`):** Password hashing implemented using native Rust-backed `cryptography.hazmat.primitives.kdf.argon2.Argon2id` already present in the local Python environment—zero new package installs, PKR 0 cost, permissive Apache-2.0/BSD-3-Clause license compatibility.
+- **Commercial Transfer Status:** FFmpeg GPLv3 binary, H.264/H.265 codec patent review, `cv2`/`PyAV` attribution notices, `react-router-dom` upgrade, and Hatch ToS clearance remain open commercial gates before buyer transfer.

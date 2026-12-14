@@ -12,6 +12,12 @@ from app.api.v1.endpoints.media_and_jobs import (
     notifications_router
 )
 from app.api.v1.endpoints.clipping import router as clipping_router
+from app.api.v1.endpoints.brands import router as brands_router
+from app.api.v1.endpoints.scenes import router as scenes_router
+from app.api.v1.endpoints.writing import router as writing_router
+from app.api.v1.endpoints.campaigns import router as campaigns_router
+from app.api.v1.endpoints.audio import router as audio_router
+from app.api.v1.endpoints.reviews import router as reviews_router
 
 api_router = APIRouter()
 
@@ -26,3 +32,9 @@ api_router.include_router(clipping_router, tags=["AI Clipping & Highlight Intell
 api_router.include_router(exports_router, prefix="/exports", tags=["Export & Render"])
 api_router.include_router(usage_router, prefix="/usage", tags=["Usage Metering"])
 api_router.include_router(notifications_router, prefix="/notifications", tags=["Notifications"])
+api_router.include_router(brands_router, prefix="/brands", tags=["Brand DNA Governance"])
+api_router.include_router(scenes_router, prefix="/scenes", tags=["SceneGraph Studio & Rendering"])
+api_router.include_router(writing_router, prefix="/writing", tags=["Writing Studio & AI Providers"])
+api_router.include_router(campaigns_router, prefix="/campaigns", tags=["Campaign Factory & Batch Export"])
+api_router.include_router(audio_router, prefix="/audio", tags=["Audio Studio & WAV Processing"])
+api_router.include_router(reviews_router, prefix="/reviews", tags=["Review & Approvals"])

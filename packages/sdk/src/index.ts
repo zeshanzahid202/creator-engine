@@ -1,34 +1,335 @@
 /**
- * Clean-room Headless Creator Engine SDK.
- * Independently authored REST client wrapper; zero coupling to Hatch platform packages.
+ * Clean-room Headless Creator Engine SDK (`@creator-engine/sdk`).
+ * Independently authored REST client connecting applications to Creator Engine v1 APIs.
  */
 
 import type { BrandConfigContract } from "@creator-engine/shared-contracts";
+import type { SceneGraphV1 } from "@creator-engine/scene-engine";
+import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 
 export interface CreatorEngineClientOptions {
   baseUrl: string;
   accessToken?: string;
 }
 
+export interface ApiEnvelope<T = unknown> {
+  success: boolean;
+  data: T;
+  message?: string | null;
+}
+
+export class CreatorEngineApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "CreatorEngineApiError";
+    this.status = status;
+  }
+}
+
 export class CreatorEngineClient {
   private readonly baseUrl: string;
-  private readonly accessToken?: string;
+  private accessToken?: string;
 
   constructor(options: CreatorEngineClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.accessToken = options.accessToken;
   }
 
-  async getHealth(): Promise<Record<string, unknown>> {
+  setAccessToken(token?: string): void {
+    this.accessToken = token;
+  }
+
+  getAccessToken(): string | undefined {
+    return this.accessToken;
+  }
+
+  async request<T = unknown>(path: string, init: RequestInit = {}): Promise<ApiEnvelope<T>> {
+    const headers = new Headers(init.headers);
+    if (this.accessToken) {
+      headers.set("Authorization", `Bearer ${this.accessToken}`);
+    }
+    if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    const res = await fetch(`${this.baseUrl}${path}`, { ...init, headers });
+    const text = await res.text();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
+      parsed = {};
+    }
+
+    if (!res.ok) {
+      const errObj = parsed.error as Record<string, unknown> | undefined;
+      const msg =
+        (typeof parsed.detail === "string" ? parsed.detail : undefined) ||
+        (errObj && typeof errObj.message === "string" ? errObj.message : undefined) ||
+        `HTTP ${res.status}`;
+      throw new CreatorEngineApiError(msg, res.status);
+    }
+
+    return parsed as unknown as ApiEnvelope<T>;
+  }
+
+  async fetchBinary(pathOrUrl: string): Promise<Blob> {
+    const fullUrl = pathOrUrl.startsWith("http")
+      ? pathOrUrl
+      : pathOrUrl.startsWith("/api/v1")
+      ? `${this.baseUrl.replace(/\/api\/v1$/, "")}${pathOrUrl}`
+      : `${this.baseUrl}${pathOrUrl}`;
     const headers: Record<string, string> = {};
     if (this.accessToken) {
       headers.Authorization = `Bearer ${this.accessToken}`;
     }
-    const res = await fetch(`${this.baseUrl}/health`, { headers });
+    const res = await fetch(fullUrl, { headers });
     if (!res.ok) {
-      throw new Error(`Health request failed with HTTP ${res.status}`);
+      throw new CreatorEngineApiError(`Download failed (HTTP ${res.status})`, res.status);
+    }
+    return await res.blob();
+  }
+
+  async getHealth(): Promise<Record<string, unknown>> {
+    const res = await fetch(`${this.baseUrl}/health`);
+    if (!res.ok) {
+      throw new CreatorEngineApiError(`Health request failed (HTTP ${res.status})`, res.status);
     }
     return (await res.json()) as Record<string, unknown>;
+  }
+
+  // Auth
+  login(email: string, password: string) {
+    return this.request<{ access_token: string; user_id: string; email: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  }
+
+  register(email: string, password: string, fullName?: string) {
+    return this.request<{ access_token: string; user_id: string; email: string }>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password, full_name: fullName }),
+    });
+  }
+
+  me() {
+    return this.request<{ id: string; email: string; full_name?: string }>("/auth/me");
+  }
+
+  logout() {
+    return this.request("/auth/logout", { method: "POST" });
+  }
+
+  // Workspaces & Projects
+  listWorkspaces() {
+    return this.request<Array<{ id: string; name: string; role: string; plan_tier: string }>>("/workspaces/");
+  }
+
+  listProjects(workspaceId: string) {
+    return this.request<Array<{ id: string; title: string; description?: string; project_type: string; status: string }>>(
+      `/projects/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  createProject(workspaceId: string, title: string, projectType = "campaign", description = "") {
+    return this.request<{ id: string; title: string }>("/projects/", {
+      method: "POST",
+      body: JSON.stringify({ workspace_id: workspaceId, title, project_type: projectType, description }),
+    });
+  }
+
+  // BrandDNA
+  listBrands(workspaceId: string) {
+    return this.request<Array<{ id: string; brand_kit_id: string; brand_name: string; version_no: number; contrast_ratio: number; dna: BrandDNAV1 }>>(
+      `/brands/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  createBrand(payload: Record<string, unknown>) {
+    return this.request<{ id: string; brand_kit_id: string; brand_name: string; dna: BrandDNAV1 }>("/brands/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  validateBrandContent(brandVersionId: string, payload: Record<string, unknown>) {
+    return this.request<{ compliant: boolean; blocking_count: number; warning_count: number; measured_contrast?: number; issues: Array<{ rule: string; severity: string; message: string }> }>(
+      `/brands/${encodeURIComponent(brandVersionId)}/validate-content`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  // Scenes
+  listSceneTemplates() {
+    return this.request<Array<{ templateId: string; name: string; category: string; description: string; scene: SceneGraphV1 }>>(
+      "/scenes/templates"
+    );
+  }
+
+  listScenes(workspaceId: string, projectId?: string) {
+    const q = projectId ? `&project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<Array<{ id: string; title: string; current_version_no: number; quality_score?: number; scene: SceneGraphV1; brand_version_id?: string; project_id?: string }>>(
+      `/scenes/?workspace_id=${encodeURIComponent(workspaceId)}${q}`
+    );
+  }
+
+  createScene(payload: { workspace_id: string; project_id?: string; brand_version_id?: string; title: string; template_id?: string; scene?: SceneGraphV1 }) {
+    return this.request<{ id: string; title: string; scene: SceneGraphV1; quality_gate: Record<string, unknown> }>(
+      "/scenes/",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  getScene(sceneId: string) {
+    return this.request<{ id: string; title: string; current_version_no: number; brand_version_id?: string; scene: SceneGraphV1; quality_gate: Record<string, unknown> }>(
+      `/scenes/${encodeURIComponent(sceneId)}`
+    );
+  }
+
+  updateScene(sceneId: string, scene: SceneGraphV1, changeSummary = "Edited composition", title?: string) {
+    return this.request<{ id: string; current_version_no: number; scene: SceneGraphV1; quality_gate: Record<string, unknown> }>(
+      `/scenes/${encodeURIComponent(sceneId)}`,
+      { method: "PUT", body: JSON.stringify({ scene, change_summary: changeSummary, title }) }
+    );
+  }
+
+  listSceneRevisions(sceneId: string) {
+    return this.request<Array<{ id: string; version_no: number; content_hash: string; change_summary: string; created_at: string }>>(
+      `/scenes/${encodeURIComponent(sceneId)}/revisions`
+    );
+  }
+
+  restoreSceneRevision(sceneId: string, versionNo: number) {
+    return this.request<{ id: string; current_version_no: number; scene: SceneGraphV1; quality_gate: Record<string, unknown> }>(
+      `/scenes/${encodeURIComponent(sceneId)}/restore/${versionNo}`,
+      { method: "POST" }
+    );
+  }
+
+  reflowScene(sceneId: string, targetAspect: string) {
+    return this.request<{ id: string; current_version_no: number; scene: SceneGraphV1; quality_gate: Record<string, unknown> }>(
+      `/scenes/${encodeURIComponent(sceneId)}/reflow`,
+      { method: "POST", body: JSON.stringify({ target_aspect: targetAspect, persist: true }) }
+    );
+  }
+
+  exportScene(sceneId: string, formats: string[], includeZip = false) {
+    return this.request<{ scene_id: string; artifacts: Array<{ export_id: string; format: string; file_name: string; file_size_bytes: number; sha256: string; download_url: string }> }>(
+      `/scenes/${encodeURIComponent(sceneId)}/export`,
+      { method: "POST", body: JSON.stringify({ formats, include_zip: includeZip }) }
+    );
+  }
+
+  // Writing & AI Provider
+  getAiProviderStatus() {
+    return this.request<Record<string, Record<string, unknown>>>("/writing/providers/status");
+  }
+
+  listCopyDocs(workspaceId: string) {
+    return this.request<Array<{ id: string; title: string; doc_type: string; body: string; hooks: string[]; hashtags: string[]; generation_mode: string; compliance: Record<string, unknown> }>>(
+      `/writing/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  generateCopy(payload: Record<string, unknown>) {
+    return this.request<{ id: string; title: string; body: string; hooks: string[]; hashtags: string[]; generation_mode: string; compliance: Record<string, unknown> }>(
+      "/writing/generate",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  // Campaigns
+  listCampaigns(workspaceId: string) {
+    return this.request<Array<{ id: string; name: string; status: string; channels: string[]; deliverables: Array<{ id: string; channel: string; aspect_ratio: string; scene_id?: string; quality_score: number; quality_passed: boolean; headline: string; caption: string }> }>>(
+      `/campaigns/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  createCampaign(payload: Record<string, unknown>) {
+    return this.request<{ id: string; name: string; deliverables: Array<Record<string, unknown>> }>("/campaigns/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  exportCampaignZip(campaignId: string) {
+    return this.request<{ export_id: string; file_name: string; file_size_bytes: number; sha256: string; download_url: string }>(
+      `/campaigns/${encodeURIComponent(campaignId)}/export-zip`,
+      { method: "POST" }
+    );
+  }
+
+  // Media, Audio & Reviews
+  listMedia(workspaceId: string) {
+    return this.request<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; width?: number; height?: number; duration_seconds?: number; status: string; stream_url: string; thumbnail_url: string }>>(
+      `/media/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  uploadCreativeAsset(workspaceId: string, file: File, projectId?: string) {
+    const fd = new FormData();
+    fd.append("workspace_id", workspaceId);
+    if (projectId) fd.append("project_id", projectId);
+    fd.append("file", file);
+    return this.request<{ id: string; file_name: string; mime_type: string }>("/media/assets/upload", {
+      method: "POST",
+      body: fd,
+    });
+  }
+
+  uploadVideo(workspaceId: string, file: File, projectId?: string) {
+    const fd = new FormData();
+    fd.append("workspace_id", workspaceId);
+    if (projectId) fd.append("project_id", projectId);
+    fd.append("rights_confirmed", "true");
+    fd.append("file", file);
+    return this.request<{ id: string; file_name: string; mime_type: string }>("/media/upload", {
+      method: "POST",
+      body: fd,
+    });
+  }
+
+  processAudioWav(payload: Record<string, unknown>) {
+    return this.request<{ export_id: string; file_name: string; download_url: string; duration_seconds: number; sample_rate: number; file_size_bytes: number }>(
+      "/audio/process-wav",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  extractAudioWav(workspaceId: string, assetId: string) {
+    return this.request<{ export_id: string; file_name: string; download_url: string; duration_seconds: number; sample_rate: number; file_size_bytes: number }>(
+      `/audio/extract-wav?workspace_id=${encodeURIComponent(workspaceId)}&media_asset_id=${encodeURIComponent(assetId)}`,
+      { method: "POST" }
+    );
+  }
+
+  listReviews(workspaceId: string) {
+    return this.request<Array<{ id: string; title: string; token_prefix: string; decision?: string; decided_by_name?: string; comments: Array<{ id: string; author_name: string; body: string }> }>>(
+      `/reviews/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  createReview(payload: Record<string, unknown>) {
+    return this.request<{ id: string; title: string; share_token_once?: string }>("/reviews/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  addReviewComment(reviewId: string, body: string) {
+    return this.request(`/reviews/${encodeURIComponent(reviewId)}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+  }
+
+  decideReview(reviewId: string, decision: "approved" | "changes_requested") {
+    return this.request(`/reviews/${encodeURIComponent(reviewId)}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ decision }),
+    });
   }
 
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {

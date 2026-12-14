@@ -244,6 +244,7 @@ class SceneLayer(BaseModel):
     type: LayerType
     role: LayerRole
     priority: int = Field(default=1, ge=1)
+    visible: bool = True
     parentId: Optional[str] = None
     geometry: LayerGeometry
     constraints: LayerConstraints = Field(default_factory=LayerConstraints)

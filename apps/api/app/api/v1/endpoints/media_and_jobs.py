@@ -24,7 +24,13 @@ from sqlalchemy import select, and_, desc, func
 from app.config.settings import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role
-from app.core.storage_security import resolve_safe_storage_path, sanitize_filename, validate_video_magic_bytes
+from app.core.storage_security import (
+    resolve_safe_storage_path,
+    sanitize_filename,
+    validate_audio_magic_bytes,
+    validate_image_magic_bytes,
+    validate_video_magic_bytes,
+)
 from app.models.projects import MediaAsset, MediaFolder, Project
 from app.models.ai import ProcessingJob, Clip
 from app.models.editing import Export
@@ -242,6 +248,121 @@ async def upload_media_file(
     )
 
 
+_IMAGE_ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+_AUDIO_ASSET_EXTS = {".wav", ".mp3", ".ogg", ".m4a", ".aac"}
+
+
+@media_router.post("/assets/upload", response_model=APIResponse[MediaAssetResponse], status_code=status.HTTP_201_CREATED, summary="Upload Verified Image or Audio Creative Asset")
+async def upload_creative_asset(
+    workspace_id: str = Form(...),
+    project_id: Optional[str] = Form(None),
+    folder_id: Optional[str] = Form(None),
+    file: UploadFile = File(...),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot upload creative assets.")
+
+    if project_id:
+        proj = (await db.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
+        if not proj or proj.workspace_id != workspace_id:
+            raise HTTPException(status_code=403, detail="Project does not belong to target workspace.")
+
+    safe_name = sanitize_filename(file.filename, default="asset_file.png")
+    _, ext = os.path.splitext(safe_name)
+    ext_l = ext.lower()
+    is_image = ext_l in _IMAGE_ASSET_EXTS
+    is_audio = ext_l in _AUDIO_ASSET_EXTS
+    if not (is_image or is_audio):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported asset extension '{ext}'. Allowed images: PNG/JPEG/WEBP; audio: WAV/MP3/OGG/M4A/AAC.",
+        )
+
+    payload = await file.read(25 * 1024 * 1024 + 1)
+    if not payload or len(payload) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Creative asset must be non-empty and <= 25 MB.")
+
+    valid_magic = (
+        validate_image_magic_bytes(payload[:512], ext_l)
+        if is_image
+        else validate_audio_magic_bytes(payload[:512], ext_l)
+    )
+    if not valid_magic:
+        raise HTTPException(status_code=400, detail="Uploaded asset failed container magic-byte verification.")
+
+    asset_id = str(uuid.uuid4())
+    secure_filename = f"asset_{asset_id[:8]}{ext_l}"
+    dest_dir = resolve_safe_storage_path(settings.STORAGE_UPLOADS, os.path.join(workspace_id, asset_id))
+    os.makedirs(dest_dir, exist_ok=True)
+    dest_path = resolve_safe_storage_path(dest_dir, secure_filename)
+    with open(dest_path, "wb") as fh:
+        fh.write(payload)
+
+    width: Optional[int] = None
+    height: Optional[int] = None
+    duration_seconds: float = 0.0
+    if is_image:
+        import cv2
+        img = cv2.imread(dest_path, cv2.IMREAD_COLOR)
+        if img is None:
+            os.remove(dest_path)
+            raise HTTPException(status_code=400, detail="Uploaded image could not be decoded safely.")
+        height, width = int(img.shape[0]), int(img.shape[1])
+    elif ext_l == ".wav":
+        from engines.rendering.audio.audio_processor import probe_wav_metadata
+        try:
+            wmeta = probe_wav_metadata(dest_path)
+            duration_seconds = float(wmeta["duration_seconds"])
+        except Exception as exc:
+            os.remove(dest_path)
+            raise HTTPException(status_code=400, detail=f"Invalid WAV asset: {exc}") from exc
+
+    mime_map = {
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+    }
+    asset = MediaAsset(
+        id=asset_id,
+        workspace_id=workspace_id,
+        project_id=project_id,
+        folder_id=folder_id,
+        uploaded_by_id=user.user_id,
+        file_name=safe_name,
+        file_path=dest_path.replace("\\", "/"),
+        file_size_bytes=len(payload),
+        mime_type=mime_map.get(ext_l, file.content_type or "application/octet-stream"),
+        duration_seconds=duration_seconds,
+        width=width,
+        height=height,
+        thumbnail_path=dest_path.replace("\\", "/") if is_image else None,
+        status="ready",
+        rights_confirmed=True,
+    )
+    db.add(asset)
+    db.add(
+        UsageEvent(
+            id=str(uuid.uuid4()),
+            workspace_id=workspace_id,
+            event_type="storage_bytes",
+            quantity=float(len(payload)),
+            unit="bytes",
+        )
+    )
+    await db.commit()
+    await db.refresh(asset)
+    return APIResponse(data=build_media_response(asset), message="Creative asset verified and stored.")
+
+
 @media_router.get("/{asset_id}", response_model=APIResponse[MediaAssetResponse], summary="Get Single Media Asset")
 async def get_media_asset(
     asset_id: str,
@@ -281,7 +402,9 @@ async def get_media_thumbnail(
     if not os.path.isfile(thumb_path):
         raise HTTPException(status_code=404, detail="Thumbnail not yet generated or missing")
 
-    return FileResponse(thumb_path, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+    import mimetypes
+    guessed_mime = mimetypes.guess_type(thumb_path)[0] or "image/jpeg"
+    return FileResponse(thumb_path, media_type=guessed_mime, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @media_router.get("/{asset_id}/stream", summary="Stream Video with HTTP 206 Partial Content Range Support")

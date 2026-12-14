@@ -35,6 +35,16 @@ from app.models.business import (
     Notification,
     AuditLog
 )
+from app.models.creative import (
+    BrandDNAVersion,
+    SceneDocument,
+    SceneRevision,
+    CopyDocument,
+    Campaign,
+    CampaignDeliverable,
+    ReviewRequest,
+    ReviewComment,
+)
 
 __all__ = [
     "Profile",
@@ -63,5 +73,13 @@ __all__ = [
     "UsageEvent",
     "BrandKit",
     "Notification",
-    "AuditLog"
+    "AuditLog",
+    "BrandDNAVersion",
+    "SceneDocument",
+    "SceneRevision",
+    "CopyDocument",
+    "Campaign",
+    "CampaignDeliverable",
+    "ReviewRequest",
+    "ReviewComment",
 ]

@@ -1,0 +1,698 @@
+import React, { useEffect, useMemo, useState } from "react";
+import type { CreatorEngineClient } from "@creator-engine/sdk";
+import type { SceneGraphV1, SceneLayer } from "@creator-engine/scene-engine";
+import type { BrandDNAV1 } from "@creator-engine/brand-engine";
+import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
+
+interface Props {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  projectId: string;
+  brandVersionId: string;
+  activeBrandDna?: BrandDNAV1;
+  initialSceneId?: string;
+  assets: Array<{ id: string; file_name: string; mime_type: string }>;
+  onNotify: (msg: string, isError?: boolean) => void;
+}
+
+interface SceneListItem {
+  id: string;
+  title: string;
+  current_version_no: number;
+  quality_score?: number;
+  scene: SceneGraphV1;
+}
+
+function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#7650D7"): string {
+  if (!token) return fallback;
+  if (token.startsWith("#")) return token;
+  if (brand && token.startsWith("$dna.color.")) {
+    const role = token.split(".").pop() || "";
+    const pal = brand.deterministicRules.palette as unknown as Record<string, string>;
+    if (pal[role]) return pal[role];
+  }
+  const map: Record<string, string> = {
+    "$dna.color.primary": "#7650D7",
+    "$dna.color.secondary": "#20232E",
+    "$dna.color.accent": "#49D5DF",
+    "$dna.color.background": "#101116",
+    "$dna.color.surface": "#191B24",
+    "$dna.color.text_primary": "#F0F0F6",
+    "$dna.color.text_inverse": "#101116",
+  };
+  return map[token] || fallback;
+}
+
+function wrapSvgLines(text: string, fontSize: number, boxWidth: number, maxLines?: number): string[] {
+  if (!text) return [];
+  const avgChar = Math.max(6, fontSize * 0.54);
+  const charsPerLine = Math.max(8, Math.floor(boxWidth / avgChar));
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    const candidate = current ? `${current} ${w}` : w;
+    if (candidate.length <= charsPerLine) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = w;
+    }
+  }
+  if (current) lines.push(current);
+  return maxLines ? lines.slice(0, maxLines) : lines;
+}
+
+export function DesignCanvasStudio({
+  client,
+  workspaceId,
+  projectId,
+  brandVersionId,
+  activeBrandDna,
+  initialSceneId,
+  assets,
+  onNotify,
+}: Props): React.ReactElement {
+  const [scenes, setScenes] = useState<SceneListItem[]>([]);
+  const [templates, setTemplates] = useState<Array<{ templateId: string; name: string }>>([]);
+  const [selectedTpl, setSelectedTpl] = useState("tpl_product_launch");
+  const [newTitle, setNewTitle] = useState("Campaign Hero Scene");
+  const [activeSceneId, setActiveSceneId] = useState<string>(initialSceneId || "");
+  const [draft, setDraft] = useState<SceneGraphV1 | null>(null);
+  const [undoStack, setUndoStack] = useState<SceneGraphV1[]>([]);
+  const [redoStack, setRedoStack] = useState<SceneGraphV1[]>([]);
+  const [selectedLayerId, setSelectedLayerId] = useState<string>("");
+  const [showSafeZones, setShowSafeZones] = useState(true);
+  const [qualityGate, setQualityGate] = useState<Record<string, unknown> | null>(null);
+  const [revisions, setRevisions] = useState<Array<{ version_no: number; change_summary: string; content_hash: string }>>([]);
+  const [exportsList, setExportsList] = useState<Array<{ export_id: string; format: string; file_name: string; file_size_bytes: number; download_url: string }>>([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadList = async () => {
+    try {
+      const [sRes, tRes] = await Promise.all([
+        client.listScenes(workspaceId),
+        client.listSceneTemplates(),
+      ]);
+      setScenes(sRes.data || []);
+      setTemplates(tRes.data || []);
+      if (!activeSceneId && (sRes.data?.length || 0) > 0) {
+        setActiveSceneId(sRes.data[0].id);
+      }
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  useEffect(() => {
+    if (workspaceId) {
+      loadList();
+    }
+  }, [workspaceId]);
+
+  useEffect(() => {
+    if (initialSceneId) {
+      setActiveSceneId(initialSceneId);
+    }
+  }, [initialSceneId]);
+
+  const loadSceneDetails = async (sid: string) => {
+    if (!sid) return;
+    try {
+      const [detRes, revRes] = await Promise.all([
+        client.getScene(sid),
+        client.listSceneRevisions(sid),
+      ]);
+      setDraft(detRes.data.scene);
+      setQualityGate(detRes.data.quality_gate);
+      setRevisions(revRes.data || []);
+      setUndoStack([]);
+      setRedoStack([]);
+      const firstLayer = detRes.data.scene.layers[0]?.id || "";
+      setSelectedLayerId(firstLayer);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSceneId) {
+      loadSceneDetails(activeSceneId);
+    }
+  }, [activeSceneId]);
+
+  const selectedLayer: SceneLayer | undefined = useMemo(
+    () => draft?.layers.find((l) => l.id === selectedLayerId),
+    [draft, selectedLayerId]
+  );
+
+  const mutateDraft = (updater: (prev: SceneGraphV1) => SceneGraphV1) => {
+    if (!draft) return;
+    const prevSnapshot = structuredClone(draft);
+    const nextSnapshot = updater(structuredClone(draft));
+    setUndoStack((s) => [...s.slice(-24), prevSnapshot]);
+    setRedoStack([]);
+    setDraft(nextSnapshot);
+  };
+
+  const handleUndo = () => {
+    if (!draft || undoStack.length === 0) return;
+    const prev = undoStack[undoStack.length - 1];
+    setRedoStack((r) => [...r, structuredClone(draft)]);
+    setUndoStack((u) => u.slice(0, -1));
+    setDraft(prev);
+  };
+
+  const handleRedo = () => {
+    if (!draft || redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((u) => [...u, structuredClone(draft)]);
+    setRedoStack((r) => r.slice(0, -1));
+    setDraft(next);
+  };
+
+  const handleCreateScene = async () => {
+    setBusy(true);
+    try {
+      const res = await client.createScene({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        brand_version_id: brandVersionId || undefined,
+        title: newTitle.trim() || "Untitled Scene",
+        template_id: selectedTpl,
+      });
+      await loadList();
+      setActiveSceneId(res.data.id);
+      onNotify("Scene created and persisted.");
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSaveRevision = async () => {
+    if (!activeSceneId || !draft) return;
+    setBusy(true);
+    try {
+      const res = await client.updateScene(activeSceneId, draft, "Studio canvas edit");
+      setDraft(res.data.scene);
+      setQualityGate(res.data.quality_gate);
+      const revRes = await client.listSceneRevisions(activeSceneId);
+      setRevisions(revRes.data || []);
+      await loadList();
+      onNotify(`Saved persistent revision v${res.data.current_version_no}.`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReflow = async (aspect: string) => {
+    if (!activeSceneId) return;
+    setBusy(true);
+    try {
+      const res = await client.reflowScene(activeSceneId, aspect);
+      setDraft(res.data.scene);
+      setQualityGate(res.data.quality_gate);
+      const revRes = await client.listSceneRevisions(activeSceneId);
+      setRevisions(revRes.data || []);
+      onNotify(`Reflowed deterministically to ${aspect}.`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddLayer = (type: "text" | "rect") => {
+    mutateDraft((scn) => {
+      const id = `lyr_${type}_${Math.random().toString(36).slice(2, 7)}`;
+      const maxZ = scn.layers.reduce((m, l) => Math.max(m, l.geometry.zIndex), 0);
+      scn.layers.push({
+        id,
+        type,
+        role: type === "text" ? "subtext" : "decorative",
+        priority: 3,
+        visible: true,
+        geometry: { x: 80, y: 140, width: 380, height: type === "text" ? 72 : 120, rotation: 0, opacity: 1, zIndex: maxZ + 1 },
+        constraints: {
+          pinX: "left",
+          pinY: "top",
+          marginPx: { top: 24, right: 24, bottom: 24, left: 24 },
+          preserveAspect: true,
+          lockBrandToken: true,
+        },
+        style: {
+          fill: type === "text" ? "$dna.color.text_primary" : "$dna.color.accent",
+          fontSize: type === "text" ? 32 : undefined,
+          lineHeight: 1.25,
+        },
+        content: {
+          text: type === "text" ? "New editable text block" : undefined,
+          assetId: null,
+        },
+      });
+      setSelectedLayerId(id);
+      return scn;
+    });
+  };
+
+  const handleExport = async (formats: string[], includeZip = false) => {
+    if (!activeSceneId) return;
+    setBusy(true);
+    try {
+      const res = await client.exportScene(activeSceneId, formats, includeZip);
+      setExportsList(res.data.artifacts || []);
+      onNotify(`Rendered ${res.data.artifacts.length} verified export artifact(s).`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadArtifact = async (url: string, filename: string) => {
+    try {
+      const blob = await client.fetchBinary(url);
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(href);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  const safeInsets = draft ? PLATFORM_SAFE_ZONES[draft.canvas.safeZonePreset] : undefined;
+
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <div className="ce-card" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
+          <div>
+            <label className="ce-label">Active Scene</label>
+            <select
+              className="ce-select"
+              style={{ minWidth: 220 }}
+              value={activeSceneId}
+              onChange={(e) => setActiveSceneId(e.target.value)}
+            >
+              <option value="">-- Select Scene --</option>
+              {scenes.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title} (v{s.current_version_no})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="ce-label">New Scene Title</label>
+            <input className="ce-input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
+          </div>
+          <div>
+            <label className="ce-label">Template</label>
+            <select className="ce-select" value={selectedTpl} onChange={(e) => setSelectedTpl(e.target.value)}>
+              {templates.map((t) => (
+                <option key={t.templateId} value={t.templateId}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy} onClick={handleCreateScene}>
+            + Create Scene
+          </button>
+        </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="ce-btn" type="button" disabled={undoStack.length === 0} onClick={handleUndo}>
+            Undo ({undoStack.length})
+          </button>
+          <button className="ce-btn" type="button" disabled={redoStack.length === 0} onClick={handleRedo}>
+            Redo ({redoStack.length})
+          </button>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !draft} onClick={handleSaveRevision}>
+            Save Revision
+          </button>
+        </div>
+      </div>
+
+      {draft ? (
+        <div className="ce-canvas-layout">
+          {/* Left: Layer Hierarchy & Revisions */}
+          <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ fontSize: 13 }}>Layers ({draft.layers.length})</strong>
+              <div style={{ display: "flex", gap: 4 }}>
+                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleAddLayer("text")}>
+                  + Text
+                </button>
+                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleAddLayer("rect")}>
+                  + Shape
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gap: 6 }}>
+              {[...draft.layers]
+                .sort((a, b) => b.geometry.zIndex - a.geometry.zIndex)
+                .map((lyr) => (
+                  <button
+                    key={lyr.id}
+                    type="button"
+                    className={`ce-nav-btn ${selectedLayerId === lyr.id ? "active" : ""}`}
+                    onClick={() => setSelectedLayerId(lyr.id)}
+                  >
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {lyr.role} ({lyr.type})
+                    </span>
+                    <span style={{ fontSize: 11 }}>{lyr.visible === false ? "hidden" : `z${lyr.geometry.zIndex}`}</span>
+                  </button>
+                ))}
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
+              <strong style={{ fontSize: 12 }}>Saved Revisions ({revisions.length})</strong>
+              <div style={{ display: "grid", gap: 6, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>
+                {revisions.map((r) => (
+                  <div key={r.version_no} style={{ fontSize: 11, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+                    <span>
+                      v{r.version_no}: {r.change_summary}
+                    </span>
+                    <button
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "2px 6px", fontSize: 10 }}
+                      onClick={() => client.restoreSceneRevision(activeSceneId, r.version_no).then(() => loadSceneDetails(activeSceneId))}
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Center: Live SVG Scene Canvas + Cross-Format Reflow + Exports */}
+          <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <span className="ce-badge">
+                  {draft.canvas.width}x{draft.canvas.height} ({draft.canvas.aspectRatio})
+                </span>
+                {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
+                  <button key={ratio} type="button" className="ce-btn" style={{ padding: "4px 9px", fontSize: 11 }} disabled={busy} onClick={() => handleReflow(ratio)}>
+                    Reflow {ratio}
+                  </button>
+                ))}
+              </div>
+              <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                <input type="checkbox" checked={showSafeZones} onChange={(e) => setShowSafeZones(e.target.checked)} />
+                Safe-zone guides
+              </label>
+            </div>
+
+            <div style={{ background: "#090a0e", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center" }}>
+              <svg
+                viewBox={`0 0 ${draft.canvas.width} ${draft.canvas.height}`}
+                style={{ maxHeight: 460, maxWidth: "100%", border: "1px solid var(--ce-border)", borderRadius: 6 }}
+              >
+                <rect
+                  x={0}
+                  y={0}
+                  width={draft.canvas.width}
+                  height={draft.canvas.height}
+                  fill={resolveColor(draft.canvas.background.value, activeBrandDna, "#101116")}
+                />
+                {[...draft.layers]
+                  .filter((l) => l.visible !== false && l.type !== "group")
+                  .sort((a, b) => a.geometry.zIndex - b.geometry.zIndex)
+                  .map((lyr) => {
+                    const g = lyr.geometry;
+                    const cx = g.x + g.width / 2;
+                    const cy = g.y + g.height / 2;
+                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#7650D7");
+                    const isSel = lyr.id === selectedLayerId;
+                    const strokeProps = isSel ? { stroke: "#2dd4bf", strokeWidth: 4, strokeDasharray: "10 6" } : {};
+                    const rotTransform = g.rotation ? `rotate(${g.rotation} ${cx} ${cy})` : undefined;
+
+                    if (lyr.type === "ellipse") {
+                      return (
+                        <ellipse
+                          key={lyr.id}
+                          cx={cx}
+                          cy={cy}
+                          rx={g.width / 2}
+                          ry={g.height / 2}
+                          fill={fill}
+                          opacity={g.opacity ?? 1}
+                          transform={rotTransform}
+                          onClick={() => setSelectedLayerId(lyr.id)}
+                          style={{ cursor: "pointer" }}
+                          {...strokeProps}
+                        />
+                      );
+                    }
+                    if (lyr.type === "text") {
+                      const fs = lyr.style?.fontSize || 32;
+                      const lh = lyr.style?.lineHeight || 1.2;
+                      const wrapped = wrapSvgLines(lyr.content?.text || "", fs, g.width, lyr.constraints?.maxLines);
+                      return (
+                        <g key={lyr.id} onClick={() => setSelectedLayerId(lyr.id)} style={{ cursor: "pointer" }} transform={rotTransform}>
+                          {isSel && <rect x={g.x} y={g.y} width={g.width} height={g.height} fill="transparent" {...strokeProps} />}
+                          <text
+                            fill={fill}
+                            fontSize={fs}
+                            fontWeight={String(lyr.style?.fontWeight || 700)}
+                            opacity={g.opacity ?? 1}
+                          >
+                            {wrapped.map((ln, idx) => (
+                              <tspan key={idx} x={g.x} y={g.y + fs + idx * fs * lh}>
+                                {ln}
+                              </tspan>
+                            ))}
+                          </text>
+                        </g>
+                      );
+                    }
+                    return (
+                      <g key={lyr.id} onClick={() => setSelectedLayerId(lyr.id)} style={{ cursor: "pointer" }} transform={rotTransform}>
+                        <rect
+                          x={g.x}
+                          y={g.y}
+                          width={g.width}
+                          height={g.height}
+                          rx={12}
+                          fill={fill}
+                          opacity={g.opacity ?? 1}
+                          {...strokeProps}
+                        />
+                        {lyr.content?.text && (
+                          <text x={cx} y={cy + 7} textAnchor="middle" fill="#F0F0F6" fontSize={22} fontWeight={700}>
+                            {lyr.content.text}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                {showSafeZones && safeInsets && (
+                  <rect
+                    x={safeInsets.left}
+                    y={safeInsets.top}
+                    width={draft.canvas.width - safeInsets.left - safeInsets.right}
+                    height={draft.canvas.height - safeInsets.top - safeInsets.bottom}
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth={3}
+                    strokeDasharray="12 8"
+                    pointerEvents="none"
+                  />
+                )}
+              </svg>
+            </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["png"])}>
+                  Export PNG
+                </button>
+                <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["jpeg"])}>
+                  Export JPEG
+                </button>
+                <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["svg"])}>
+                  Export SVG
+                </button>
+                <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["pdf"])}>
+                  Export PDF
+                </button>
+                <button className="ce-btn ce-btn-primary" type="button" disabled={busy} onClick={() => handleExport(["png", "jpeg", "svg", "pdf"], true)}>
+                  Export Full ZIP
+                </button>
+              </div>
+            </div>
+
+            {exportsList.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
+                {exportsList.map((a) => (
+                  <button key={a.export_id} type="button" className="ce-btn" onClick={() => downloadArtifact(a.download_url, a.file_name)}>
+                    Download {a.format.toUpperCase()} ({(a.file_size_bytes / 1024).toFixed(1)} KB)
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Layer Inspector & QualityGate Report */}
+          <div className="ce-card" style={{ display: "grid", gap: 14 }}>
+            <strong style={{ fontSize: 13 }}>Layer Inspector</strong>
+            {selectedLayer ? (
+              <div style={{ display: "grid", gap: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span style={{ fontSize: 12 }}>{selectedLayer.id}</span>
+                  <label style={{ fontSize: 12 }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedLayer.visible !== false}
+                      onChange={(e) =>
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.visible = e.target.checked;
+                          return scn;
+                        })
+                      }
+                    />{" "}
+                    Visible
+                  </label>
+                </div>
+
+                {selectedLayer.content && (
+                  <div>
+                    <label className="ce-label">Text Content</label>
+                    <input
+                      className="ce-input"
+                      value={selectedLayer.content.text || ""}
+                      onChange={(e) =>
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) {
+                            t.content = { ...(t.content || {}), text: e.target.value };
+                          }
+                          return scn;
+                        })
+                      }
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  {(["x", "y", "width", "height", "rotation", "zIndex"] as const).map((field) => (
+                    <div key={field}>
+                      <label className="ce-label">{field}</label>
+                      <input
+                        className="ce-input"
+                        type="number"
+                        value={Number(selectedLayer.geometry[field] ?? 0)}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (!Number.isFinite(v)) return;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) {
+                              (t.geometry as unknown as Record<string, number>)[field] = v;
+                            }
+                            return scn;
+                          });
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="ce-label">Opacity ({(selectedLayer.geometry.opacity ?? 1).toFixed(2)})</label>
+                  <input
+                    style={{ width: "100%" }}
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value={selectedLayer.geometry.opacity ?? 1}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      mutateDraft((scn) => {
+                        const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                        if (t) t.geometry.opacity = val;
+                        return scn;
+                      });
+                    }}
+                  />
+                </div>
+
+                {(selectedLayer.type === "image" || selectedLayer.type === "logo_slot") && (
+                  <div>
+                    <label className="ce-label">Attach Uploaded Asset</label>
+                    <select
+                      className="ce-select"
+                      value={selectedLayer.content?.assetId || ""}
+                      onChange={(e) =>
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) {
+                            t.content = { ...(t.content || {}), assetId: e.target.value || null };
+                          }
+                          return scn;
+                        })
+                      }
+                    >
+                      <option value="">-- Placeholder / None --</option>
+                      {assets
+                        .filter((a) => a.mime_type.startsWith("image/"))
+                        .map((a) => (
+                          <option key={a.id} value={`asset://${a.id}`}>
+                            {a.file_name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p style={{ fontSize: 12, color: "var(--ce-muted)" }}>Select a layer to edit geometry, text, or visibility.</p>
+            )}
+
+            <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ fontSize: 13 }}>QualityGate v1.0</strong>
+                {qualityGate && (
+                  <span className={`ce-badge ${qualityGate.passed ? "ce-badge-ok" : "ce-badge-danger"}`}>
+                    Score: {String(qualityGate.score)} / 100
+                  </span>
+                )}
+              </div>
+              <div style={{ marginTop: 8, display: "grid", gap: 6, fontSize: 11 }}>
+                {Array.isArray(qualityGate?.violations) && qualityGate.violations.length > 0 ? (
+                  (qualityGate.violations as Array<{ code: string; severity: string; message: string }>).map((v, idx) => (
+                    <div key={idx} style={{ padding: 8, borderRadius: 6, background: "var(--ce-elevated)" }}>
+                      <strong>[{v.code} · {v.severity}]</strong> {v.message}
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ color: "var(--ce-ok)" }}>All deterministic layout, bounds, contrast & brand checks passed.</div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="ce-card">
+          <p style={{ color: "var(--ce-muted)", fontSize: 13 }}>No scene selected. Create a scene from a template above to start designing.</p>
+        </div>
+      )}
+    </div>
+  );
+}

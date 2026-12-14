@@ -1,0 +1,655 @@
+import React, { useEffect, useState } from "react";
+import type { CreatorEngineClient } from "@creator-engine/sdk";
+import type { BrandDNAV1 } from "@creator-engine/brand-engine";
+
+interface BrandPanelProps {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  brands: Array<{ id: string; brand_kit_id: string; brand_name: string; version_no: number; contrast_ratio: number; dna: BrandDNAV1 }>;
+  activeBrandId: string;
+  onSelectBrand: (id: string) => void;
+  onRefreshBrands: () => Promise<void>;
+  onNotify: (msg: string, isError?: boolean) => void;
+}
+
+export function BrandStudioPanel({
+  client,
+  workspaceId,
+  brands,
+  activeBrandId,
+  onSelectBrand,
+  onRefreshBrands,
+  onNotify,
+}: BrandPanelProps): React.ReactElement {
+  const [brandName, setBrandName] = useState("Apex Studio Brand");
+  const [primary, setPrimary] = useState("#7650D7");
+  const [accent, setAccent] = useState("#49D5DF");
+  const [bgHex, setBgHex] = useState("#101116");
+  const [textHex, setTextHex] = useState("#F0F0F6");
+  const [restrictedCsv, setRestrictedCsv] = useState("guaranteed, miracle, free forever");
+  const [maxWords, setMaxWords] = useState(12);
+  const [voiceTone, setVoiceTone] = useState("authoritative");
+  const [testHeadline, setTestHeadline] = useState("Guaranteed growth without limits");
+  const [validationResult, setValidationResult] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await client.createBrand({
+        workspace_id: workspaceId,
+        brand_name: brandName,
+        palette: {
+          primary,
+          secondary: "#20232E",
+          accent,
+          background: bgHex,
+          surface: "#191B24",
+          text_primary: textHex,
+          text_inverse: "#101116",
+        },
+        restricted_words: restrictedCsv.split(",").map((s) => s.trim()).filter(Boolean),
+        max_headline_words: maxWords,
+        voice_tone: voiceTone,
+      });
+      await onRefreshBrands();
+      onSelectBrand(res.data.id);
+      onNotify(`Created BrandDNA "${res.data.brand_name}".`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheck = async () => {
+    if (!activeBrandId) return;
+    setBusy(true);
+    try {
+      const res = await client.validateBrandContent(activeBrandId, { headline: testHeadline });
+      setValidationResult(res.data as unknown as Record<string, unknown>);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="ce-grid-2">
+      <form className="ce-card" onSubmit={handleCreate} style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Create BrandDNA v1.0 Profile</h2>
+        <div>
+          <label className="ce-label">Brand Name</label>
+          <input className="ce-input" value={brandName} onChange={(e) => setBrandName(e.target.value)} required />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div>
+            <label className="ce-label">Primary Hex</label>
+            <input className="ce-input" type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} />
+          </div>
+          <div>
+            <label className="ce-label">Accent Hex</label>
+            <input className="ce-input" type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
+          </div>
+          <div>
+            <label className="ce-label">Background Hex</label>
+            <input className="ce-input" type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} />
+          </div>
+          <div>
+            <label className="ce-label">Text Primary Hex</label>
+            <input className="ce-input" type="color" value={textHex} onChange={(e) => setTextHex(e.target.value)} />
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div>
+            <label className="ce-label">Voice Tone (Advisory)</label>
+            <select className="ce-select" value={voiceTone} onChange={(e) => setVoiceTone(e.target.value)}>
+              <option value="authoritative">Authoritative</option>
+              <option value="energetic">Energetic</option>
+              <option value="minimal">Minimal</option>
+              <option value="conversational">Conversational</option>
+            </select>
+          </div>
+          <div>
+            <label className="ce-label">Max Headline Words</label>
+            <input className="ce-input" type="number" min={2} max={40} value={maxWords} onChange={(e) => setMaxWords(Number(e.target.value))} />
+          </div>
+        </div>
+        <div>
+          <label className="ce-label">Restricted Words (Comma-Separated Deterministic Blocklist)</label>
+          <input className="ce-input" value={restrictedCsv} onChange={(e) => setRestrictedCsv(e.target.value)} />
+        </div>
+        <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+          Save Validated BrandDNA
+        </button>
+      </form>
+
+      <div style={{ display: "grid", gap: 16 }}>
+        <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Saved Brands ({brands.length})</h2>
+          {brands.length === 0 ? (
+            <p style={{ color: "var(--ce-muted)", fontSize: 13 }}>No persisted brands yet.</p>
+          ) : (
+            brands.map((b) => (
+              <div
+                key={b.id}
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: "var(--ce-elevated)",
+                  border: activeBrandId === b.id ? "1px solid var(--ce-accent)" : "1px solid transparent",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <strong style={{ fontSize: 13 }}>{b.brand_name}</strong>{" "}
+                  <span className="ce-badge">v{b.version_no}</span>
+                  <div style={{ fontSize: 11, color: "var(--ce-muted)", marginTop: 4 }}>
+                    Contrast: {b.contrast_ratio}:1 · Restricted: {b.dna.deterministicRules.lexicalRules.restrictedWords.join(", ") || "None"}
+                  </div>
+                </div>
+                <button type="button" className="ce-btn" onClick={() => onSelectBrand(b.id)}>
+                  {activeBrandId === b.id ? "Active" : "Use"}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Deterministic Consistency Checker</h2>
+          <input className="ce-input" value={testHeadline} onChange={(e) => setTestHeadline(e.target.value)} />
+          <button className="ce-btn" type="button" disabled={busy || !activeBrandId} onClick={handleCheck}>
+            Validate Copy Against BrandDNA
+          </button>
+          {validationResult && (
+            <pre style={{ fontSize: 11, background: "var(--ce-elevated)", padding: 10, borderRadius: 8, overflowX: "auto", margin: 0 }}>
+              {JSON.stringify(validationResult, null, 2)}
+            </pre>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function WritingStudioPanel({
+  client,
+  workspaceId,
+  projectId,
+  brandVersionId,
+  onNotify,
+}: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  projectId: string;
+  brandVersionId: string;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const [docs, setDocs] = useState<Array<{ id: string; title: string; doc_type: string; body: string; hooks: string[]; hashtags: string[]; generation_mode: string; compliance: Record<string, unknown> }>>([]);
+  const [topic, setTopic] = useState("Automate Multi-Format Brand Campaigns at Zero Cloud Render Cost");
+  const [objective, setObjective] = useState("Book enterprise demos with brand marketing leads");
+  const [docType, setDocType] = useState("social_caption");
+  const [mode, setMode] = useState("deterministic");
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    try {
+      const r = await client.listCopyDocs(workspaceId);
+      setDocs(r.data || []);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  useEffect(() => {
+    if (workspaceId) load();
+  }, [workspaceId]);
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await client.generateCopy({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        brand_version_id: brandVersionId || undefined,
+        doc_type: docType,
+        topic,
+        objective,
+        mode,
+        persist: true,
+      });
+      await load();
+      onNotify(`Saved copy document (${res.data.generation_mode}).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="ce-grid-2">
+      <form className="ce-card" onSubmit={handleGenerate} style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Writing Studio (Persistent & Brand-Checked)</h2>
+        <div>
+          <label className="ce-label">Content Type</label>
+          <select className="ce-select" value={docType} onChange={(e) => setDocType(e.target.value)}>
+            <option value="social_caption">Social Caption</option>
+            <option value="ad_copy">Advertising Copy</option>
+            <option value="email">Email Sequence</option>
+            <option value="script">Short Video Script</option>
+          </select>
+        </div>
+        <div>
+          <label className="ce-label">Topic / Product Hook</label>
+          <textarea className="ce-textarea" rows={3} value={topic} onChange={(e) => setTopic(e.target.value)} required />
+        </div>
+        <div>
+          <label className="ce-label">Campaign Objective</label>
+          <input className="ce-input" value={objective} onChange={(e) => setObjective(e.target.value)} required />
+        </div>
+        <div>
+          <label className="ce-label">Execution Provider Mode (Transparent Labeling)</label>
+          <select className="ce-select" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="deterministic">Deterministic Template Engine (PKR 0, Offline Safe)</option>
+            <option value="ollama">Local Ollama LLM (Requires live local daemon)</option>
+            <option value="byok">BYOK Cloud AI (Requires server AI_PROVIDER_API_KEY)</option>
+          </select>
+        </div>
+        <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+          Generate & Persist Copy
+        </button>
+      </form>
+
+      <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Saved Copy Documents ({docs.length})</h2>
+        <div style={{ display: "grid", gap: 10, maxHeight: 440, overflowY: "auto" }}>
+          {docs.map((d) => (
+            <div key={d.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <strong>{d.title}</strong>
+                <span className="ce-badge">{d.generation_mode}</span>
+              </div>
+              <p style={{ margin: "6px 0", whiteSpace: "pre-wrap" }}>{d.body}</p>
+              <div style={{ fontSize: 11, color: d.compliance?.compliant === false ? "var(--ce-danger)" : "var(--ce-ok)" }}>
+                Brand Check: {d.compliance?.brand_checked ? (d.compliance?.compliant ? "Compliant" : "Violations Found") : "No Brand Attached"}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CampaignFactoryPanel({
+  client,
+  workspaceId,
+  projectId,
+  brandVersionId,
+  onOpenScene,
+  onNotify,
+}: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  projectId: string;
+  brandVersionId: string;
+  onOpenScene: (sceneId: string) => void;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const [campaigns, setCampaigns] = useState<Array<{ id: string; name: string; status: string; deliverables: Array<{ id: string; channel: string; aspect_ratio: string; scene_id?: string; quality_score: number; quality_passed: boolean; headline: string }> }>>([]);
+  const [name, setName] = useState("Q1 Clean-Room Launch");
+  const [offer, setOffer] = useState("One-Click Multi-Format Brand Campaigns");
+  const [objective, setObjective] = useState("Scale creative output with zero brand drift");
+  const [channels, setChannels] = useState<string[]>(["instagram_feed", "tiktok", "linkedin"]);
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    try {
+      const r = await client.listCampaigns(workspaceId);
+      setCampaigns(r.data || []);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  useEffect(() => {
+    if (workspaceId) load();
+  }, [workspaceId]);
+
+  const toggleChannel = (ch: string) => {
+    setChannels((prev) => (prev.includes(ch) ? prev.filter((x) => x !== ch) : [...prev, ch]));
+  };
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (channels.length === 0) return onNotify("Select at least one channel.", true);
+    setBusy(true);
+    try {
+      const res = await client.createCampaign({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        brand_version_id: brandVersionId || undefined,
+        name,
+        offer,
+        objective,
+        channels,
+      });
+      await load();
+      onNotify(`Generated campaign "${res.data.name}" with ${res.data.deliverables.length} multi-format deliverables.`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportZip = async (campaignId: string) => {
+    setBusy(true);
+    try {
+      const res = await client.exportCampaignZip(campaignId);
+      const blob = await client.fetchBinary(res.data.download_url);
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = res.data.file_name;
+      a.click();
+      URL.revokeObjectURL(href);
+      onNotify(`Exported verified Campaign ZIP (${(res.data.file_size_bytes / 1024).toFixed(1)} KB).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="ce-grid-2">
+      <form className="ce-card" onSubmit={handleGenerate} style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>One-Click Campaign Factory</h2>
+        <div>
+          <label className="ce-label">Campaign Name</label>
+          <input className="ce-input" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+        <div>
+          <label className="ce-label">Core Headline / Offer</label>
+          <input className="ce-input" value={offer} onChange={(e) => setOffer(e.target.value)} required />
+        </div>
+        <div>
+          <label className="ce-label">Objective</label>
+          <input className="ce-input" value={objective} onChange={(e) => setObjective(e.target.value)} required />
+        </div>
+        <div>
+          <label className="ce-label">Target Formats & Channels</label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {["instagram_feed", "instagram_story", "tiktok", "youtube_shorts", "linkedin", "facebook_feed"].map((ch) => (
+              <label key={ch} style={{ fontSize: 12, padding: "4px 8px", borderRadius: 6, background: "var(--ce-elevated)" }}>
+                <input type="checkbox" checked={channels.includes(ch)} onChange={() => toggleChannel(ch)} /> {ch}
+              </label>
+            ))}
+          </div>
+        </div>
+        <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+          Generate Multi-Format Deliverables
+        </button>
+      </form>
+
+      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Persisted Campaigns ({campaigns.length})</h2>
+        <div style={{ display: "grid", gap: 12, maxHeight: 460, overflowY: "auto" }}>
+          {campaigns.map((c) => (
+            <div key={c.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong>{c.name}</strong>
+                <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "4px 10px", fontSize: 11 }} disabled={busy} onClick={() => handleExportZip(c.id)}>
+                  Export Campaign ZIP
+                </button>
+              </div>
+              {c.deliverables.map((d) => (
+                <div key={d.id} style={{ fontSize: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, paddingTop: 6, borderTop: "1px solid var(--ce-border)" }}>
+                  <span>
+                    <strong>{d.channel}</strong> ({d.aspect_ratio}) · QG: {d.quality_score}/100
+                  </span>
+                  {d.scene_id && (
+                    <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => onOpenScene(d.scene_id!)}>
+                      Edit Scene
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AssetsAudioVideoPanel({
+  client,
+  workspaceId,
+  projectId,
+  assets,
+  onRefreshAssets,
+  onNotify,
+}: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  projectId: string;
+  assets: Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; width?: number; height?: number; duration_seconds?: number; status: string }>;
+  onRefreshAssets: () => Promise<void>;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+  const [gainDb, setGainDb] = useState(3);
+  const [highpassHz, setHighpassHz] = useState(80);
+  const [busy, setBusy] = useState(false);
+
+  const handleUploadAsset = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const lower = file.name.toLowerCase();
+      if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mov")) {
+        await client.uploadVideo(workspaceId, file, projectId || undefined);
+      } else {
+        await client.uploadCreativeAsset(workspaceId, file, projectId || undefined);
+      }
+      await onRefreshAssets();
+      onNotify(`Uploaded "${file.name}".`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAudioProcess = async () => {
+    if (!selectedAssetId) return;
+    setBusy(true);
+    try {
+      const res = await client.processAudioWav({
+        workspace_id: workspaceId,
+        media_asset_id: selectedAssetId,
+        gain_db: gainDb,
+        highpass_hz: highpassHz,
+        normalize: true,
+      });
+      const blob = await client.fetchBinary(res.data.download_url);
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = res.data.file_name;
+      a.click();
+      URL.revokeObjectURL(href);
+      onNotify(`Processed WAV (${res.data.duration_seconds}s, ${res.data.sample_rate}Hz).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="ce-grid-2">
+      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Asset Library ({assets.length})</h2>
+        <div>
+          <label className="ce-label">Upload Image (PNG/JPEG/WEBP), Audio (WAV/MP3/OGG), or Video (MP4/WEBM)</label>
+          <input className="ce-input" type="file" disabled={busy} onChange={handleUploadAsset} />
+        </div>
+        <div style={{ display: "grid", gap: 8, maxHeight: 360, overflowY: "auto" }}>
+          {assets.map((a) => (
+            <div key={a.id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <strong>{a.file_name}</strong>
+                <div style={{ color: "var(--ce-muted)", fontSize: 11 }}>
+                  {a.mime_type} · {(a.file_size_bytes / 1024).toFixed(1)} KB · status: {a.status}
+                </div>
+              </div>
+              <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => setSelectedAssetId(a.id)}>
+                {selectedAssetId === a.id ? "Selected" : "Select"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Audio Studio (FFmpeg WAV Mastering)</h2>
+        <div>
+          <label className="ce-label">Source Audio / Video Asset</label>
+          <select className="ce-select" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+            <option value="">-- Select Media Asset --</option>
+            {assets.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.file_name} ({a.mime_type})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div>
+            <label className="ce-label">Gain (dB)</label>
+            <input className="ce-input" type="number" min={-30} max={24} value={gainDb} onChange={(e) => setGainDb(Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="ce-label">Noise High-Pass (Hz)</label>
+            <input className="ce-input" type="number" min={0} max={1000} value={highpassHz} onChange={(e) => setHighpassHz(Number(e.target.value))} />
+          </div>
+        </div>
+        <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleAudioProcess}>
+          Process & Download Master WAV
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ReviewApprovalPanel({
+  client,
+  workspaceId,
+  onNotify,
+}: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const [reviews, setReviews] = useState<Array<{ id: string; title: string; token_prefix: string; decision?: string; decided_by_name?: string; comments: Array<{ id: string; author_name: string; body: string }> }>>([]);
+  const [title, setTitle] = useState("Q1 Launch Creative Sign-Off");
+  const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    try {
+      const r = await client.listReviews(workspaceId);
+      setReviews(r.data || []);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  useEffect(() => {
+    if (workspaceId) load();
+  }, [workspaceId]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await client.createReview({ workspace_id: workspaceId, title });
+      await load();
+      onNotify(`Review created (${res.data.title}).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="ce-grid-2">
+      <form className="ce-card" onSubmit={handleCreate} style={{ display: "grid", gap: 12, alignContent: "start" }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Create Approval Review</h2>
+        <input className="ce-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
+        <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+          + Create Review Request (Hashed Token)
+        </button>
+      </form>
+
+      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Review Queue ({reviews.length})</h2>
+        {reviews.map((r) => (
+          <div key={r.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>{r.title}</strong>
+              <span className={`ce-badge ${r.decision === "approved" ? "ce-badge-ok" : r.decision ? "ce-badge-warn" : ""}`}>
+                {r.decision || "pending_review"}
+              </span>
+            </div>
+            <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Token prefix: {r.token_prefix}</div>
+            {r.comments.map((c) => (
+              <div key={c.id} style={{ fontSize: 12, padding: 6, borderRadius: 6, background: "var(--ce-surface)" }}>
+                <strong>{c.author_name}:</strong> {c.body}
+              </div>
+            ))}
+            {!r.decision && (
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <input
+                  className="ce-input"
+                  style={{ flex: 1 }}
+                  placeholder="Add review comment..."
+                  value={commentText[r.id] || ""}
+                  onChange={(e) => setCommentText((p) => ({ ...p, [r.id]: e.target.value }))}
+                />
+                <button
+                  type="button"
+                  className="ce-btn"
+                  onClick={() =>
+                    client.addReviewComment(r.id, commentText[r.id] || "Looks solid.").then(() => load())
+                  }
+                >
+                  Comment
+                </button>
+                <button
+                  type="button"
+                  className="ce-btn ce-btn-primary"
+                  onClick={() => client.decideReview(r.id, "approved").then(() => load())}
+                >
+                  Approve
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

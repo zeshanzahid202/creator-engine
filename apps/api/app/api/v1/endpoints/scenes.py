@@ -1,0 +1,579 @@
+"""
+Creator Engine — SceneGraph v1.0 Studio, Versioning, Reflow, QualityGate & Export Endpoints (`/api/v1/scenes`)
+"""
+
+import copy
+import json
+import os
+import uuid
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config.settings import settings
+from app.core.database import get_db
+from app.core.dependencies import AuthenticatedUser, get_current_user, get_user_workspace_role
+from app.core.storage_security import resolve_safe_storage_path
+from app.models.creative import BrandDNAVersion, SceneDocument, SceneRevision
+from app.models.editing import Export
+from app.models.projects import MediaAsset, Project
+from app.schemas.common import APIResponse
+from engines.quality.brand_dna import validate_brand_dna
+from engines.quality.quality_gate import evaluate_scene_quality
+from engines.reflow.reflow_solver import compute_scene_hash, get_scene_templates, reflow_scene_graph
+from engines.reflow.scene_graph import SceneGraphValidationError, validate_scene_graph
+from engines.rendering.creative_renderer import (
+    build_creative_zip_package,
+    render_scene_raster,
+    render_scene_to_pdf,
+    render_scene_to_svg,
+)
+
+router = APIRouter()
+
+
+class SceneCreateRequest(BaseModel):
+    workspace_id: str
+    project_id: Optional[str] = None
+    brand_version_id: Optional[str] = None
+    title: str = Field(..., min_length=1, max_length=255)
+    template_id: Optional[str] = "tpl_product_launch"
+    scene: Optional[Dict[str, Any]] = None
+
+
+class SceneUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    brand_version_id: Optional[str] = None
+    scene: Dict[str, Any]
+    change_summary: str = "Updated canvas composition"
+
+
+class SceneReflowRequest(BaseModel):
+    target_aspect: str
+    target_safe_zone: Optional[str] = None
+    persist: bool = True
+
+
+class SceneExportRequest(BaseModel):
+    formats: List[str] = Field(default_factory=lambda: ["png", "svg"])
+    include_zip: bool = False
+
+
+async def _load_brand_dna(brand_version_id: Optional[str], workspace_id: str, db: AsyncSession):
+    if not brand_version_id:
+        return None
+    bv = (await db.execute(select(BrandDNAVersion).where(BrandDNAVersion.id == brand_version_id))).scalar_one_or_none()
+    if not bv or bv.workspace_id != workspace_id:
+        raise HTTPException(status_code=404, detail="Referenced BrandDNA version not found in workspace.")
+    return validate_brand_dna(json.loads(bv.dna_json))
+
+
+async def _resolve_scene_asset_paths(scene_dict: Dict[str, Any], workspace_id: str, db: AsyncSession) -> Dict[str, str]:
+    paths: Dict[str, str] = {}
+    asset_ids: List[str] = []
+    for lyr in scene_dict.get("layers", []):
+        aid = (lyr.get("content") or {}).get("assetId")
+        if aid and isinstance(aid, str):
+            asset_ids.append(aid)
+    if not asset_ids:
+        return paths
+
+    clean_ids = [a.replace("asset://", "") for a in asset_ids]
+    rows = (
+        await db.execute(
+            select(MediaAsset).where(
+                MediaAsset.workspace_id == workspace_id,
+                MediaAsset.id.in_(clean_ids),
+            )
+        )
+    ).scalars().all()
+    row_map = {r.id: r for r in rows}
+    for orig_ref in asset_ids:
+        cid = orig_ref.replace("asset://", "")
+        asset = row_map.get(cid)
+        if asset:
+            try:
+                safe_file = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+                if os.path.isfile(safe_file):
+                    paths[orig_ref] = safe_file
+            except ValueError:
+                continue
+    return paths
+
+
+def _serialize_scene(doc: SceneDocument) -> Dict[str, Any]:
+    return {
+        "id": doc.id,
+        "workspace_id": doc.workspace_id,
+        "project_id": doc.project_id,
+        "brand_version_id": doc.brand_version_id,
+        "title": doc.title,
+        "kind": doc.kind,
+        "current_version_no": doc.current_version_no,
+        "quality_score": doc.quality_score,
+        "scene": json.loads(doc.scene_json),
+        "created_at": doc.created_at,
+        "updated_at": doc.updated_at,
+    }
+
+
+@router.get("/templates", response_model=APIResponse[List[Dict[str, Any]]], summary="List Reusable Clean-Room Scene Templates")
+async def list_scene_templates(user: AuthenticatedUser = Depends(get_current_user)):
+    _ = user
+    return APIResponse(data=get_scene_templates())
+
+
+@router.get("/", response_model=APIResponse[List[Dict[str, Any]]], summary="List Scenes in Workspace")
+async def list_scenes(
+    workspace_id: str,
+    project_id: Optional[str] = None,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    conds = [SceneDocument.workspace_id == workspace_id]
+    if project_id:
+        conds.append(SceneDocument.project_id == project_id)
+    rows = (await db.execute(select(SceneDocument).where(*conds).order_by(desc(SceneDocument.updated_at)))).scalars().all()
+    return APIResponse(data=[_serialize_scene(r) for r in rows])
+
+
+@router.post("/", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Create Persistent SceneGraph v1.0")
+async def create_scene(
+    req: SceneCreateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions to create scenes.")
+
+    if req.project_id:
+        proj = (await db.execute(select(Project).where(Project.id == req.project_id))).scalar_one_or_none()
+        if not proj or proj.workspace_id != req.workspace_id:
+            raise HTTPException(status_code=403, detail="Project does not belong to target workspace.")
+
+    brand_dna = await _load_brand_dna(req.brand_version_id, req.workspace_id, db)
+
+    if req.scene is not None:
+        raw_scene = copy.deepcopy(req.scene)
+    else:
+        templates = {t["templateId"]: t["scene"] for t in get_scene_templates()}
+        base = templates.get(req.template_id or "tpl_product_launch")
+        if not base:
+            raise HTTPException(status_code=404, detail=f"Template '{req.template_id}' not found.")
+        raw_scene = copy.deepcopy(base)
+
+    scene_id = f"scn_{uuid.uuid4().hex[:12]}"
+    raw_scene["id"] = scene_id
+    if req.brand_version_id:
+        raw_scene["brandVersionId"] = req.brand_version_id
+    raw_scene.setdefault("provenance", {"sourceTemplateId": req.template_id or "custom", "contentHash": "00000000"})
+
+    try:
+        validated = validate_scene_graph(raw_scene)
+    except SceneGraphValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    qg = evaluate_scene_quality(validated, brand_dna_input=brand_dna)
+    scene_dict = validated.model_dump()
+    scene_dict["provenance"]["qualityGateScore"] = qg["score"]
+    scene_dict["provenance"]["contentHash"] = compute_scene_hash(scene_dict)
+
+    doc = SceneDocument(
+        id=scene_id,
+        workspace_id=req.workspace_id,
+        project_id=req.project_id,
+        brand_version_id=req.brand_version_id,
+        title=req.title.strip(),
+        kind=scene_dict["kind"],
+        current_version_no=1,
+        scene_json=json.dumps(scene_dict),
+        quality_score=qg["score"],
+        created_by_id=user.user_id,
+    )
+    db.add(doc)
+    await db.flush()
+
+    rev = SceneRevision(
+        id=str(uuid.uuid4()),
+        scene_id=scene_id,
+        workspace_id=req.workspace_id,
+        version_no=1,
+        scene_json=doc.scene_json,
+        content_hash=scene_dict["provenance"]["contentHash"],
+        change_summary="Initial scene created",
+        created_by_id=user.user_id,
+    )
+    db.add(rev)
+    await db.commit()
+    await db.refresh(doc)
+    data = _serialize_scene(doc)
+    data["quality_gate"] = qg
+    return APIResponse(data=data, message="Scene created and validated.")
+
+
+@router.get("/{scene_id}", response_model=APIResponse[Dict[str, Any]], summary="Get SceneDocument with Live QualityGate")
+async def get_scene(
+    scene_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    await get_user_workspace_role(doc.workspace_id, user, db)
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
+    scene_dict = json.loads(doc.scene_json)
+    data = _serialize_scene(doc)
+    data["quality_gate"] = evaluate_scene_quality(scene_dict, brand_dna_input=brand_dna)
+    return APIResponse(data=data)
+
+
+@router.put("/{scene_id}", response_model=APIResponse[Dict[str, Any]], summary="Update SceneGraph and Save Revision")
+async def update_scene(
+    scene_id: str,
+    req: SceneUpdateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot edit scenes.")
+
+    target_brand_id = req.brand_version_id if req.brand_version_id is not None else doc.brand_version_id
+    brand_dna = await _load_brand_dna(target_brand_id, doc.workspace_id, db) if target_brand_id else None
+
+    raw_scene = copy.deepcopy(req.scene)
+    raw_scene["id"] = doc.id
+    if target_brand_id:
+        raw_scene["brandVersionId"] = target_brand_id
+    try:
+        validated = validate_scene_graph(raw_scene)
+    except SceneGraphValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    qg = evaluate_scene_quality(validated, brand_dna_input=brand_dna)
+    scene_dict = validated.model_dump()
+    scene_dict["provenance"]["qualityGateScore"] = qg["score"]
+    scene_dict["provenance"]["contentHash"] = compute_scene_hash(scene_dict)
+
+    next_ver = doc.current_version_no + 1
+    if req.title:
+        doc.title = req.title.strip()
+    doc.brand_version_id = target_brand_id
+    doc.current_version_no = next_ver
+    doc.scene_json = json.dumps(scene_dict)
+    doc.quality_score = qg["score"]
+
+    rev = SceneRevision(
+        id=str(uuid.uuid4()),
+        scene_id=doc.id,
+        workspace_id=doc.workspace_id,
+        version_no=next_ver,
+        scene_json=doc.scene_json,
+        content_hash=scene_dict["provenance"]["contentHash"],
+        change_summary=req.change_summary[:250],
+        created_by_id=user.user_id,
+    )
+    db.add(rev)
+    await db.commit()
+    await db.refresh(doc)
+    data = _serialize_scene(doc)
+    data["quality_gate"] = qg
+    return APIResponse(data=data, message=f"Saved revision v{next_ver}.")
+
+
+@router.get("/{scene_id}/revisions", response_model=APIResponse[List[Dict[str, Any]]], summary="List Saved Scene Revisions")
+async def list_scene_revisions(
+    scene_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    await get_user_workspace_role(doc.workspace_id, user, db)
+    revs = (
+        await db.execute(
+            select(SceneRevision)
+            .where(SceneRevision.scene_id == scene_id)
+            .order_by(desc(SceneRevision.version_no))
+        )
+    ).scalars().all()
+    return APIResponse(
+        data=[
+            {
+                "id": r.id,
+                "version_no": r.version_no,
+                "content_hash": r.content_hash,
+                "change_summary": r.change_summary,
+                "created_at": r.created_at,
+            }
+            for r in revs
+        ]
+    )
+
+
+@router.post("/{scene_id}/restore/{version_no}", response_model=APIResponse[Dict[str, Any]], summary="Restore Earlier Scene Revision")
+async def restore_scene_revision(
+    scene_id: str,
+    version_no: int,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    target_rev = (
+        await db.execute(
+            select(SceneRevision).where(
+                SceneRevision.scene_id == scene_id,
+                SceneRevision.version_no == version_no,
+            )
+        )
+    ).scalar_one_or_none()
+    if not target_rev:
+        raise HTTPException(status_code=404, detail=f"Revision v{version_no} not found.")
+
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
+    restored_dict = json.loads(target_rev.scene_json)
+    qg = evaluate_scene_quality(restored_dict, brand_dna_input=brand_dna)
+
+    next_ver = doc.current_version_no + 1
+    doc.current_version_no = next_ver
+    doc.scene_json = json.dumps(restored_dict)
+    doc.quality_score = qg["score"]
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=doc.id,
+            workspace_id=doc.workspace_id,
+            version_no=next_ver,
+            scene_json=doc.scene_json,
+            content_hash=compute_scene_hash(restored_dict),
+            change_summary=f"Restored from v{version_no}",
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(doc)
+    data = _serialize_scene(doc)
+    data["quality_gate"] = qg
+    return APIResponse(data=data, message=f"Restored v{version_no} as revision v{next_ver}.")
+
+
+@router.post("/{scene_id}/reflow", response_model=APIResponse[Dict[str, Any]], summary="Execute Deterministic Cross-Format Reflow")
+async def reflow_scene_endpoint(
+    scene_id: str,
+    req: SceneReflowRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if req.persist and role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
+    current_scene = json.loads(doc.scene_json)
+    try:
+        reflowed = reflow_scene_graph(
+            current_scene,
+            target_aspect=req.target_aspect,
+            target_safe_zone=req.target_safe_zone,
+            brand_dna_input=brand_dna,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    qg = evaluate_scene_quality(reflowed, brand_dna_input=brand_dna)
+    reflowed["provenance"]["qualityGateScore"] = qg["score"]
+
+    if req.persist:
+        next_ver = doc.current_version_no + 1
+        doc.current_version_no = next_ver
+        doc.scene_json = json.dumps(reflowed)
+        doc.quality_score = qg["score"]
+        db.add(
+            SceneRevision(
+                id=str(uuid.uuid4()),
+                scene_id=doc.id,
+                workspace_id=doc.workspace_id,
+                version_no=next_ver,
+                scene_json=doc.scene_json,
+                content_hash=reflowed["provenance"]["contentHash"],
+                change_summary=f"Reflowed to {req.target_aspect}",
+                created_by_id=user.user_id,
+            )
+        )
+        await db.commit()
+        await db.refresh(doc)
+
+    data = _serialize_scene(doc) if req.persist else {"id": doc.id, "scene": reflowed}
+    data["quality_gate"] = qg
+    return APIResponse(data=data, message=f"Reflowed cleanly to {req.target_aspect}.")
+
+
+@router.post("/{scene_id}/export", response_model=APIResponse[Dict[str, Any]], summary="Render SceneGraph to PNG, JPEG, SVG, PDF, or ZIP Package")
+async def export_scene_artifacts(
+    scene_id: str,
+    req: SceneExportRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot export render artifacts.")
+
+    allowed_formats = {"png", "jpeg", "jpg", "svg", "pdf", "zip"}
+    normalized_formats = []
+    for f in req.formats:
+        fl = f.lower().strip()
+        if fl not in allowed_formats:
+            raise HTTPException(status_code=422, detail=f"Unsupported scene export format '{f}'.")
+        normalized_formats.append("jpeg" if fl == "jpg" else fl)
+
+    if req.include_zip and "zip" not in normalized_formats:
+        normalized_formats.append("zip")
+
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
+    scene_dict = json.loads(doc.scene_json)
+    asset_paths = await _resolve_scene_asset_paths(scene_dict, doc.workspace_id, db)
+    qg = evaluate_scene_quality(scene_dict, brand_dna_input=brand_dna)
+
+    render_batch_id = uuid.uuid4().hex[:8]
+    out_dir = resolve_safe_storage_path(
+        settings.STORAGE_EXPORTS,
+        os.path.join(doc.workspace_id, f"scene_{doc.id}_{render_batch_id}"),
+    )
+    os.makedirs(out_dir, exist_ok=True)
+
+    outputs: List[Dict[str, Any]] = []
+    generated_files: Dict[str, str] = {}
+
+    render_targets = [f for f in normalized_formats if f != "zip"]
+    if "zip" in normalized_formats and not render_targets:
+        render_targets = ["png", "svg", "pdf"]
+
+    for fmt in dict.fromkeys(render_targets):
+        ext = "jpg" if fmt == "jpeg" else fmt
+        fname = f"{doc.id}_v{doc.current_version_no}_{render_batch_id}.{ext}"
+        fpath = resolve_safe_storage_path(out_dir, fname)
+
+        if fmt == "svg":
+            meta = render_scene_to_svg(scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
+        elif fmt in ("png", "jpeg"):
+            meta = render_scene_raster(scene_dict, fpath, image_format=fmt, brand_dna_input=brand_dna, asset_paths=asset_paths)
+        elif fmt == "pdf":
+            meta = render_scene_to_pdf(scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
+        else:
+            continue
+
+        generated_files[f"scene.{ext}"] = fpath
+        exp_id = str(uuid.uuid4())
+        db.add(
+            Export(
+                id=exp_id,
+                workspace_id=doc.workspace_id,
+                project_id=doc.project_id,
+                file_name=fname,
+                file_path=fpath.replace("\\", "/"),
+                file_size_bytes=meta["file_size_bytes"],
+                target_platform=scene_dict["canvas"]["aspectRatio"],
+                download_url=f"/api/v1/scenes/exports/{exp_id}/download",
+            )
+        )
+        outputs.append(
+            {
+                "export_id": exp_id,
+                "format": fmt,
+                "file_name": fname,
+                "file_size_bytes": meta["file_size_bytes"],
+                "sha256": meta["sha256"],
+                "download_url": f"/api/v1/scenes/exports/{exp_id}/download",
+            }
+        )
+
+    if "zip" in normalized_formats:
+        zip_name = f"{doc.id}_v{doc.current_version_no}_{render_batch_id}.zip"
+        zip_path = resolve_safe_storage_path(out_dir, zip_name)
+        zip_meta = build_creative_zip_package(
+            output_path=zip_path,
+            files=generated_files,
+            manifest={
+                "sceneId": doc.id,
+                "versionNo": doc.current_version_no,
+                "brandVersionId": doc.brand_version_id,
+                "qualityGate": qg,
+                "sceneGraph": scene_dict,
+            },
+        )
+        zip_id = str(uuid.uuid4())
+        db.add(
+            Export(
+                id=zip_id,
+                workspace_id=doc.workspace_id,
+                project_id=doc.project_id,
+                file_name=zip_name,
+                file_path=zip_path.replace("\\", "/"),
+                file_size_bytes=zip_meta["file_size_bytes"],
+                target_platform="creative_package",
+                download_url=f"/api/v1/scenes/exports/{zip_id}/download",
+            )
+        )
+        outputs.append(
+            {
+                "export_id": zip_id,
+                "format": "zip",
+                "file_name": zip_name,
+                "file_size_bytes": zip_meta["file_size_bytes"],
+                "sha256": zip_meta["sha256"],
+                "download_url": f"/api/v1/scenes/exports/{zip_id}/download",
+            }
+        )
+
+    await db.commit()
+    return APIResponse(
+        data={
+            "scene_id": doc.id,
+            "quality_gate": qg,
+            "artifacts": outputs,
+        },
+        message="Rendered and verified creative export artifacts.",
+    )
+
+
+@router.get("/exports/{export_id}/download", summary="Download Verified Creative Artifact")
+async def download_scene_export(
+    export_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    exp = (await db.execute(select(Export).where(Export.id == export_id))).scalar_one_or_none()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Export record not found.")
+    await get_user_workspace_role(exp.workspace_id, user, db)
+
+    try:
+        safe_path = resolve_safe_storage_path(settings.STORAGE_EXPORTS, exp.file_path)
+    except ValueError:
+        raise HTTPException(status_code=403, detail="Unauthorized export path.")
+    if not os.path.isfile(safe_path):
+        raise HTTPException(status_code=404, detail="Export file missing from disk.")
+    return FileResponse(safe_path, filename=exp.file_name)

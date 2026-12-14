@@ -79,3 +79,41 @@ def validate_video_magic_bytes(header: bytes, ext: str) -> bool:
     if ext_l == ".avi":
         return header[:4] == b"RIFF" and header[8:12] == b"AVI "
     return False
+
+
+def validate_image_magic_bytes(header: bytes, ext: str) -> bool:
+    """Validate safe raster image formats (PNG, JPEG, WEBP) while blocking SVG/HTML/executables."""
+    if not header or len(header) < 8:
+        return False
+    lower_head = header[:64].lstrip().lower()
+    if any(header.startswith(sig) or lower_head.startswith(sig.lower()) for sig in _EXEC_PREFIXES):
+        return False
+
+    ext_l = ext.lower()
+    if ext_l == ".png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext_l in (".jpg", ".jpeg"):
+        return header.startswith(b"\xff\xd8\xff")
+    if ext_l == ".webp":
+        return header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+    return False
+
+
+def validate_audio_magic_bytes(header: bytes, ext: str) -> bool:
+    """Validate audio container signatures (WAV, MP3, OGG, M4A/AAC) while blocking executables."""
+    if not header or len(header) < 4:
+        return False
+    lower_head = header[:64].lstrip().lower()
+    if any(header.startswith(sig) or lower_head.startswith(sig.lower()) for sig in _EXEC_PREFIXES):
+        return False
+
+    ext_l = ext.lower()
+    if ext_l == ".wav":
+        return len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WAVE"
+    if ext_l == ".mp3":
+        return header.startswith(b"ID3") or (header[0] == 0xFF and (header[1] & 0xE0) == 0xE0)
+    if ext_l == ".ogg":
+        return header.startswith(b"OggS")
+    if ext_l in (".m4a", ".aac"):
+        return (b"ftyp" in header[:32]) or (header[0] == 0xFF and (header[1] & 0xF0) == 0xF0)
+    return False

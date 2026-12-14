@@ -11,6 +11,7 @@ from engines.quality.brand_dna import (
     relative_luminance,
     validate_brand_dna,
 )
+from engines.quality.quality_gate import QualityViolation, evaluate_scene_quality
 
 __all__ = [
     "BRAND_DNA_SCHEMA_VERSION",
@@ -20,4 +21,6 @@ __all__ = [
     "find_restricted_terms",
     "relative_luminance",
     "validate_brand_dna",
+    "QualityViolation",
+    "evaluate_scene_quality",
 ]

@@ -49,36 +49,36 @@ export function Topbar() {
       {/* 2. Global Search / Command Palette Trigger */}
       <button
         onClick={() => setCommandPaletteOpen(true)}
-        className="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-pearl-elevated dark:bg-obsidian-elevated border border-pearl-border dark:border-obsidian-border text-xs text-pearl-muted dark:text-obsidian-muted hover:border-obsidian-accent/50 transition-all w-72 justify-between shadow-inner"
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-pearl-elevated dark:bg-obsidian-elevated border border-pearl-border dark:border-obsidian-border text-xs text-pearl-muted dark:text-obsidian-muted hover:border-obsidian-accent/50 transition-all w-64 whitespace-nowrap justify-between shadow-inner"
       >
-        <div className="flex items-center gap-2">
-          <Search className="w-3.5 h-3.5" />
-          <span>Search studios, projects, actions...</span>
+        <div className="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+          <Search className="w-3.5 h-3.5 shrink-0" />
+          <span className="whitespace-nowrap truncate">Search studios & projects...</span>
         </div>
-        <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border text-pearl-text dark:text-obsidian-text">
+        <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border text-pearl-text dark:text-obsidian-text whitespace-nowrap shrink-0">
           Ctrl K
         </kbd>
       </button>
 
       {/* 3. Action Group */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 shrink-0">
         {/* Marketing Website Link */}
         <a
           href="http://localhost:3000"
           target="_blank"
           rel="noreferrer"
           title="Open Public Marketing Site"
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-pearl-muted dark:text-obsidian-muted hover:text-pearl-text dark:hover:text-white hover:bg-pearl-elevated dark:hover:bg-obsidian-elevated border border-transparent hover:border-pearl-border dark:hover:border-obsidian-border transition-all"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-pearl-muted dark:text-obsidian-muted hover:text-pearl-text dark:hover:text-white hover:bg-pearl-elevated dark:hover:bg-obsidian-elevated border border-transparent hover:border-pearl-border dark:hover:border-obsidian-border transition-all whitespace-nowrap shrink-0"
         >
           <span>Website</span>
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="w-3 h-3 shrink-0" />
         </a>
 
         {/* New Project Quick Action */}
-        <Link to="/clipping">
-          <Button size="sm" variant="ai">
-            <Plus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">New Project</span>
+        <Link to="/clipping" className="shrink-0">
+          <Button size="sm" variant="ai" className="whitespace-nowrap">
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline whitespace-nowrap">New Project</span>
           </Button>
         </Link>
 

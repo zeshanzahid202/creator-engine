@@ -108,6 +108,7 @@ export interface SceneLayer {
   type: SceneLayerType;
   role: SceneLayerRole;
   priority: number;
+  visible?: boolean;
   parentId?: string | null;
   geometry: LayerGeometry;
   constraints: LayerConstraints;

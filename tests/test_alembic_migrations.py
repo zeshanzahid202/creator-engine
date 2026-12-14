@@ -1,7 +1,7 @@
 """
-UniEraX Creator Engine — Isolated Alembic Migration Tests (Week 1 Day 4)
-Strictly tests upgrade -> downgrade -> upgrade against an isolated tmp_path SQLite database.
-Original workspace databases are never referenced or modified.
+UniEraX Creator Engine — Isolated Alembic Migration Tests (Updated Day 5)
+Strictly tests upgrade -> downgrade -> upgrade across baseline 0001 and Day 5 creative 0002
+against an isolated tmp_path SQLite database. Original databases are never touched.
 """
 
 import os
@@ -26,7 +26,7 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
     db_file = str(tmp_path / "isolated_alembic_test.db")
     cfg = _make_config(db_file)
 
-    # 1. Initial upgrade to head
+    # 1. Upgrade to head (0001 baseline + 0002 creative production)
     command.upgrade(cfg, "head")
 
     conn = sqlite3.connect(db_file)
@@ -35,29 +35,43 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
             row[0]
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        expected_core = {
+        expected_tables = {
             "alembic_version",
             "profiles",
             "workspaces",
             "workspace_members",
             "projects",
             "media_assets",
-            "processing_jobs",
             "brand_kits",
-            "timelines",
-            "exports",
-            "audit_logs",
-            "notifications",
-            "revoked_tokens",
+            "brand_dna_versions",
+            "scene_documents",
+            "scene_revisions",
+            "copy_documents",
+            "campaigns",
+            "campaign_deliverables",
+            "review_requests",
+            "review_comments",
         }
-        assert expected_core.issubset(tables)
-        assert len(tables) == 28  # 27 unified core tables + alembic_version
+        assert expected_tables.issubset(tables)
+        assert len(tables) == 36  # 27 baseline + 8 creative + alembic_version
     finally:
         conn.close()
 
-    # 2. Reversible downgrade back to base
-    command.downgrade(cfg, "base")
+    # 2. Step-down to 0001 baseline
+    command.downgrade(cfg, "0001_unified_core_baseline")
+    conn = sqlite3.connect(db_file)
+    try:
+        tables_0001 = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        assert "scene_documents" not in tables_0001
+        assert len(tables_0001) == 28
+    finally:
+        conn.close()
 
+    # 3. Full downgrade to base
+    command.downgrade(cfg, "base")
     conn = sqlite3.connect(db_file)
     try:
         tables_after_down = {
@@ -68,15 +82,14 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
     finally:
         conn.close()
 
-    # 3. Clean re-upgrade to head verifies idempotency after full downgrade
+    # 4. Clean re-upgrade to head
     command.upgrade(cfg, "head")
-
     conn = sqlite3.connect(db_file)
     try:
         tables_reup = {
             row[0]
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        assert len(tables_reup) == 28
+        assert len(tables_reup) == 36
     finally:
         conn.close()

@@ -259,7 +259,8 @@ export function WritingStudioPanel({
           <select className="ce-select" value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="deterministic">Deterministic Template Engine (PKR 0, Offline Safe)</option>
             <option value="ollama">Local Ollama LLM (Requires live local daemon)</option>
-            <option value="byok">BYOK Cloud AI (Requires server AI_PROVIDER_API_KEY)</option>
+            <option value="byok">BYOK OpenAI-Compatible AI (Requires server AI_PROVIDER_API_KEY)</option>
+            <option value="gemini">Google Gemini REST API (Requires server GEMINI_API_KEY)</option>
           </select>
         </div>
         <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
@@ -449,7 +450,66 @@ export function AssetsAudioVideoPanel({
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [gainDb, setGainDb] = useState(3);
   const [highpassHz, setHighpassHz] = useState(80);
+  const [fadeInSec, setFadeInSec] = useState(0.5);
+  const [fadeOutSec, setFadeOutSec] = useState(0.5);
+  const [waveformPeaks, setWaveformPeaks] = useState<number[]>([]);
+  const [waveformMeta, setWaveformMeta] = useState<{ duration: number; peakDb: number } | null>(null);
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
+
+  const [videoAspectRatio, setVideoAspectRatio] = useState("9:16");
+  const [videoTrimStart, setVideoTrimStart] = useState(0);
+  const [videoTrimEnd, setVideoTrimEnd] = useState(3);
+  const [videoOverlayText, setVideoOverlayText] = useState("Creator Engine Render");
+  const [videoContainer, setVideoContainer] = useState("webm");
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
+  const [videoOutputName, setVideoOutputName] = useState<string>("");
   const [busy, setBusy] = useState(false);
+
+  const handleLoadWaveform = async () => {
+    if (!selectedAssetId) return;
+    setBusy(true);
+    try {
+      const res = await client.getAudioWaveform(selectedAssetId, 96);
+      setWaveformPeaks(res.data.peaks || []);
+      setWaveformMeta({ duration: res.data.duration_seconds, peakDb: res.data.peak_dbfs });
+      onNotify(`Extracted ${res.data.peaks.length} real PCM waveform bins (${res.data.duration_seconds}s).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleComposeVideo = async () => {
+    if (!selectedAssetId) return;
+    setBusy(true);
+    try {
+      const res = await client.composeVideoTimeline({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        clips: [
+          {
+            media_asset_id: selectedAssetId,
+            start_sec: videoTrimStart,
+            end_sec: videoTrimEnd > videoTrimStart ? videoTrimEnd : undefined,
+          },
+        ],
+        aspect_ratio: videoAspectRatio,
+        container: videoContainer,
+        overlay_text: videoOverlayText || undefined,
+      });
+      const blob = await client.fetchBinary(res.data.download_url);
+      if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+      const href = URL.createObjectURL(blob);
+      setVideoPreviewUrl(href);
+      setVideoOutputName(res.data.file_name);
+      onNotify(`Composed ${res.data.aspect_ratio} ${res.data.container.toUpperCase()} (${(res.data.file_size_bytes / 1024).toFixed(1)} KB).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleUploadAsset = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -480,15 +540,18 @@ export function AssetsAudioVideoPanel({
         media_asset_id: selectedAssetId,
         gain_db: gainDb,
         highpass_hz: highpassHz,
+        fade_in_sec: fadeInSec,
+        fade_out_sec: fadeOutSec,
         normalize: true,
       });
       const blob = await client.fetchBinary(res.data.download_url);
+      if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
       const href = URL.createObjectURL(blob);
+      setAudioPreviewUrl(href);
       const a = document.createElement("a");
       a.href = href;
       a.download = res.data.file_name;
       a.click();
-      URL.revokeObjectURL(href);
       onNotify(`Processed WAV (${res.data.duration_seconds}s, ${res.data.sample_rate}Hz).`);
     } catch (err) {
       onNotify((err as Error).message, true);
@@ -544,10 +607,90 @@ export function AssetsAudioVideoPanel({
             <label className="ce-label">Noise High-Pass (Hz)</label>
             <input className="ce-input" type="number" min={0} max={1000} value={highpassHz} onChange={(e) => setHighpassHz(Number(e.target.value))} />
           </div>
+          <div>
+            <label className="ce-label">Fade-In (s)</label>
+            <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeInSec} onChange={(e) => setFadeInSec(Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="ce-label">Fade-Out (s)</label>
+            <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeOutSec} onChange={(e) => setFadeOutSec(Number(e.target.value))} />
+          </div>
         </div>
-        <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleAudioProcess}>
-          Process & Download Master WAV
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="ce-btn" type="button" disabled={busy || !selectedAssetId} onClick={handleLoadWaveform}>
+            Analyze Waveform
+          </button>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleAudioProcess}>
+            Process & Download WAV
+          </button>
+        </div>
+        {waveformPeaks.length > 0 && (
+          <div style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 6 }}>
+            <div style={{ fontSize: 11, color: "var(--ce-muted)", display: "flex", justifyContent: "space-between" }}>
+              <span>PCM Waveform Envelope ({waveformPeaks.length} bins)</span>
+              {waveformMeta && <span>{waveformMeta.duration}s · Peak {waveformMeta.peakDb} dBFS</span>}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 2, height: 52 }}>
+              {waveformPeaks.map((pk, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    height: `${Math.max(8, Math.round(pk * 100))}%`,
+                    background: "var(--ce-accent)",
+                    borderRadius: 2,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {audioPreviewUrl && <audio controls src={audioPreviewUrl} style={{ width: "100%" }} />}
+
+        <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12, display: "grid", gap: 10 }}>
+          <h3 style={{ margin: 0, fontSize: 15 }}>Video Timeline Studio (Aspect Reframe + Overlay)</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div>
+              <label className="ce-label">Aspect Ratio</label>
+              <select className="ce-select" value={videoAspectRatio} onChange={(e) => setVideoAspectRatio(e.target.value)}>
+                <option value="9:16">9:16 Vertical (720x1280)</option>
+                <option value="16:9">16:9 Landscape (1280x720)</option>
+                <option value="1:1">1:1 Square (720x720)</option>
+                <option value="4:5">4:5 Portrait (720x900)</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Format</label>
+              <select className="ce-select" value={videoContainer} onChange={(e) => setVideoContainer(e.target.value)}>
+                <option value="webm">WebM (VP9, Royalty-Free)</option>
+                <option value="mp4">MP4 (Configured Codec)</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Trim Start (s)</label>
+              <input className="ce-input" type="number" step="0.5" min={0} value={videoTrimStart} onChange={(e) => setVideoTrimStart(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="ce-label">Trim End (s)</label>
+              <input className="ce-input" type="number" step="0.5" min={0.5} value={videoTrimEnd} onChange={(e) => setVideoTrimEnd(Number(e.target.value))} />
+            </div>
+          </div>
+          <div>
+            <label className="ce-label">Text Overlay Badge</label>
+            <input className="ce-input" value={videoOverlayText} onChange={(e) => setVideoOverlayText(e.target.value)} />
+          </div>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleComposeVideo}>
+            Render Video Timeline Export
+          </button>
+          {videoPreviewUrl && (
+            <div style={{ display: "grid", gap: 6 }}>
+              <video controls src={videoPreviewUrl} style={{ width: "100%", maxHeight: 240, borderRadius: 8 }} />
+              <a className="ce-btn" href={videoPreviewUrl} download={videoOutputName || "timeline.webm"}>
+                Download {videoOutputName || "Composed Video"}
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

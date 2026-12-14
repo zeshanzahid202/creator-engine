@@ -168,6 +168,40 @@ class LayerConstraints(BaseModel):
         return self
 
 
+class GradientSpec(BaseModel):
+    enabled: bool = True
+    startColor: str = "#7650D7"
+    endColor: str = "#49D5DF"
+    angleDeg: float = 135.0
+
+    @field_validator("startColor", "endColor")
+    @classmethod
+    def _validate_stop(cls, value: str) -> str:
+        s = value.strip()
+        if _DNA_TOKEN_RE.match(s) or _HEX_COLOR_RE.match(s):
+            return s
+        raise ValueError(f"Gradient color must be a 6-digit hex or $dna.* token, got '{value}'")
+
+
+class CropBox(BaseModel):
+    """Normalized image crop box in [0.0, 1.0] coordinates."""
+
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 1.0
+    height: float = 1.0
+
+    @model_validator(mode="after")
+    def _validate_crop(self) -> "CropBox":
+        if not (0.0 <= self.x < 1.0 and 0.0 <= self.y < 1.0):
+            raise ValueError("crop x and y must be in [0.0, 1.0)")
+        if not (0.01 <= self.width <= 1.0 and 0.01 <= self.height <= 1.0):
+            raise ValueError("crop width and height must be in [0.01, 1.0]")
+        if self.x + self.width > 1.001 or self.y + self.height > 1.001:
+            raise ValueError("crop region exceeds normalized [0, 1] image bounds")
+        return self
+
+
 class LayerStyle(BaseModel):
     fill: Optional[str] = None
     fontFamily: Optional[str] = None
@@ -175,6 +209,8 @@ class LayerStyle(BaseModel):
     fontWeight: Optional[Union[str, int]] = None
     lineHeight: Optional[float] = None
     align: Optional[Literal["left", "center", "right"]] = None
+    gradient: Optional[GradientSpec] = None
+    clipMask: Optional[Literal["none", "rounded", "circle"]] = None
 
     @field_validator("fill")
     @classmethod
@@ -204,6 +240,7 @@ class LayerStyle(BaseModel):
 class LayerContent(BaseModel):
     text: Optional[str] = None
     assetId: Optional[str] = None
+    crop: Optional[CropBox] = None
     mediaStartMs: Optional[int] = None
     mediaEndMs: Optional[int] = None
     clipStartMs: Optional[int] = None
@@ -245,6 +282,7 @@ class SceneLayer(BaseModel):
     role: LayerRole
     priority: int = Field(default=1, ge=1)
     visible: bool = True
+    locked: bool = False
     parentId: Optional[str] = None
     geometry: LayerGeometry
     constraints: LayerConstraints = Field(default_factory=LayerConstraints)
@@ -252,10 +290,19 @@ class SceneLayer(BaseModel):
     content: LayerContent = Field(default_factory=LayerContent)
 
 
+class ScenePage(BaseModel):
+    """Multi-page scene slide definition sharing parent canvas aspect or carrying overrides."""
+
+    id: str = Field(..., min_length=1, max_length=128)
+    name: str = Field(..., min_length=1, max_length=128)
+    layers: List[SceneLayer] = Field(..., min_length=1)
+
+
 class SceneProvenance(BaseModel):
     sourceTemplateId: str = Field(..., min_length=1)
     contentHash: str = Field(..., min_length=8)
     qualityGateScore: Optional[int] = Field(default=None, ge=0, le=100)
+    migratedFrom: Optional[str] = None
 
 
 class SceneGraphV1(BaseModel):
@@ -265,6 +312,7 @@ class SceneGraphV1(BaseModel):
     brandVersionId: str = Field(..., min_length=1, max_length=128)
     canvas: SceneCanvas
     layers: List[SceneLayer] = Field(..., min_length=1)
+    pages: Optional[List[ScenePage]] = None
     provenance: SceneProvenance
 
     @field_validator("schemaVersion")
@@ -332,3 +380,44 @@ def validate_scene_graph(payload: Dict[str, Any]) -> SceneGraphV1:
         return SceneGraphV1.model_validate(payload)
     except Exception as exc:
         raise SceneGraphValidationError(str(exc)) from exc
+
+
+def migrate_scene_schema(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Migrate legacy v0.x or incomplete SceneGraph payloads forward to validated v1.0.0."""
+    import copy
+    import hashlib
+    import json
+
+    raw = copy.deepcopy(payload)
+    prev_ver = str(raw.get("schemaVersion") or "0.9.0")
+    if prev_ver.startswith("0.") or not raw.get("schemaVersion"):
+        raw["schemaVersion"] = SCENE_GRAPH_SCHEMA_VERSION
+        raw.setdefault("kind", "graphic")
+        raw.setdefault("brandVersionId", "bv_default")
+        canvas = raw.setdefault("canvas", {})
+        canvas.setdefault("width", 1080)
+        canvas.setdefault("height", 1080)
+        canvas.setdefault("aspectRatio", "1:1")
+        canvas.setdefault("fps", 30.0)
+        canvas.setdefault("durationMs", 0)
+        canvas.setdefault("safeZonePreset", "square_clean")
+        if "background" not in canvas:
+            canvas["background"] = {"type": "solid", "value": canvas.pop("backgroundColor", "#101116")}
+        for idx, lyr in enumerate(raw.get("layers", [])):
+            lyr.setdefault("role", "decorative" if lyr.get("type") != "text" else "headline")
+            lyr.setdefault("priority", idx + 1)
+            lyr.setdefault("visible", True)
+            lyr.setdefault("locked", False)
+            geom = lyr.setdefault("geometry", {})
+            geom.setdefault("x", 64)
+            geom.setdefault("y", 64 + idx * 96)
+            geom.setdefault("width", 400)
+            geom.setdefault("height", 80)
+            geom.setdefault("zIndex", idx)
+        prov = raw.setdefault("provenance", {})
+        prov.setdefault("sourceTemplateId", "tpl_migrated")
+        prov["migratedFrom"] = prev_ver
+        canonical = json.dumps(raw, sort_keys=True, separators=(",", ":"))
+        prov.setdefault("contentHash", hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16])
+    model = validate_scene_graph(raw)
+    return model.model_dump()

@@ -44,6 +44,9 @@ from app.models.creative import (
     CampaignDeliverable,
     ReviewRequest,
     ReviewComment,
+    WorkflowRun,
+    BatchJob,
+    BatchItem,
 )
 
 __all__ = [
@@ -82,4 +85,7 @@ __all__ = [
     "CampaignDeliverable",
     "ReviewRequest",
     "ReviewComment",
+    "WorkflowRun",
+    "BatchJob",
+    "BatchItem",
 ]

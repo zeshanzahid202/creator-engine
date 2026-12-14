@@ -107,18 +107,17 @@ def render_scene_to_svg(
     bg_hex = _resolve_color(scene.canvas.background.value, brand_dna, "#101116")
     accent_hex = _resolve_color("$dna.color.accent", brand_dna, "#49D5DF")
 
-    svg_parts: List[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
-        f'  <defs>',
+    svg_defs: List[str] = [
         f'    <linearGradient id="ce_bg_grad" x1="0%" y1="0%" x2="100%" y2="100%">',
         f'      <stop offset="0%" stop-color="{bg_hex}"/>',
         f'      <stop offset="100%" stop-color="{accent_hex}" stop-opacity="0.22"/>',
         f'    </linearGradient>',
-        f'  </defs>',
+    ]
+    svg_body: List[str] = [
         f'  <rect x="0" y="0" width="{w}" height="{h}" fill="{bg_hex}"/>',
     ]
     if scene.canvas.background.type == "gradient":
-        svg_parts.append(f'  <rect x="0" y="0" width="{w}" height="{h}" fill="url(#ce_bg_grad)"/>')
+        svg_body.append(f'  <rect x="0" y="0" width="{w}" height="{h}" fill="url(#ce_bg_grad)"/>')
 
     ordered = sorted((l for l in scene.layers if l.visible and l.type != "group"), key=lambda l: l.geometry.zIndex)
     for layer in ordered:
@@ -127,26 +126,48 @@ def render_scene_to_svg(
         cx, cy = g.x + g.width / 2.0, g.y + g.height / 2.0
         transform = f' transform="rotate({g.rotation:.2f} {cx:.1f} {cy:.1f})"' if abs(g.rotation) > 0.01 else ""
         fill = _resolve_color(layer.style.fill, brand_dna, "#7650D7")
+        fill_attr = fill
+        if layer.style.gradient and layer.style.gradient.enabled:
+            gid = f"grad_{html.escape(layer.id)}"
+            c_start = _resolve_color(layer.style.gradient.startColor, brand_dna, fill)
+            c_end = _resolve_color(layer.style.gradient.endColor, brand_dna, accent_hex)
+            svg_defs.append(
+                f'    <linearGradient id="{gid}" x1="0%" y1="0%" x2="100%" y2="100%">'
+                f'<stop offset="0%" stop-color="{c_start}"/><stop offset="100%" stop-color="{c_end}"/>'
+                f'</linearGradient>'
+            )
+            fill_attr = f"url(#{gid})"
+
+        clip_attr = ""
+        if layer.style.clipMask in ("rounded", "circle"):
+            cid = f"clip_{html.escape(layer.id)}"
+            if layer.style.clipMask == "circle":
+                r_c = min(g.width, g.height) / 2.0
+                svg_defs.append(f'    <clipPath id="{cid}"><circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r_c:.1f}"/></clipPath>')
+            else:
+                svg_defs.append(f'    <clipPath id="{cid}"><rect x="{g.x:.1f}" y="{g.y:.1f}" width="{g.width:.1f}" height="{g.height:.1f}" rx="20"/></clipPath>')
+            clip_attr = f' clip-path="url(#{cid})"'
+
         text_val = (layer.content.text or "").strip() if layer.content else ""
 
         if layer.type in ("rect", "logo_slot", "cta_container") or (layer.type in ("image", "video_clip") and not (asset_paths and layer.content.assetId in asset_paths)):
             rx = "14" if layer.role in ("cta_container", "hero_media", "brand_logo") else "8"
-            svg_parts.append(
-                f'  <rect id="{html.escape(layer.id)}" x="{g.x:.1f}" y="{g.y:.1f}" width="{g.width:.1f}" height="{g.height:.1f}" rx="{rx}" fill="{fill}"{opacity}{transform}/>'
+            svg_body.append(
+                f'  <rect id="{html.escape(layer.id)}" x="{g.x:.1f}" y="{g.y:.1f}" width="{g.width:.1f}" height="{g.height:.1f}" rx="{rx}" fill="{fill_attr}"{opacity}{transform}{clip_attr}/>'
             )
             if layer.type == "rect" and layer.role == "cta_container" and text_val:
                 label_color = _resolve_color("$dna.color.text_primary", brand_dna, "#F0F0F6")
-                svg_parts.append(
+                svg_body.append(
                     f'  <text x="{cx:.1f}" y="{cy + 7:.1f}" text-anchor="middle" fill="{label_color}" font-family="system-ui, sans-serif" font-size="24" font-weight="700">{html.escape(text_val)}</text>'
                 )
             elif layer.type in ("logo_slot", "image", "video_clip") and text_val:
                 label_color = _resolve_color("$dna.color.text_primary", brand_dna, "#F0F0F6")
-                svg_parts.append(
+                svg_body.append(
                     f'  <text x="{cx:.1f}" y="{cy + 6:.1f}" text-anchor="middle" fill="{label_color}" font-family="monospace" font-size="20" font-weight="700">{html.escape(text_val)}</text>'
                 )
         elif layer.type == "ellipse":
-            svg_parts.append(
-                f'  <ellipse id="{html.escape(layer.id)}" cx="{cx:.1f}" cy="{cy:.1f}" rx="{g.width/2:.1f}" ry="{g.height/2:.1f}" fill="{fill}"{opacity}{transform}/>'
+            svg_body.append(
+                f'  <ellipse id="{html.escape(layer.id)}" cx="{cx:.1f}" cy="{cy:.1f}" rx="{g.width/2:.1f}" ry="{g.height/2:.1f}" fill="{fill_attr}"{opacity}{transform}/>'
             )
         elif layer.type in ("image", "video_clip") and asset_paths and layer.content.assetId in asset_paths:
             asset_file = asset_paths[layer.content.assetId]
@@ -154,8 +175,8 @@ def render_scene_to_svg(
                 with open(asset_file, "rb") as af:
                     b64 = base64.b64encode(af.read()).decode("ascii")
                 mime = "image/jpeg" if asset_file.lower().endswith((".jpg", ".jpeg")) else "image/png"
-                svg_parts.append(
-                    f'  <image id="{html.escape(layer.id)}" x="{g.x:.1f}" y="{g.y:.1f}" width="{g.width:.1f}" height="{g.height:.1f}" preserveAspectRatio="xMidYMid slice" href="data:{mime};base64,{b64}"{opacity}{transform}/>'
+                svg_body.append(
+                    f'  <image id="{html.escape(layer.id)}" x="{g.x:.1f}" y="{g.y:.1f}" width="{g.width:.1f}" height="{g.height:.1f}" preserveAspectRatio="xMidYMid slice" href="data:{mime};base64,{b64}"{opacity}{transform}{clip_attr}/>'
                 )
         elif layer.type == "text" and text_val:
             fs = float(layer.style.fontSize or 32.0)
@@ -172,11 +193,18 @@ def render_scene_to_svg(
             for idx, ln in enumerate(lines):
                 y_pos = g.y + fs + idx * fs * lh
                 tspans.append(f'<tspan x="{anchor_x:.1f}" y="{y_pos:.1f}">{html.escape(ln)}</tspan>')
-            svg_parts.append(
+            svg_body.append(
                 f'  <text id="{html.escape(layer.id)}" text-anchor="{anchor}" fill="{fill}" font-family="{font_fam}" font-size="{fs:.1f}" font-weight="{fw}"{opacity}{transform}>{"".join(tspans)}</text>'
             )
 
-    svg_parts.append("</svg>")
+    svg_parts: List[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
+        "  <defs>",
+        *svg_defs,
+        "  </defs>",
+        *svg_body,
+        "</svg>",
+    ]
     svg_text = "\n".join(svg_parts) + "\n"
     with open(output_path, "w", encoding="utf-8") as fh:
         fh.write(svg_text)
@@ -218,46 +246,73 @@ def _rasterize_scene_bgr(
         if x2 <= x1 or y2 <= y1:
             continue
 
-        overlay = canvas.copy()
+        alpha = max(0.0, min(1.0, float(g.opacity)))
+        need_blend = alpha < 0.999 or layer.style.clipMask == "circle"
+        # ROI-local surface avoids allocating a full-frame copy per layer
+        if need_blend:
+            pad_b = min(h, y2 + 16) if layer.type == "text" else y2
+            overlay = canvas[y1:pad_b, x1:x2].copy()
+            ox1, oy1, ox2, oy2 = 0, 0, x2 - x1, y2 - y1
+            target_buf = overlay
+        else:
+            pad_b = y2
+            ox1, oy1, ox2, oy2 = x1, y1, x2, y2
+            target_buf = canvas
+
         fill_bgr = _hex_to_bgr(_resolve_color(layer.style.fill, brand_dna, "#7650D7"))
         text_val = (layer.content.text or "").strip() if layer.content else ""
 
         if layer.type == "ellipse":
-            center = ((x1 + x2) // 2, (y1 + y2) // 2)
-            axes = (max(1, (x2 - x1) // 2), max(1, (y2 - y1) // 2))
-            cv2.ellipse(overlay, center, axes, g.rotation, 0, 360, fill_bgr, -1, lineType=cv2.LINE_AA)
+            center = ((ox1 + ox2) // 2, (oy1 + oy2) // 2)
+            axes = (max(1, (ox2 - ox1) // 2), max(1, (oy2 - oy1) // 2))
+            cv2.ellipse(target_buf, center, axes, g.rotation, 0, 360, fill_bgr, -1, lineType=cv2.LINE_AA)
         elif layer.type in ("image", "video_clip") and asset_paths and layer.content.assetId in asset_paths:
             img_path = asset_paths[layer.content.assetId]
             loaded = cv2.imread(img_path, cv2.IMREAD_COLOR) if os.path.isfile(img_path) else None
             if loaded is not None:
-                resized = cv2.resize(loaded, (x2 - x1, y2 - y1), interpolation=cv2.INTER_AREA)
-                overlay[y1:y2, x1:x2] = resized
+                if layer.content.crop is not None:
+                    lh_src, lw_src = loaded.shape[:2]
+                    cx1 = max(0, min(lw_src - 1, int(round(layer.content.crop.x * lw_src))))
+                    cy1 = max(0, min(lh_src - 1, int(round(layer.content.crop.y * lh_src))))
+                    cx2 = max(cx1 + 1, min(lw_src, int(round((layer.content.crop.x + layer.content.crop.width) * lw_src))))
+                    cy2 = max(cy1 + 1, min(lh_src, int(round((layer.content.crop.y + layer.content.crop.height) * lh_src))))
+                    loaded = loaded[cy1:cy2, cx1:cx2]
+                resized = cv2.resize(loaded, (ox2 - ox1, oy2 - oy1), interpolation=cv2.INTER_AREA)
+                target_buf[oy1:oy2, ox1:ox2] = resized
             else:
-                cv2.rectangle(overlay, (x1, y1), (x2, y2), fill_bgr, -1)
+                cv2.rectangle(target_buf, (ox1, oy1), (ox2, oy2), fill_bgr, -1)
         elif layer.type in ("rect", "logo_slot", "image", "video_clip"):
-            cv2.rectangle(overlay, (x1, y1), (x2, y2), fill_bgr, -1)
+            if layer.style.gradient and layer.style.gradient.enabled:
+                c0 = np.array(_hex_to_bgr(_resolve_color(layer.style.gradient.startColor, brand_dna, "#7650D7")), dtype=np.float32)
+                c1 = np.array(_hex_to_bgr(_resolve_color(layer.style.gradient.endColor, brand_dna, "#49D5DF")), dtype=np.float32)
+                rw, rh = max(1, ox2 - ox1), max(1, oy2 - oy1)
+                t_lin = np.linspace(0.0, 1.0, rw, dtype=np.float32)[None, :, None]
+                grad_patch = np.clip(c0 * (1.0 - t_lin) + c1 * t_lin, 0, 255).astype(np.uint8)
+                target_buf[oy1:oy2, ox1:ox2] = np.repeat(grad_patch, rh, axis=0)
+            else:
+                cv2.rectangle(target_buf, (ox1, oy1), (ox2, oy2), fill_bgr, -1)
             if layer.role in ("cta_container", "brand_logo", "hero_media") and text_val:
                 label_bgr = _hex_to_bgr(_resolve_color("$dna.color.text_primary", brand_dna, "#F0F0F6"))
                 scale = 0.75 if layer.role == "cta_container" else 0.65
                 (tw, th), _ = cv2.getTextSize(text_val, cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
-                tx = max(x1 + 8, x1 + ((x2 - x1) - tw) // 2)
-                ty = min(y2 - 8, y1 + ((y2 - y1) + th) // 2)
-                cv2.putText(overlay, text_val, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, scale, label_bgr, 2, cv2.LINE_AA)
+                tx = max(ox1 + 8, ox1 + ((ox2 - ox1) - tw) // 2)
+                ty = min(oy2 - 8, oy1 + ((oy2 - oy1) + th) // 2)
+                cv2.putText(target_buf, text_val, (tx, ty), cv2.FONT_HERSHEY_SIMPLEX, scale, label_bgr, 2, cv2.LINE_AA)
         elif layer.type == "text" and text_val:
             fs = float(layer.style.fontSize or 32.0)
             lh = float(layer.style.lineHeight or 1.2)
             cv_scale = max(0.45, fs / 32.0)
             thickness = max(1, int(round(cv_scale * 2.0)))
-            lines = _wrap_lines(text_val, fs, float(x2 - x1))
+            lines = _wrap_lines(text_val, fs, float(ox2 - ox1))
             max_lines = layer.constraints.maxLines or len(lines)
             for idx, line in enumerate(lines[:max_lines]):
-                baseline_y = int(round(y1 + fs * 0.9 + idx * fs * lh))
-                if baseline_y > y2 + 12:
+                baseline_y = int(round(oy1 + fs * 0.9 + idx * fs * lh))
+                if baseline_y > (oy2 + 12 if not need_blend else target_buf.shape[0] - 2):
                     break
                 cv2.putText(
-                    overlay,
+                    target_buf,
                     line,
-                    (x1 + 2, min(h - 4, baseline_y)),
+                    (ox1 + 2, min(target_buf.shape[0] - 4, baseline_y)),
                     cv2.FONT_HERSHEY_SIMPLEX,
                     cv_scale,
                     fill_bgr,
@@ -265,11 +320,16 @@ def _rasterize_scene_bgr(
                     cv2.LINE_AA,
                 )
 
-        alpha = max(0.0, min(1.0, float(g.opacity)))
-        if alpha < 0.999:
-            canvas = cv2.addWeighted(overlay, alpha, canvas, 1.0 - alpha, 0.0)
-        else:
-            canvas = overlay
+        if need_blend:
+            if layer.style.clipMask == "circle":
+                mh, mw = target_buf.shape[:2]
+                mask = np.zeros((mh, mw), dtype=np.float32)
+                cv2.circle(mask, (mw // 2, (oy2 - oy1) // 2), max(1, min(mw, oy2 - oy1) // 2), 1.0, -1, lineType=cv2.LINE_AA)
+                m3 = (mask * alpha)[:, :, None]
+                base_roi = canvas[y1:pad_b, x1:x2].astype(np.float32)
+                canvas[y1:pad_b, x1:x2] = np.clip(target_buf.astype(np.float32) * m3 + base_roi * (1.0 - m3), 0, 255).astype(np.uint8)
+            else:
+                canvas[y1:pad_b, x1:x2] = cv2.addWeighted(target_buf, alpha, canvas[y1:pad_b, x1:x2], 1.0 - alpha, 0.0)
 
     return canvas
 

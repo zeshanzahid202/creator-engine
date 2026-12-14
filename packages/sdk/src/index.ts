@@ -332,6 +332,88 @@ export class CreatorEngineClient {
     });
   }
 
+  // Day 6: Scene Ops, Workflows, Batch Automation, Audio Waveform & Video Timeline
+  duplicateScene(sceneId: string) {
+    return this.request<{ id: string; title: string; current_version_no: number; scene: SceneGraphV1 }>(
+      `/scenes/${encodeURIComponent(sceneId)}/duplicate`,
+      { method: "POST" }
+    );
+  }
+
+  fixSceneQuality(sceneId: string) {
+    return this.request<{ scene: { id: string; scene: SceneGraphV1; current_version_no: number }; before: Record<string, unknown>; after: Record<string, unknown>; fixes_applied: string[] }>(
+      `/scenes/${encodeURIComponent(sceneId)}/fix-quality`,
+      { method: "POST" }
+    );
+  }
+
+  applySceneOp(sceneId: string, payload: { op: "group" | "ungroup" | "align" | "add_page"; layer_ids?: string[]; group_id?: string; align_mode?: string; page_name?: string }) {
+    return this.request<{ scene: { id: string; scene: SceneGraphV1; current_version_no: number }; quality_gate: Record<string, unknown> }>(
+      `/scenes/${encodeURIComponent(sceneId)}/ops`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  getAudioWaveform(assetId: string, bins = 120) {
+    return this.request<{ media_asset_id: string; duration_seconds: number; sample_rate: number; peaks: number[]; rms: number[]; peak_dbfs: number }>(
+      `/audio/waveform/${encodeURIComponent(assetId)}?bins=${bins}`
+    );
+  }
+
+  composeVideoTimeline(payload: Record<string, unknown>) {
+    return this.request<{ export_id: string; file_name: string; download_url: string; duration_seconds: number; width: number; height: number; aspect_ratio: string; container: string; video_codec: string; file_size_bytes: number }>(
+      "/media/compose-timeline",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  listWorkflows(workspaceId: string) {
+    return this.request<Array<{ id: string; campaign_name: string; status: string; quality_score?: number; output_scene_id?: string; zip_export_id?: string; download_url?: string; steps: Array<Record<string, unknown>>; created_at: string }>>(
+      `/workflows/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  executeWorkflow(payload: Record<string, unknown>) {
+    return this.request<{ id: string; campaign_name: string; status: string; quality_score?: number; output_scene_id?: string; zip_export_id?: string; download_url?: string; steps: Array<Record<string, unknown>> }>(
+      "/workflows/execute",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  retryWorkflow(workflowId: string, fromStep?: string) {
+    return this.request<{ id: string; status: string; steps: Array<Record<string, unknown>>; download_url?: string }>(
+      `/workflows/${encodeURIComponent(workflowId)}/retry`,
+      { method: "POST", body: JSON.stringify({ from_step: fromStep, clear_simulated_failure: true }) }
+    );
+  }
+
+  cancelWorkflow(workflowId: string) {
+    return this.request<{ id: string; status: string }>(
+      `/workflows/${encodeURIComponent(workflowId)}/cancel`,
+      { method: "POST" }
+    );
+  }
+
+  listBatches(workspaceId: string) {
+    return this.request<Array<{ id: string; name: string; status: string; total_items: number; succeeded_items: number; failed_items: number; zip_download_url?: string; items: Array<Record<string, unknown>>; created_at: string }>>(
+      `/batch/?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  executeBatch(payload: Record<string, unknown>) {
+    return this.request<{ id: string; name: string; status: string; total_items: number; succeeded_items: number; failed_items: number; zip_download_url?: string; items: Array<Record<string, unknown>> }>(
+      "/batch/execute",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  retryBatchItem(batchId: string, itemId: string, overrideVars?: Record<string, unknown>) {
+    return this.request<{ id: string; status: string; succeeded_items: number; failed_items: number; zip_download_url?: string; items: Array<Record<string, unknown>> }>(
+      `/batch/${encodeURIComponent(batchId)}/items/${encodeURIComponent(itemId)}/retry`,
+      { method: "POST", body: JSON.stringify({ override_vars: overrideVars }) }
+    );
+  }
+
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {
     return {
       sdkVersion: "1.0.0",

@@ -66,8 +66,10 @@ async def process_audio_wav(
     gain_db: float = 0.0,
     highpass_hz: int = 0,
     normalize: bool = False,
+    fade_in_sec: float = 0.0,
+    fade_out_sec: float = 0.0,
 ) -> Dict[str, Any]:
-    """Apply trimming, gain adjustment, high-pass noise filter, and optional loudness normalization to WAV."""
+    """Apply trimming, gain adjustment, high-pass noise filter, fades, and optional loudness normalization to WAV."""
     if not os.path.isfile(input_path):
         raise FileNotFoundError(f"Input audio not found: {input_path}")
     if trim_start < 0:
@@ -76,6 +78,8 @@ async def process_audio_wav(
         raise ValueError("trim_end must be greater than trim_start")
     if not (-30.0 <= gain_db <= 24.0):
         raise ValueError("gain_db must be within [-30, 24]")
+    if fade_in_sec < 0 or fade_out_sec < 0:
+        raise ValueError("fade durations must be >= 0")
 
     os.makedirs(os.path.dirname(os.path.abspath(output_wav_path)), exist_ok=True)
     ffmpeg_bin = get_ffmpeg_binary()
@@ -85,6 +89,17 @@ async def process_audio_wav(
         filters.append(f"highpass=f={min(1000, max(20, int(highpass_hz)))}")
     if abs(gain_db) > 0.05:
         filters.append(f"volume={gain_db:.2f}dB")
+    if fade_in_sec > 0.01:
+        filters.append(f"afade=t=in:st=0:d={fade_in_sec:.3f}")
+    if fade_out_sec > 0.01:
+        src_dur = None
+        if input_path.lower().endswith(".wav"):
+            src_dur = probe_wav_metadata(input_path).get("duration_seconds", 0.0)
+        end_mark = trim_end if trim_end is not None else src_dur
+        if end_mark and end_mark > trim_start + fade_out_sec:
+            clip_dur = end_mark - trim_start
+            st = max(0.0, clip_dur - fade_out_sec)
+            filters.append(f"afade=t=out:st={st:.3f}:d={fade_out_sec:.3f}")
     if normalize:
         filters.append("loudnorm=I=-16:TP=-1.5:LRA=11")
 
@@ -100,6 +115,69 @@ async def process_audio_wav(
 
     await run_async_command(cmd, timeout_seconds=180.0)
     return probe_wav_metadata(output_wav_path)
+
+
+def extract_wav_waveform_peaks(wav_path: str, bins: int = 120) -> Dict[str, Any]:
+    """Extract normalized RMS/peak waveform bins [0..1] from a WAV file using NumPy + wave."""
+    import numpy as np
+
+    if not os.path.isfile(wav_path):
+        raise FileNotFoundError(f"WAV file not found: {wav_path}")
+    target_bins = max(8, min(512, int(bins)))
+
+    with wave.open(wav_path, "rb") as wf:
+        channels = wf.getnchannels()
+        sampwidth = wf.getsampwidth()
+        rate = wf.getframerate()
+        nframes = wf.getnframes()
+        raw = wf.readframes(nframes)
+
+    if nframes == 0 or not raw:
+        return {
+            "duration_seconds": 0.0,
+            "sample_rate": rate,
+            "channels": channels,
+            "bins": target_bins,
+            "peaks": [0.0] * target_bins,
+            "rms": [0.0] * target_bins,
+            "peak_dbfs": -96.0,
+        }
+
+    dtype_map = {1: np.int8, 2: np.int16, 4: np.int32}
+    np_dtype = dtype_map.get(sampwidth)
+    if np_dtype is None:
+        raise ValueError(f"Unsupported WAV sample width: {sampwidth} bytes")
+
+    arr = np.frombuffer(raw, dtype=np_dtype).astype(np.float32)
+    scale = float(np.iinfo(np_dtype).max)
+    arr = arr / max(1.0, scale)
+    if channels > 1:
+        usable = (len(arr) // channels) * channels
+        arr = arr[:usable].reshape(-1, channels).mean(axis=1)
+
+    max_abs = float(np.max(np.abs(arr))) if len(arr) else 0.0
+    peak_dbfs = round(20.0 * float(np.log10(max(max_abs, 1e-5))), 2)
+
+    chunks = np.array_split(arr, target_bins)
+    peaks: List[float] = []
+    rms_vals: List[float] = []
+    for ch in chunks:
+        if len(ch) == 0:
+            peaks.append(0.0)
+            rms_vals.append(0.0)
+        else:
+            peaks.append(round(float(np.max(np.abs(ch))), 4))
+            rms_vals.append(round(float(np.sqrt(np.mean(ch * ch))), 4))
+
+    return {
+        "duration_seconds": round(nframes / float(rate), 3) if rate else 0.0,
+        "sample_rate": rate,
+        "channels": channels,
+        "bins": target_bins,
+        "peaks": peaks,
+        "rms": rms_vals,
+        "peak_dbfs": peak_dbfs,
+    }
 
 
 async def mix_audio_wav(

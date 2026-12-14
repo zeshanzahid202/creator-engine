@@ -32,6 +32,7 @@ class QualityViolation:
     layer_id: Optional[str]
     message: str
     measured_value: Optional[str] = None
+    correction_suggestion: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -40,6 +41,7 @@ class QualityViolation:
             "layer_id": self.layer_id,
             "message": self.message,
             "measured_value": self.measured_value,
+            "correction_suggestion": self.correction_suggestion,
         }
 
 
@@ -211,19 +213,47 @@ def evaluate_scene_quality(
 
         # QG-06: BrandDNA compliance checks
         if brand_dna:
-            if layer.role == "brand_logo" and g.width < brand_dna.deterministicRules.logoGovernance.minWidthPx:
-                violations.append(
-                    QualityViolation(
-                        code="QG-06",
-                        severity="warning",
-                        layer_id=layer.id,
-                        message=(
-                            f"Logo width {g.width:.0f}px is below BrandDNA minimum "
-                            f"{brand_dna.deterministicRules.logoGovernance.minWidthPx}px."
-                        ),
-                        measured_value=f"{g.width:.0f}px",
+            if layer.role == "brand_logo":
+                if g.width < brand_dna.deterministicRules.logoGovernance.minWidthPx:
+                    violations.append(
+                        QualityViolation(
+                            code="QG-06",
+                            severity="warning",
+                            layer_id=layer.id,
+                            message=(
+                                f"Logo width {g.width:.0f}px is below BrandDNA minimum "
+                                f"{brand_dna.deterministicRules.logoGovernance.minWidthPx}px."
+                            ),
+                            measured_value=f"{g.width:.0f}px",
+                            correction_suggestion=f"Increase logo width to >= {brand_dna.deterministicRules.logoGovernance.minWidthPx}px.",
+                        )
                     )
-                )
+                cx = g.x + g.width / 2.0
+                cy = g.y + g.height / 2.0
+                corner = ("top-" if cy <= canvas_h / 2.0 else "bottom-") + ("left" if cx <= canvas_w / 2.0 else "right")
+                allowed_corners = brand_dna.deterministicRules.logoGovernance.allowedCorners
+                if corner not in allowed_corners:
+                    violations.append(
+                        QualityViolation(
+                            code="QG-06",
+                            severity="warning",
+                            layer_id=layer.id,
+                            message=f"Logo placement '{corner}' violates allowedCorners ({', '.join(allowed_corners)}).",
+                            measured_value=corner,
+                            correction_suggestion=f"Align logo inside '{allowed_corners[0]}' corner within safe zone.",
+                        )
+                    )
+                if not (layer.content.assetId or text_val):
+                    violations.append(
+                        QualityViolation(
+                            code="QG-06",
+                            severity="warning",
+                            layer_id=layer.id,
+                            message="Brand logo slot has neither a logo assetId nor brand wordmark text.",
+                            measured_value="missing_logo_content",
+                            correction_suggestion=f"Assign brand asset '{brand_dna.deterministicRules.logoGovernance.logoAssetId}' or brand wordmark text.",
+                        )
+                    )
 
             if layer.constraints.lockBrandToken and layer.style.fill and layer.style.fill.startswith("#"):
                 if layer.style.fill.upper() not in approved_palette_hexes:
@@ -234,6 +264,27 @@ def evaluate_scene_quality(
                             layer_id=layer.id,
                             message=f"Off-palette hex '{layer.style.fill}' used on brand-locked layer '{layer.id}'.",
                             measured_value=layer.style.fill,
+                            correction_suggestion=f"Use a BrandDNA token ('$dna.color.primary' / '$dna.color.text_primary').",
+                        )
+                    )
+
+            if layer.type == "text" and layer.style.fontFamily and not layer.style.fontFamily.startswith("$dna.font."):
+                typo = brand_dna.deterministicRules.typography
+                approved_fonts = {
+                    typo.heading.family.split(",")[0].strip().lower(),
+                    typo.body.family.split(",")[0].strip().lower(),
+                    typo.caption.family.split(",")[0].strip().lower(),
+                }
+                req_font = layer.style.fontFamily.split(",")[0].strip().lower()
+                if req_font and req_font not in approved_fonts:
+                    violations.append(
+                        QualityViolation(
+                            code="QG-06",
+                            severity="warning",
+                            layer_id=layer.id,
+                            message=f"Unsupported font '{layer.style.fontFamily}' on '{layer.id}'.",
+                            measured_value=layer.style.fontFamily,
+                            correction_suggestion=f"Switch fontFamily to '$dna.font.heading' ({typo.heading.family}) or '$dna.font.body' ({typo.body.family}).",
                         )
                     )
 
@@ -247,6 +298,7 @@ def evaluate_scene_quality(
                             layer_id=layer.id,
                             message=f"Restricted brand words found in '{layer.id}': {', '.join(hits)}.",
                             measured_value=", ".join(hits),
+                            correction_suggestion=f"Remove or rephrase restricted terms: {', '.join(hits)}.",
                         )
                     )
                 if layer.role == "headline":
@@ -260,6 +312,7 @@ def evaluate_scene_quality(
                                 layer_id=layer.id,
                                 message=f"Headline exceeds BrandDNA maxHeadlineWords ({word_count} > {max_words}).",
                                 measured_value=f"{word_count}/{max_words}",
+                                correction_suggestion=f"Shorten headline to <= {max_words} words.",
                             )
                         )
 
@@ -312,4 +365,81 @@ def evaluate_scene_quality(
         "blocking_count": blocking_count,
         "warning_count": warning_count,
         "violations": [v.to_dict() for v in violations],
+    }
+
+
+def apply_quality_auto_fixes(
+    scene_input: Dict[str, Any] | SceneGraphV1,
+    brand_dna_input: Optional[Dict[str, Any] | BrandDNAV1] = None,
+) -> Dict[str, Any]:
+    """Deterministically resolve mechanical BrandDNA & layout violations without altering restricted user copy."""
+    import copy
+    from engines.reflow.reflow_solver import compute_scene_hash, reflow_scene_graph
+
+    before = evaluate_scene_quality(scene_input, brand_dna_input)
+    scene_dict = copy.deepcopy(
+        scene_input.model_dump() if isinstance(scene_input, SceneGraphV1) else validate_scene_graph(scene_input).model_dump()
+    )
+    brand_dna: Optional[BrandDNAV1] = None
+    if brand_dna_input is not None:
+        brand_dna = brand_dna_input if isinstance(brand_dna_input, BrandDNAV1) else validate_brand_dna(brand_dna_input)
+
+    fixes_applied: List[str] = []
+    if brand_dna:
+        approved_hexes = {v.upper() for v in brand_dna.deterministicRules.palette.model_dump().values()}
+        typo = brand_dna.deterministicRules.typography
+        approved_fonts = {
+            typo.heading.family.split(",")[0].strip().lower(),
+            typo.body.family.split(",")[0].strip().lower(),
+            typo.caption.family.split(",")[0].strip().lower(),
+        }
+        insets = PLATFORM_SAFE_ZONES[scene_dict["canvas"]["safeZonePreset"]]
+        canvas_w = float(scene_dict["canvas"]["width"])
+        canvas_h = float(scene_dict["canvas"]["height"])
+
+        for lyr in scene_dict["layers"]:
+            style = lyr.setdefault("style", {})
+            geom = lyr["geometry"]
+            constraints = lyr.get("constraints") or {}
+            if constraints.get("lockBrandToken") and style.get("fill", "").startswith("#"):
+                if style["fill"].upper() not in approved_hexes:
+                    style["fill"] = "$dna.color.text_primary" if lyr["type"] == "text" else "$dna.color.primary"
+                    fixes_applied.append(f"Snapped off-palette fill on '{lyr['id']}' to BrandDNA token.")
+
+            if lyr["type"] == "text" and style.get("fontFamily") and not str(style["fontFamily"]).startswith("$dna.font."):
+                if str(style["fontFamily"]).split(",")[0].strip().lower() not in approved_fonts:
+                    style["fontFamily"] = "$dna.font.heading" if lyr["role"] in ("headline", "kicker") else "$dna.font.body"
+                    fixes_applied.append(f"Replaced unsupported fontFamily on '{lyr['id']}' with BrandDNA token.")
+
+            if lyr["role"] == "brand_logo":
+                min_w = float(brand_dna.deterministicRules.logoGovernance.minWidthPx)
+                if geom["width"] < min_w:
+                    geom["width"] = min_w
+                    fixes_applied.append(f"Expanded logo '{lyr['id']}' width to BrandDNA minimum {int(min_w)}px.")
+                allowed = brand_dna.deterministicRules.logoGovernance.allowedCorners
+                target_corner = allowed[0]
+                cx = geom["x"] + geom["width"] / 2.0
+                cy = geom["y"] + geom["height"] / 2.0
+                cur_corner = ("top-" if cy <= canvas_h / 2.0 else "bottom-") + ("left" if cx <= canvas_w / 2.0 else "right")
+                if cur_corner not in allowed:
+                    geom["x"] = float(insets["left"]) if "left" in target_corner else float(canvas_w - insets["right"] - geom["width"])
+                    geom["y"] = float(insets["top"]) if "top-" in target_corner else float(canvas_h - insets["bottom"] - geom["height"])
+                    fixes_applied.append(f"Moved logo '{lyr['id']}' to allowed corner '{target_corner}'.")
+
+    # Reflow pass snaps out-of-bounds / colliding / low-contrast text layers
+    scene_dict = reflow_scene_graph(
+        scene_dict,
+        target_aspect=scene_dict["canvas"]["aspectRatio"],
+        target_safe_zone=scene_dict["canvas"]["safeZonePreset"],
+        brand_dna_input=brand_dna,
+    )
+    scene_dict["provenance"]["contentHash"] = compute_scene_hash(scene_dict)
+    after = evaluate_scene_quality(scene_dict, brand_dna)
+    scene_dict["provenance"]["qualityGateScore"] = after["score"]
+
+    return {
+        "scene": scene_dict,
+        "before": before,
+        "after": after,
+        "fixes_applied": fixes_applied or ["Normalized safe zones and WCAG contrast via layout reflow."],
     }

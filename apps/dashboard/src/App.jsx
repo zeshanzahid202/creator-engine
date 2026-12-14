@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
 import { WorkspaceProvider } from "./contexts/WorkspaceContext.jsx";
@@ -6,32 +6,34 @@ import { DashboardLayout } from "./components/DashboardLayout.jsx";
 import { OnboardingModal } from "./components/OnboardingModal.jsx";
 import { AuthModal } from "./components/AuthModal.jsx";
 
-// Studio Pages
-import { DashboardOverview } from "./pages/DashboardOverview.jsx";
-import { Projects } from "./pages/Projects.jsx";
-import { MediaLibrary, BrandKits } from "./pages/MediaLibrary.jsx";
-import { ClippingStudio } from "./pages/ClippingStudio.jsx";
-import { VideoEditor } from "./pages/VideoEditor.jsx";
-import { CaptionStudio } from "./pages/CaptionStudio.jsx";
-import { SmartReframeStudio } from "./pages/SmartReframeStudio.jsx";
-import { EnhancementLab } from "./pages/EnhancementLab.jsx";
-import { ColorGradingStudio } from "./pages/ColorGradingStudio.jsx";
-import { AIWritingStudio } from "./pages/AIWritingStudio.jsx";
-import { ThumbnailStudio } from "./pages/ThumbnailStudio.jsx";
-import { ContentPlanner, TrendIntelligence, ContentAnalytics } from "./pages/ContentPlanner.jsx";
-import { MultiPublishing, AutomationBuilder } from "./pages/MultiPublishing.jsx";
-import {
-  AgencyWorkspace,
-  ClientManagement,
-  TeamCollaboration,
-  ApprovalManagement
-} from "./pages/AgencySuite.jsx";
-import {
-  BillingSubscriptions,
-  NotificationsCenter,
-  SuperAdmin,
-  Settings
-} from "./pages/ManagementSuite.jsx";
+const lazyNamed = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
+
+// Lazy-loaded Studio Pages for route-level bundle splitting
+const DashboardOverview = lazyNamed(() => import("./pages/DashboardOverview.jsx"), "DashboardOverview");
+const Projects = lazyNamed(() => import("./pages/Projects.jsx"), "Projects");
+const MediaLibrary = lazyNamed(() => import("./pages/MediaLibrary.jsx"), "MediaLibrary");
+const BrandKits = lazyNamed(() => import("./pages/MediaLibrary.jsx"), "BrandKits");
+const ClippingStudio = lazyNamed(() => import("./pages/ClippingStudio.jsx"), "ClippingStudio");
+const VideoEditor = lazyNamed(() => import("./pages/VideoEditor.jsx"), "VideoEditor");
+const CaptionStudio = lazyNamed(() => import("./pages/CaptionStudio.jsx"), "CaptionStudio");
+const SmartReframeStudio = lazyNamed(() => import("./pages/SmartReframeStudio.jsx"), "SmartReframeStudio");
+const EnhancementLab = lazyNamed(() => import("./pages/EnhancementLab.jsx"), "EnhancementLab");
+const ColorGradingStudio = lazyNamed(() => import("./pages/ColorGradingStudio.jsx"), "ColorGradingStudio");
+const AIWritingStudio = lazyNamed(() => import("./pages/AIWritingStudio.jsx"), "AIWritingStudio");
+const ThumbnailStudio = lazyNamed(() => import("./pages/ThumbnailStudio.jsx"), "ThumbnailStudio");
+const ContentPlanner = lazyNamed(() => import("./pages/ContentPlanner.jsx"), "ContentPlanner");
+const TrendIntelligence = lazyNamed(() => import("./pages/ContentPlanner.jsx"), "TrendIntelligence");
+const ContentAnalytics = lazyNamed(() => import("./pages/ContentPlanner.jsx"), "ContentAnalytics");
+const MultiPublishing = lazyNamed(() => import("./pages/MultiPublishing.jsx"), "MultiPublishing");
+const AutomationBuilder = lazyNamed(() => import("./pages/MultiPublishing.jsx"), "AutomationBuilder");
+const AgencyWorkspace = lazyNamed(() => import("./pages/AgencySuite.jsx"), "AgencyWorkspace");
+const ClientManagement = lazyNamed(() => import("./pages/AgencySuite.jsx"), "ClientManagement");
+const TeamCollaboration = lazyNamed(() => import("./pages/AgencySuite.jsx"), "TeamCollaboration");
+const ApprovalManagement = lazyNamed(() => import("./pages/AgencySuite.jsx"), "ApprovalManagement");
+const BillingSubscriptions = lazyNamed(() => import("./pages/ManagementSuite.jsx"), "BillingSubscriptions");
+const NotificationsCenter = lazyNamed(() => import("./pages/ManagementSuite.jsx"), "NotificationsCenter");
+const SuperAdmin = lazyNamed(() => import("./pages/ManagementSuite.jsx"), "SuperAdmin");
+const Settings = lazyNamed(() => import("./pages/ManagementSuite.jsx"), "Settings");
 
 export default function App() {
   return (
@@ -39,6 +41,7 @@ export default function App() {
       <AuthProvider>
         <WorkspaceProvider>
           <DashboardLayout>
+            <Suspense fallback={<div style={{ padding: 24, color: "#94a3b8" }}>Loading studio module...</div>}>
             <Routes>
               {/* Workspace */}
               <Route path="/" element={<DashboardOverview />} />
@@ -73,6 +76,7 @@ export default function App() {
               <Route path="/admin" element={<SuperAdmin />} />
               <Route path="/settings" element={<Settings />} />
             </Routes>
+            </Suspense>
           </DashboardLayout>
           <OnboardingModal />
           <AuthModal />

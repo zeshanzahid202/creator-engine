@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.dependencies import AuthenticatedUser, get_current_user, get_user_workspace_role
 from app.models.creative import BrandDNAVersion, CopyDocument
+from app.models.business import UsageEvent
 from app.models.projects import Project
 from app.schemas.common import APIResponse
 from engines.intelligence.provider_registry import (
@@ -36,7 +37,9 @@ class WritingGenerateRequest(BaseModel):
     objective: str = Field(default="Drive qualified product signups", min_length=2, max_length=500)
     cta: str = Field(default="Learn More", min_length=1, max_length=120)
     language: str = "en"
-    mode: str = "deterministic"  # deterministic | ollama | byok
+    mode: str = "deterministic"  # deterministic | ollama | byok | gemini
+    model_override: Optional[str] = None
+    allow_deterministic_fallback: bool = False
     persist: bool = True
 
 
@@ -147,6 +150,8 @@ async def generate_copy(
             cta=req.cta,
             language=req.language,
             mode=req.mode,
+            model_override=req.model_override,
+            allow_deterministic_fallback=req.allow_deterministic_fallback,
         )
     except AIProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -156,6 +161,23 @@ async def generate_copy(
     compliance = _evaluate_copy_compliance(generated["title"], generated["body"], brand_row)
     if not req.persist:
         return APIResponse(data={**generated, "compliance": compliance})
+
+    db.add(
+        UsageEvent(
+            id=str(uuid.uuid4()),
+            workspace_id=req.workspace_id,
+            event_type="ai_copy_generation",
+            quantity=1.0,
+            unit=generated["generation_mode"],
+            metadata_json=json.dumps(
+                {
+                    "prompt_version": generated.get("prompt_version", "v1.1.0"),
+                    "latency_ms": generated.get("latency_ms", 0.0),
+                    "fallback_used": generated.get("fallback_used", False),
+                }
+            ),
+        )
+    )
 
     doc = CopyDocument(
         id=str(uuid.uuid4()),

@@ -13,13 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import settings
 from app.core.database import get_db
-from app.core.dependencies import AuthenticatedUser, get_current_user, get_user_workspace_role
+from app.core.dependencies import (
+    AuthenticatedUser,
+    get_current_user,
+    get_user_workspace_role,
+    resolve_workspace_project_id,
+)
 from app.core.storage_security import resolve_safe_storage_path
 from app.models.editing import Export
 from app.models.projects import MediaAsset
 from app.schemas.common import APIResponse
 from engines.rendering.audio.audio_processor import (
     extract_audio_wav,
+    extract_wav_waveform_peaks,
     mix_audio_wav,
     process_audio_wav,
 )
@@ -35,6 +41,8 @@ class AudioProcessRequest(BaseModel):
     gain_db: float = Field(default=0.0, ge=-30.0, le=24.0)
     highpass_hz: int = Field(default=0, ge=0, le=1000)
     normalize: bool = False
+    fade_in_sec: float = Field(default=0.0, ge=0.0, le=30.0)
+    fade_out_sec: float = Field(default=0.0, ge=0.0, le=30.0)
 
 
 class AudioMixRequest(BaseModel):
@@ -72,11 +80,12 @@ async def extract_wav_endpoint(
         raise HTTPException(status_code=422, detail=f"Audio extraction failed: {exc}") from exc
 
     exp_id = str(uuid.uuid4())
+    proj_id = await resolve_workspace_project_id(workspace_id, asset.project_id, user.user_id, db)
     db.add(
         Export(
             id=exp_id,
             workspace_id=workspace_id,
-            project_id=asset.project_id,
+            project_id=proj_id,
             file_name=out_name,
             file_path=out_path.replace("\\", "/"),
             file_size_bytes=meta["file_size_bytes"],
@@ -125,16 +134,19 @@ async def process_wav_endpoint(
             gain_db=req.gain_db,
             highpass_hz=req.highpass_hz,
             normalize=req.normalize,
+            fade_in_sec=req.fade_in_sec,
+            fade_out_sec=req.fade_out_sec,
         )
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Audio processing failed: {exc}") from exc
 
     exp_id = str(uuid.uuid4())
+    proj_id = await resolve_workspace_project_id(req.workspace_id, asset.project_id, user.user_id, db)
     db.add(
         Export(
             id=exp_id,
             workspace_id=req.workspace_id,
-            project_id=asset.project_id,
+            project_id=proj_id,
             file_name=out_name,
             file_path=out_path.replace("\\", "/"),
             file_size_bytes=meta["file_size_bytes"],
@@ -190,11 +202,12 @@ async def mix_wav_endpoint(
         raise HTTPException(status_code=422, detail=f"Audio mixing failed: {exc}") from exc
 
     exp_id = str(uuid.uuid4())
+    proj_id = await resolve_workspace_project_id(req.workspace_id, primary.project_id, user.user_id, db)
     db.add(
         Export(
             id=exp_id,
             workspace_id=req.workspace_id,
-            project_id=primary.project_id,
+            project_id=proj_id,
             file_name=out_name,
             file_path=out_path.replace("\\", "/"),
             file_size_bytes=meta["file_size_bytes"],
@@ -228,3 +241,33 @@ async def download_audio_export(
     if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail="WAV file missing on disk.")
     return FileResponse(safe_path, media_type="audio/wav", filename=exp.file_name)
+
+
+@router.get("/waveform/{media_asset_id}", response_model=APIResponse[Dict[str, Any]], summary="Compute Real Waveform Peak Envelope")
+async def get_audio_waveform(
+    media_asset_id: str,
+    bins: int = 120,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == media_asset_id))).scalar_one_or_none()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found.")
+    await get_user_workspace_role(asset.workspace_id, user, db)
+    src_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+    if not os.path.isfile(src_path):
+        raise HTTPException(status_code=404, detail="Media file missing on disk.")
+
+    if src_path.lower().endswith(".wav"):
+        peaks = extract_wav_waveform_peaks(src_path, bins=bins)
+        return APIResponse(data={"media_asset_id": asset.id, "file_name": asset.file_name, **peaks})
+
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="ce_wf_") as tmp_dir:
+        tmp_wav = os.path.join(tmp_dir, "waveform.wav")
+        try:
+            await extract_audio_wav(src_path, tmp_wav, sample_rate=16000, channels=1)
+            peaks = extract_wav_waveform_peaks(tmp_wav, bins=bins)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=f"Waveform analysis failed: {exc}") from exc
+    return APIResponse(data={"media_asset_id": asset.id, "file_name": asset.file_name, **peaks})

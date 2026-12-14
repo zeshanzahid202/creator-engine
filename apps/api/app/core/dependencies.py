@@ -93,3 +93,38 @@ def require_workspace_permission(required_permission: str):
             )
         return role
     return permission_checker
+
+
+async def resolve_workspace_project_id(
+    workspace_id: str,
+    requested_project_id: Optional[str],
+    user_id: str,
+    db: AsyncSession,
+) -> str:
+    """Validate an explicit project_id in the workspace or lazily provision a default project for Exports."""
+    import uuid
+    from app.models.projects import Project
+
+    if requested_project_id:
+        proj = (await db.execute(select(Project).where(Project.id == requested_project_id))).scalar_one_or_none()
+        if not proj or proj.workspace_id != workspace_id:
+            raise HTTPException(status_code=403, detail="Project does not belong to target workspace.")
+        return proj.id
+
+    existing = (
+        await db.execute(select(Project).where(Project.workspace_id == workspace_id).limit(1))
+    ).scalar_one_or_none()
+    if existing:
+        return existing.id
+
+    default_proj = Project(
+        id=str(uuid.uuid4()),
+        workspace_id=workspace_id,
+        created_by_id=user_id,
+        title="Default Studio Project",
+        project_type="editor",
+        status="draft",
+    )
+    db.add(default_proj)
+    await db.flush()
+    return default_proj.id

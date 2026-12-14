@@ -18,6 +18,8 @@ from app.api.v1.endpoints.writing import router as writing_router
 from app.api.v1.endpoints.campaigns import router as campaigns_router
 from app.api.v1.endpoints.audio import router as audio_router
 from app.api.v1.endpoints.reviews import router as reviews_router
+from app.api.v1.endpoints.workflows import router as workflows_router
+from app.api.v1.endpoints.batch import router as batch_router
 
 api_router = APIRouter()
 
@@ -36,5 +38,7 @@ api_router.include_router(brands_router, prefix="/brands", tags=["Brand DNA Gove
 api_router.include_router(scenes_router, prefix="/scenes", tags=["SceneGraph Studio & Rendering"])
 api_router.include_router(writing_router, prefix="/writing", tags=["Writing Studio & AI Providers"])
 api_router.include_router(campaigns_router, prefix="/campaigns", tags=["Campaign Factory & Batch Export"])
+api_router.include_router(workflows_router, prefix="/workflows", tags=["Creative Production Workflow DAG"])
+api_router.include_router(batch_router, prefix="/batch", tags=["Batch Creative Automation"])
 api_router.include_router(audio_router, prefix="/audio", tags=["Audio Studio & WAV Processing"])
 api_router.include_router(reviews_router, prefix="/reviews", tags=["Review & Approvals"])

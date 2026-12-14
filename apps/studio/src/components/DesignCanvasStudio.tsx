@@ -287,6 +287,93 @@ export function DesignCanvasStudio({
     }
   };
 
+  const handleDuplicateScene = async () => {
+    if (!activeSceneId) return;
+    setBusy(true);
+    try {
+      const res = await client.duplicateScene(activeSceneId);
+      await loadList();
+      setActiveSceneId(res.data.id);
+      onNotify(`Duplicated scene as "${res.data.title}".`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFixQuality = async () => {
+    if (!activeSceneId) return;
+    setBusy(true);
+    try {
+      const res = await client.fixSceneQuality(activeSceneId);
+      setDraft(res.data.scene.scene);
+      setQualityGate(res.data.after);
+      const revRes = await client.listSceneRevisions(activeSceneId);
+      setRevisions(revRes.data || []);
+      onNotify(`Auto-fixed QualityGate: ${String(res.data.before.score)} -> ${String(res.data.after.score)}.`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSceneOp = async (op: "align" | "add_page" | "group" | "ungroup", alignMode = "center") => {
+    if (!activeSceneId || !draft) return;
+    setBusy(true);
+    try {
+      const layerIds = selectedLayerId ? [selectedLayerId] : draft.layers.map((l) => l.id).slice(0, 2);
+      const res = await client.applySceneOp(activeSceneId, {
+        op,
+        layer_ids: layerIds,
+        align_mode: alignMode,
+        page_name: `Page ${(draft.pages?.length || 1) + 1}`,
+      });
+      setDraft(res.data.scene.scene);
+      setQualityGate(res.data.quality_gate);
+      const revRes = await client.listSceneRevisions(activeSceneId);
+      setRevisions(revRes.data || []);
+      onNotify(`Applied scene operation "${op}".`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDownloadSceneJson = () => {
+    if (!draft) return;
+    const blob = new Blob([JSON.stringify(draft, null, 2)], { type: "application/json" });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = `${draft.id || "scene"}.scene.json`;
+    a.click();
+    URL.revokeObjectURL(href);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea") return;
+      const k = e.key.toLowerCase();
+      if (k === "z") {
+        e.preventDefault();
+        handleUndo();
+      } else if (k === "y") {
+        e.preventDefault();
+        handleRedo();
+      } else if (k === "s") {
+        e.preventDefault();
+        void handleSaveRevision();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   const safeInsets = draft ? PLATFORM_SAFE_ZONES[draft.canvas.safeZonePreset] : undefined;
 
   return (
@@ -329,13 +416,22 @@ export function DesignCanvasStudio({
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button className="ce-btn" type="button" disabled={undoStack.length === 0} onClick={handleUndo}>
+          <button className="ce-btn" type="button" disabled={undoStack.length === 0} onClick={handleUndo} title="Ctrl+Z">
             Undo ({undoStack.length})
           </button>
-          <button className="ce-btn" type="button" disabled={redoStack.length === 0} onClick={handleRedo}>
+          <button className="ce-btn" type="button" disabled={redoStack.length === 0} onClick={handleRedo} title="Ctrl+Y">
             Redo ({redoStack.length})
           </button>
-          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !draft} onClick={handleSaveRevision}>
+          <button className="ce-btn" type="button" disabled={busy || !draft} onClick={handleDuplicateScene}>
+            Duplicate
+          </button>
+          <button className="ce-btn" type="button" disabled={busy || !draft} onClick={handleFixQuality}>
+            Auto-Fix QG
+          </button>
+          <button className="ce-btn" type="button" disabled={!draft} onClick={handleDownloadSceneJson}>
+            JSON Backup
+          </button>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !draft} onClick={handleSaveRevision} title="Ctrl+S">
             Save Revision
           </button>
         </div>
@@ -354,7 +450,15 @@ export function DesignCanvasStudio({
                 <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleAddLayer("rect")}>
                   + Shape
                 </button>
+                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleSceneOp("add_page")}>
+                  + Page
+                </button>
               </div>
+            </div>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "left")}>Align L</button>
+              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "center")}>Align C</button>
+              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "right")}>Align R</button>
             </div>
 
             <div style={{ display: "grid", gap: 6 }}>
@@ -552,22 +656,38 @@ export function DesignCanvasStudio({
             <strong style={{ fontSize: 13 }}>Layer Inspector</strong>
             {selectedLayer ? (
               <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <span style={{ fontSize: 12 }}>{selectedLayer.id}</span>
-                  <label style={{ fontSize: 12 }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedLayer.visible !== false}
-                      onChange={(e) =>
-                        mutateDraft((scn) => {
-                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
-                          if (t) t.visible = e.target.checked;
-                          return scn;
-                        })
-                      }
-                    />{" "}
-                    Visible
-                  </label>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <label style={{ fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={selectedLayer.visible !== false}
+                        onChange={(e) =>
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.visible = e.target.checked;
+                            return scn;
+                          })
+                        }
+                      />{" "}
+                      Visible
+                    </label>
+                    <label style={{ fontSize: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selectedLayer.locked)}
+                        onChange={(e) =>
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.locked = e.target.checked;
+                            return scn;
+                          })
+                        }
+                      />{" "}
+                      Locked
+                    </label>
+                  </div>
                 </div>
 
                 {selectedLayer.content && (
@@ -676,9 +796,14 @@ export function DesignCanvasStudio({
               </div>
               <div style={{ marginTop: 8, display: "grid", gap: 6, fontSize: 11 }}>
                 {Array.isArray(qualityGate?.violations) && qualityGate.violations.length > 0 ? (
-                  (qualityGate.violations as Array<{ code: string; severity: string; message: string }>).map((v, idx) => (
-                    <div key={idx} style={{ padding: 8, borderRadius: 6, background: "var(--ce-elevated)" }}>
-                      <strong>[{v.code} · {v.severity}]</strong> {v.message}
+                  (qualityGate.violations as Array<{ code: string; severity: string; message: string; correction_suggestion?: string }>).map((v, idx) => (
+                    <div key={idx} style={{ padding: 8, borderRadius: 6, background: "var(--ce-elevated)", display: "grid", gap: 3 }}>
+                      <div>
+                        <strong>[{v.code} · {v.severity}]</strong> {v.message}
+                      </div>
+                      {v.correction_suggestion && (
+                        <div style={{ color: "var(--ce-muted)", fontSize: 11 }}>Suggestion: {v.correction_suggestion}</div>
+                      )}
                     </div>
                   ))
                 ) : (

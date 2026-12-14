@@ -3,8 +3,9 @@ import re
 import json
 import uuid
 import asyncio
-from typing import List, Optional, Generator
+from typing import Any, Dict, List, Optional, Generator
 from datetime import datetime, timezone
+from pydantic import BaseModel, Field
 from fastapi import (
     APIRouter,
     Depends,
@@ -23,7 +24,12 @@ from sqlalchemy import select, and_, desc, func
 
 from app.config.settings import settings
 from app.core.database import get_db
-from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role
+from app.core.dependencies import (
+    get_current_user,
+    AuthenticatedUser,
+    get_user_workspace_role,
+    resolve_workspace_project_id,
+)
 from app.core.storage_security import (
     resolve_safe_storage_path,
     sanitize_filename,
@@ -361,6 +367,114 @@ async def upload_creative_asset(
     await db.commit()
     await db.refresh(asset)
     return APIResponse(data=build_media_response(asset), message="Creative asset verified and stored.")
+
+
+class ComposeTimelineClip(BaseModel):
+    media_asset_id: str
+    start_sec: float = Field(default=0.0, ge=0.0)
+    end_sec: Optional[float] = None
+
+
+class ComposeTimelineRequest(BaseModel):
+    workspace_id: str
+    project_id: Optional[str] = None
+    clips: List[ComposeTimelineClip] = Field(..., min_length=1, max_length=12)
+    aspect_ratio: str = "9:16"
+    container: str = "webm"  # webm | mp4
+    overlay_text: Optional[str] = Field(default=None, max_length=80)
+    overlay_image_asset_id: Optional[str] = None
+    transition_sec: float = Field(default=0.0, ge=0.0, le=3.0)
+
+
+@media_router.post("/compose-timeline", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Render Multi-Clip Video Timeline with Aspect Reframe & Overlays")
+async def compose_video_timeline_endpoint(
+    req: ComposeTimelineRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from engines.rendering.video_composer import compose_video_timeline
+
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot compose video exports.")
+
+    clip_ids = [c.media_asset_id for c in req.clips]
+    rows = (
+        await db.execute(
+            select(MediaAsset).where(MediaAsset.workspace_id == req.workspace_id, MediaAsset.id.in_(clip_ids))
+        )
+    ).scalars().all()
+    row_map = {r.id: r for r in rows}
+
+    resolved_clips: List[Dict[str, Any]] = []
+    for c in req.clips:
+        asset = row_map.get(c.media_asset_id)
+        if not asset:
+            raise HTTPException(status_code=404, detail=f"Video clip asset '{c.media_asset_id}' not found in workspace.")
+        src_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+        resolved_clips.append({"path": src_path, "start_sec": c.start_sec, "end_sec": c.end_sec})
+
+    ov_img_path: Optional[str] = None
+    if req.overlay_image_asset_id:
+        img_asset = (
+            await db.execute(
+                select(MediaAsset).where(
+                    MediaAsset.workspace_id == req.workspace_id,
+                    MediaAsset.id == req.overlay_image_asset_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if not img_asset:
+            raise HTTPException(status_code=404, detail="Overlay image asset not found in workspace.")
+        ov_img_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, img_asset.file_path)
+
+    ext = "mp4" if req.container.lower() == "mp4" else "webm"
+    out_dir = resolve_safe_storage_path(settings.STORAGE_EXPORTS, os.path.join(req.workspace_id, "video_timelines"))
+    os.makedirs(out_dir, exist_ok=True)
+    out_name = f"timeline_{uuid.uuid4().hex[:10]}.{ext}"
+    out_path = resolve_safe_storage_path(out_dir, out_name)
+
+    try:
+        meta = await compose_video_timeline(
+            clips=resolved_clips,
+            output_path=out_path,
+            aspect_ratio=req.aspect_ratio,
+            overlay_text=req.overlay_text,
+            overlay_image_path=ov_img_path,
+            transition_sec=req.transition_sec,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Timeline compose failed: {exc}") from exc
+
+    exp_id = str(uuid.uuid4())
+    proj_id = await resolve_workspace_project_id(
+        req.workspace_id,
+        req.project_id or row_map[req.clips[0].media_asset_id].project_id,
+        user.user_id,
+        db,
+    )
+    db.add(
+        Export(
+            id=exp_id,
+            workspace_id=req.workspace_id,
+            project_id=proj_id,
+            file_name=out_name,
+            file_path=out_path.replace("\\", "/"),
+            file_size_bytes=meta["file_size_bytes"],
+            target_platform=req.aspect_ratio,
+            download_url=f"/api/v1/exports/{exp_id}/download",
+        )
+    )
+    await db.commit()
+    return APIResponse(
+        data={
+            "export_id": exp_id,
+            "file_name": out_name,
+            "download_url": f"/api/v1/exports/{exp_id}/download",
+            **meta,
+        },
+        message=f"Rendered {req.aspect_ratio} {ext.upper()} timeline cleanly.",
+    )
 
 
 @media_router.get("/{asset_id}", response_model=APIResponse[MediaAssetResponse], summary="Get Single Media Asset")
@@ -925,9 +1039,10 @@ async def download_export(
         raise HTTPException(status_code=404, detail="Rendered export file missing from disk")
 
     safe_name = sanitize_filename(exp.file_name, default="export.mp4")
+    media_type = "video/webm" if safe_name.lower().endswith(".webm") else "video/mp4"
     return FileResponse(
         path=safe_exp_path,
-        media_type="video/mp4",
+        media_type=media_type,
         filename=safe_name,
         headers={"Content-Disposition": f'attachment; filename="{safe_name}"'}
     )

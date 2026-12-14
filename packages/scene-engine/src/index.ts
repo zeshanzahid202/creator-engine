@@ -84,6 +84,20 @@ export interface LayerConstraints {
   lockBrandToken: boolean;
 }
 
+export interface GradientSpec {
+  enabled: boolean;
+  startColor: string;
+  endColor: string;
+  angleDeg?: number;
+}
+
+export interface CropBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface LayerStyle {
   fill?: string;
   fontFamily?: string;
@@ -91,11 +105,14 @@ export interface LayerStyle {
   fontWeight?: string | number;
   lineHeight?: number;
   align?: "left" | "center" | "right";
+  gradient?: GradientSpec | null;
+  clipMask?: "none" | "rounded" | "circle" | null;
 }
 
 export interface LayerContent {
   text?: string | null;
   assetId?: string | null;
+  crop?: CropBox | null;
   mediaStartMs?: number | null;
   mediaEndMs?: number | null;
   clipStartMs?: number | null;
@@ -109,6 +126,7 @@ export interface SceneLayer {
   role: SceneLayerRole;
   priority: number;
   visible?: boolean;
+  locked?: boolean;
   parentId?: string | null;
   geometry: LayerGeometry;
   constraints: LayerConstraints;
@@ -116,10 +134,17 @@ export interface SceneLayer {
   content?: LayerContent;
 }
 
+export interface ScenePage {
+  id: string;
+  name: string;
+  layers: SceneLayer[];
+}
+
 export interface SceneProvenance {
   sourceTemplateId: string;
   contentHash: string;
   qualityGateScore?: number;
+  migratedFrom?: string | null;
 }
 
 export interface SceneGraphV1 {
@@ -129,6 +154,7 @@ export interface SceneGraphV1 {
   brandVersionId: string;
   canvas: SceneCanvas;
   layers: SceneLayer[];
+  pages?: ScenePage[] | null;
   provenance: SceneProvenance;
 }
 

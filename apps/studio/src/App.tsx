@@ -1,18 +1,35 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { DEFAULT_WHITE_LABEL_CONFIG } from "@creator-engine/shared-contracts";
 import { SCENE_ENGINE_SCHEMA_VERSION } from "@creator-engine/scene-engine";
 import { BRAND_ENGINE_SCHEMA_VERSION, type BrandDNAV1 } from "@creator-engine/brand-engine";
 import { CreatorEngineClient } from "@creator-engine/sdk";
-import { DesignCanvasStudio } from "./components/DesignCanvasStudio";
-import {
-  AssetsAudioVideoPanel,
-  BrandStudioPanel,
-  CampaignFactoryPanel,
-  ReviewApprovalPanel,
-  WritingStudioPanel,
-} from "./components/ProductionPanels";
 
-type StudioTab = "overview" | "brands" | "design" | "campaigns" | "writing" | "assets" | "reviews";
+const DesignCanvasStudio = lazy(() =>
+  import("./components/DesignCanvasStudio").then((m) => ({ default: m.DesignCanvasStudio }))
+);
+const BrandStudioPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.BrandStudioPanel }))
+);
+const CampaignFactoryPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.CampaignFactoryPanel }))
+);
+const WritingStudioPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.WritingStudioPanel }))
+);
+const AssetsAudioVideoPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.AssetsAudioVideoPanel }))
+);
+const ReviewApprovalPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.ReviewApprovalPanel }))
+);
+const WorkflowOrchestratorPanel = lazy(() =>
+  import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.WorkflowOrchestratorPanel }))
+);
+const BatchAutomationPanel = lazy(() =>
+  import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.BatchAutomationPanel }))
+);
+
+type StudioTab = "overview" | "brands" | "design" | "campaigns" | "workflows" | "batch" | "writing" | "assets" | "reviews";
 
 const API_BASE =
   (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL) ||
@@ -45,6 +62,23 @@ export function App(): React.ReactElement {
   const [activeBrandId, setActiveBrandId] = useState("");
   const [assets, setAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; status: string }>>([]);
   const [targetSceneId, setTargetSceneId] = useState<string>("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [projectSearch, setProjectSearch] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        setPaletteQuery("");
+      } else if (e.key === "Escape") {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const notify = (msg: string, isError = false) => {
     setNotice({ msg, isError });
@@ -208,8 +242,10 @@ export function App(): React.ReactElement {
               ["brands", "BrandDNA Studio"],
               ["design", "Design Studio"],
               ["campaigns", "Campaign Factory"],
+              ["workflows", "Workflow DAG"],
+              ["batch", "Batch Automation"],
               ["writing", "Writing Studio"],
-              ["assets", "Assets & Audio Studio"],
+              ["assets", "Assets, Audio & Video"],
               ["reviews", "Review & Approvals"],
             ] as const
           ).map(([id, label]) => (
@@ -267,6 +303,9 @@ export function App(): React.ReactElement {
           </div>
 
           <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
+              Command (Ctrl+K)
+            </button>
             <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
               {theme === "dark" ? "Light Theme" : "Dark Theme"}
             </button>
@@ -278,6 +317,7 @@ export function App(): React.ReactElement {
 
         <main className="ce-content">
           {notice && <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"}>{notice.msg}</div>}
+          <Suspense fallback={<div className="ce-card">Loading studio workspace module...</div>}>
 
           {tab === "overview" && (
             <div style={{ display: "grid", gap: 16 }}>
@@ -298,7 +338,7 @@ export function App(): React.ReactElement {
 
               <div className="ce-grid-2">
                 <form className="ce-card" onSubmit={handleCreateProject} style={{ display: "grid", gap: 10 }}>
-                  <h2 style={{ margin: 0, fontSize: 16 }}>Create Persistent Creative Project</h2>
+                  <h2 style={{ margin: 0, fontSize: 16 }}>Create & Search Projects</h2>
                   <input
                     className="ce-input"
                     placeholder="New project title (e.g. Q2 Product Launch)"
@@ -309,6 +349,27 @@ export function App(): React.ReactElement {
                   <button className="ce-btn ce-btn-primary" type="submit">
                     + Create Project
                   </button>
+                  <input
+                    className="ce-input"
+                    placeholder="Filter workspace projects..."
+                    value={projectSearch}
+                    onChange={(e) => setProjectSearch(e.target.value)}
+                  />
+                  <div style={{ display: "grid", gap: 6, maxHeight: 150, overflowY: "auto" }}>
+                    {projects
+                      .filter((p) => p.title.toLowerCase().includes(projectSearch.toLowerCase()))
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className={`ce-nav-btn ${activeProjectId === p.id ? "active" : ""}`}
+                          onClick={() => setActiveProjectId(p.id)}
+                        >
+                          <span>{p.title}</span>
+                          <span style={{ fontSize: 11 }}>{p.status}</span>
+                        </button>
+                      ))}
+                  </div>
                 </form>
 
                 <div className="ce-card" style={{ display: "grid", gap: 8 }}>
@@ -320,6 +381,12 @@ export function App(): React.ReactElement {
                     Ollama Local:{" "}
                     <span className={`ce-badge ${aiStatus?.ollama_local?.available ? "ce-badge-ok" : "ce-badge-warn"}`}>
                       {aiStatus?.ollama_local?.available ? "Online" : "Offline / Not Pulled"}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12 }}>
+                    Google Gemini:{" "}
+                    <span className={`ce-badge ${aiStatus?.gemini?.configured ? "ce-badge-ok" : "ce-badge-warn"}`}>
+                      {aiStatus?.gemini?.configured ? `Configured (${String(aiStatus?.gemini?.model)})` : "Unconfigured (GEMINI_API_KEY)"}
                     </span>
                   </div>
                   <div style={{ fontSize: 12 }}>
@@ -372,6 +439,30 @@ export function App(): React.ReactElement {
             />
           )}
 
+          {tab === "workflows" && (
+            <WorkflowOrchestratorPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              brandVersionId={activeBrandId}
+              onOpenScene={(sid) => {
+                setTargetSceneId(sid);
+                setTab("design");
+              }}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "batch" && (
+            <BatchAutomationPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              brandVersionId={activeBrandId}
+              onNotify={notify}
+            />
+          )}
+
           {tab === "writing" && (
             <WritingStudioPanel
               client={client}
@@ -395,6 +486,64 @@ export function App(): React.ReactElement {
 
           {tab === "reviews" && (
             <ReviewApprovalPanel client={client} workspaceId={activeWorkspaceId} onNotify={notify} />
+          )}
+          </Suspense>
+
+          {paletteOpen && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(0,0,0,0.55)",
+                display: "grid",
+                placeItems: "start center",
+                paddingTop: 90,
+                zIndex: 50,
+              }}
+              onClick={() => setPaletteOpen(false)}
+            >
+              <div
+                className="ce-card"
+                style={{ width: "min(520px, 92vw)", display: "grid", gap: 10 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input
+                  className="ce-input"
+                  autoFocus
+                  placeholder="Jump to Studio tab or command..."
+                  value={paletteQuery}
+                  onChange={(e) => setPaletteQuery(e.target.value)}
+                />
+                {(
+                  [
+                    ["overview", "Workspace Overview"],
+                    ["brands", "BrandDNA Studio"],
+                    ["design", "Design Studio (SceneGraph v1.0)"],
+                    ["campaigns", "One-Click Campaign Factory"],
+                    ["workflows", "Production Workflow DAG"],
+                    ["batch", "Batch CSV/JSON Automation"],
+                    ["writing", "Writing Studio & AI Providers"],
+                    ["assets", "Assets, Audio Waveform & Video Timeline"],
+                    ["reviews", "Review & Approvals"],
+                  ] as const
+                )
+                  .filter(([, label]) => label.toLowerCase().includes(paletteQuery.toLowerCase()))
+                  .map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="ce-nav-btn"
+                      onClick={() => {
+                        setTab(id);
+                        setPaletteOpen(false);
+                      }}
+                    >
+                      <span>{label}</span>
+                      <span style={{ fontSize: 11, color: "var(--ce-muted)" }}>Switch</span>
+                    </button>
+                  ))}
+              </div>
+            </div>
           )}
         </main>
       </div>

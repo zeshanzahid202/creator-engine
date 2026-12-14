@@ -15,16 +15,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import settings
 from app.core.database import get_db
-from app.core.dependencies import AuthenticatedUser, get_current_user, get_user_workspace_role
+from app.core.dependencies import (
+    AuthenticatedUser,
+    get_current_user,
+    get_user_workspace_role,
+    resolve_workspace_project_id,
+)
 from app.core.storage_security import resolve_safe_storage_path
 from app.models.creative import BrandDNAVersion, SceneDocument, SceneRevision
 from app.models.editing import Export
 from app.models.projects import MediaAsset, Project
 from app.schemas.common import APIResponse
 from engines.quality.brand_dna import validate_brand_dna
-from engines.quality.quality_gate import evaluate_scene_quality
+from engines.quality.quality_gate import apply_quality_auto_fixes, evaluate_scene_quality
 from engines.reflow.reflow_solver import compute_scene_hash, get_scene_templates, reflow_scene_graph
 from engines.reflow.scene_graph import SceneGraphValidationError, validate_scene_graph
+from engines.reflow.scene_ops import add_scene_page, align_layers, duplicate_scene, group_layers, ungroup_layer
 from engines.rendering.creative_renderer import (
     build_creative_zip_package,
     render_scene_raster,
@@ -463,6 +469,7 @@ async def export_scene_artifacts(
         os.path.join(doc.workspace_id, f"scene_{doc.id}_{render_batch_id}"),
     )
     os.makedirs(out_dir, exist_ok=True)
+    export_project_id = await resolve_workspace_project_id(doc.workspace_id, doc.project_id, user.user_id, db)
 
     outputs: List[Dict[str, Any]] = []
     generated_files: Dict[str, str] = {}
@@ -491,7 +498,7 @@ async def export_scene_artifacts(
             Export(
                 id=exp_id,
                 workspace_id=doc.workspace_id,
-                project_id=doc.project_id,
+                project_id=export_project_id,
                 file_name=fname,
                 file_path=fpath.replace("\\", "/"),
                 file_size_bytes=meta["file_size_bytes"],
@@ -529,7 +536,7 @@ async def export_scene_artifacts(
             Export(
                 id=zip_id,
                 workspace_id=doc.workspace_id,
-                project_id=doc.project_id,
+                project_id=export_project_id,
                 file_name=zip_name,
                 file_path=zip_path.replace("\\", "/"),
                 file_size_bytes=zip_meta["file_size_bytes"],
@@ -577,3 +584,157 @@ async def download_scene_export(
     if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail="Export file missing from disk.")
     return FileResponse(safe_path, filename=exp.file_name)
+
+
+class SceneOpRequest(BaseModel):
+    op: str  # group | ungroup | align | add_page
+    layer_ids: List[str] = Field(default_factory=list)
+    group_id: Optional[str] = None
+    align_mode: str = "center"
+    page_name: str = "New Page"
+    copy_active_layers: bool = True
+    persist: bool = True
+
+
+@router.post("/{scene_id}/duplicate", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Duplicate Scene Document")
+async def duplicate_scene_endpoint(
+    scene_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    new_id = str(uuid.uuid4())
+    cloned = duplicate_scene(json.loads(doc.scene_json), new_id=new_id)
+    copy_doc = SceneDocument(
+        id=new_id,
+        workspace_id=doc.workspace_id,
+        project_id=doc.project_id,
+        brand_version_id=doc.brand_version_id,
+        title=f"{doc.title} (Copy)",
+        kind=doc.kind,
+        current_version_no=1,
+        scene_json=json.dumps(cloned),
+        quality_score=doc.quality_score,
+        created_by_id=user.user_id,
+    )
+    db.add(copy_doc)
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=new_id,
+            workspace_id=doc.workspace_id,
+            version_no=1,
+            scene_json=json.dumps(cloned),
+            content_hash=cloned["provenance"]["contentHash"],
+            change_summary=f"Duplicated from {doc.id[:8]}",
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(copy_doc)
+    return APIResponse(data=_serialize_scene(copy_doc), message="Scene duplicated cleanly.")
+
+
+@router.post("/{scene_id}/fix-quality", response_model=APIResponse[Dict[str, Any]], summary="Deterministically Repair BrandDNA & Layout Violations")
+async def fix_scene_quality_endpoint(
+    scene_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db)
+    res = apply_quality_auto_fixes(json.loads(doc.scene_json), brand_dna_input=brand_dna)
+
+    doc.current_version_no += 1
+    doc.scene_json = json.dumps(res["scene"])
+    doc.quality_score = res["after"]["score"]
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=doc.id,
+            workspace_id=doc.workspace_id,
+            version_no=doc.current_version_no,
+            scene_json=doc.scene_json,
+            content_hash=res["scene"]["provenance"]["contentHash"],
+            change_summary="; ".join(res["fixes_applied"])[:250],
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(doc)
+    return APIResponse(
+        data={
+            "scene": _serialize_scene(doc),
+            "before": res["before"],
+            "after": res["after"],
+            "fixes_applied": res["fixes_applied"],
+        },
+        message=f"Auto-fixed QualityGate ({res['before']['score']} -> {res['after']['score']}).",
+    )
+
+
+@router.post("/{scene_id}/ops", response_model=APIResponse[Dict[str, Any]], summary="Apply SceneGraph Layer Operation (Group/Ungroup/Align/Page)")
+async def scene_layer_ops_endpoint(
+    scene_id: str,
+    req: SceneOpRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    cur_scene = json.loads(doc.scene_json)
+    try:
+        if req.op == "group":
+            updated = group_layers(cur_scene, req.layer_ids)
+        elif req.op == "ungroup":
+            updated = ungroup_layer(cur_scene, req.group_id or "")
+        elif req.op == "align":
+            updated = align_layers(cur_scene, req.layer_ids, req.align_mode)  # type: ignore[arg-type]
+        elif req.op == "add_page":
+            updated = add_scene_page(cur_scene, req.page_name, copy_active_layers=req.copy_active_layers)
+        else:
+            raise ValueError(f"Unsupported scene op '{req.op}'")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db)
+    qg = evaluate_scene_quality(updated, brand_dna_input=brand_dna)
+    updated["provenance"]["qualityGateScore"] = qg["score"]
+
+    if req.persist:
+        doc.current_version_no += 1
+        doc.scene_json = json.dumps(updated)
+        doc.quality_score = qg["score"]
+        db.add(
+            SceneRevision(
+                id=str(uuid.uuid4()),
+                scene_id=doc.id,
+                workspace_id=doc.workspace_id,
+                version_no=doc.current_version_no,
+                scene_json=doc.scene_json,
+                content_hash=updated["provenance"]["contentHash"],
+                change_summary=f"Scene operation: {req.op}",
+                created_by_id=user.user_id,
+            )
+        )
+        await db.commit()
+        await db.refresh(doc)
+        return APIResponse(data={"scene": _serialize_scene(doc), "quality_gate": qg})
+    return APIResponse(data={"scene": {"scene": updated}, "quality_gate": qg})

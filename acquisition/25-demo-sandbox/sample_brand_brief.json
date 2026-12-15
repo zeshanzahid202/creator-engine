@@ -1,0 +1,11 @@
+{
+  "brandName": "Aurora Cloud Labs",
+  "campaignName": "Q4 Sovereign Infrastructure Launch",
+  "objective": "Showcase deterministic brand compliance across 1:1, 9:16, 16:9, and 4:5 deliverables",
+  "targetAudience": "Enterprise DevOps and BrandOps teams",
+  "headline": "Deploy Brand-Safe Campaigns at Scale",
+  "subheadline": "Deterministic layout reflow meets explainable QualityGate compliance",
+  "ctaText": "Inspect Live Demo",
+  "channels": ["square", "story", "landscape", "portrait"],
+  "providerMode": "deterministic"
+}

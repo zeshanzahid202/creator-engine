@@ -38,3 +38,25 @@
 | **`18-commercial-risks/`** | Ranked gap severity, valuation discount impact & ROI actions | **INTERNAL ONLY** | [`COMMERCIAL_GAP_ANALYSIS.md`](18-commercial-risks/COMMERCIAL_GAP_ANALYSIS.md) |
 | **`19-outreach-preparation/`** | 4-Stage confidentiality & controlled source disclosure policy | **INTERNAL ONLY** | [`BUYER_DISCLOSURE_POLICY.md`](19-outreach-preparation/BUYER_DISCLOSURE_POLICY.md) |
 | **`docs/DAY_08_COMMERCIAL_REPORT.md`** | Master Day 8 synthesis, pricing & 20/20 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_08_COMMERCIAL_REPORT.md`](../docs/DAY_08_COMMERCIAL_REPORT.md) |
+
+---
+
+## 3. Pitch Deck, Sales Infrastructure & Buyer Outreach Room (`20–33`)
+
+| Room Folder | Contents | Confidentiality | Canonical Files |
+| :--- | :--- | :---: | :--- |
+| **`20-pitch-deck/`** | 18-slide 16:9 presentation (`PPTX`, `PDF`, `HTML`, `MD`) | Qualified Buyer | [`ACQUISITION_PITCH_DECK.pptx`](20-pitch-deck/ACQUISITION_PITCH_DECK.pptx), [`ACQUISITION_PITCH_DECK.pdf`](20-pitch-deck/ACQUISITION_PITCH_DECK.pdf), [`ACQUISITION_PITCH_DECK.md`](20-pitch-deck/ACQUISITION_PITCH_DECK.md) |
+| **`21-executive-brief/`** | Public & Confidential 1-page Executive Briefs (`PDF`, `MD`, `HTML`) | Public / Buyer | [`EXECUTIVE_BRIEF.pdf`](21-executive-brief/EXECUTIVE_BRIEF.pdf), [`EXECUTIVE_BRIEF_CONFIDENTIAL.pdf`](21-executive-brief/EXECUTIVE_BRIEF_CONFIDENTIAL.pdf) |
+| **`22-landing-page/`** | Standalone HTML5/CSS/JS acquisition showcase portal | Public (Local) | [`index.html`](22-landing-page/index.html), [`README.md`](22-landing-page/README.md) |
+| **`23-product-screenshots/`** | `12` authentic `1440x900` sandbox & LP screenshots | Public (Stage 1) | [`SCREENSHOT_INDEX.md`](23-product-screenshots/SCREENSHOT_INDEX.md) |
+| **`24-demo-videos/`** | Playable `~75s` VP9 WebM overview + Version A/B/C scripts & guide | Public / Buyer | [`CREATOR_ENGINE_EXECUTIVE_OVERVIEW.webm`](24-demo-videos/CREATOR_ENGINE_EXECUTIVE_OVERVIEW.webm), [`DEMO_SCRIPTS.md`](24-demo-videos/DEMO_SCRIPTS.md) |
+| **`25-demo-sandbox/`** | Resettable localhost sandbox script & synthetic brand/CSV fixtures | Qualified Buyer | [`DEMO_SETUP.md`](25-demo-sandbox/DEMO_SETUP.md), [`run-sandbox-demo.ps1`](25-demo-sandbox/run-sandbox-demo.ps1) |
+| **`26-sales-kit/`** | Consolidated sales kit index, visual identity & brochure | Public / Stage 1–2 | [`SALES_KIT_INDEX.md`](26-sales-kit/SALES_KIT_INDEX.md), [`BRAND_IDENTITY.md`](26-sales-kit/BRAND_IDENTITY.md) |
+| **`27-buyer-personalization/`** | Top 10 one-page briefs & Top 25 integration hypotheses | **INTERNAL ONLY** | [`TOP_10_BUYER_BRIEFS.md`](27-buyer-personalization/TOP_10_BUYER_BRIEFS.md) |
+| **`28-email-outreach/`** | Role-tailored CEO/CTO/CorpDev/Product/Agency email sequences | **INTERNAL ONLY** | [`EMAIL_TEMPLATES.md`](28-email-outreach/EMAIL_TEMPLATES.md) |
+| **`29-linkedin-outreach/`** | Executive LinkedIn connection & message scripts (manual use only) | **INTERNAL ONLY** | [`LINKEDIN_TEMPLATES.md`](29-linkedin-outreach/LINKEDIN_TEMPLATES.md) |
+| **`30-buyer-crm/`** | 68-row CSV pipeline tracker (`Outreach Prepared` / `Researched`) | **INTERNAL ONLY** | [`BUYER_PIPELINE.csv`](30-buyer-crm/BUYER_PIPELINE.csv), [`README.md`](30-buyer-crm/README.md) |
+| **`31-negotiation-preparation/`** | Qualification rubric, discovery Qs & confidential objection playbook | **INTERNAL ONLY** | [`NEGOTIATION_PLAYBOOK.md`](31-negotiation-preparation/NEGOTIATION_PLAYBOOK.md) |
+| **`32-legal-drafts/`** | Non-binding MNDA, DD, APA Schedules A/B & LOI checklists | Confidential DD | [`DUE_DILIGENCE_CHECKLIST.md`](32-legal-drafts/DUE_DILIGENCE_CHECKLIST.md) |
+| **`33-disclosure-review/`** | Verified facts register & master disclosure security index | **INTERNAL ONLY** | [`DISCLOSURE_REGISTER.md`](33-disclosure-review/DISCLOSURE_REGISTER.md), [`VERIFIED_FACTS_REGISTER.md`](33-disclosure-review/VERIFIED_FACTS_REGISTER.md) |
+| **`docs/DAY_09_SALES_READINESS_REPORT.md`** | Master Day 9 readiness audit & 25 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_09_SALES_READINESS_REPORT.md`](../docs/DAY_09_SALES_READINESS_REPORT.md) |

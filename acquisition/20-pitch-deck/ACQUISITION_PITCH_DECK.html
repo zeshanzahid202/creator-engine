@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Creator Engine — Acquisition Pitch Deck (18 Slides)</title>
+  <style>
+    @page { size: 13.333in 7.5in; margin: 0; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b0f14;
+      color: #f4f7fa;
+      font-family: "Inter", "Segoe UI", sans-serif;
+    }
+    .slide {
+      width: 13.333in;
+      height: 7.5in;
+      padding: 0.45in 0.6in 0.38in;
+      background: #0f1419;
+      border-bottom: 2px solid #222d3a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #263241;
+      padding-bottom: 10px;
+    }
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #49d5df;
+      font-family: "Consolas", monospace;
+    }
+    .brand-chip {
+      font-size: 12px;
+      font-weight: 600;
+      color: #d6c8ff;
+      background: #1c1932;
+      border: 1px solid #7650d7;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    h1 {
+      font-size: 34px;
+      line-height: 1.15;
+      margin: 14px 0 6px;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 16px;
+      color: #9ba8b7;
+    }
+    .slide-body {
+      flex: 1;
+      display: grid;
+      gap: 28px;
+      align-items: center;
+    }
+    .slide-body.split { grid-template-columns: 1.05fr 0.95fr; }
+    .slide-body.single { grid-template-columns: 1fr; }
+    ul {
+      margin: 0;
+      padding-left: 22px;
+      display: grid;
+      gap: 14px;
+    }
+    li {
+      font-size: 16.5px;
+      line-height: 1.48;
+      color: #e4eaf1;
+    }
+    .slide-media {
+      background: #161d26;
+      border: 1px solid #2c3847;
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .slide-media img {
+      width: 100%;
+      height: auto;
+      max-height: 4.35in;
+      object-fit: contain;
+      display: block;
+      border-radius: 6px;
+    }
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #7d8b9b;
+      border-top: 1px solid #222d3a;
+      padding-top: 10px;
+    }
+    @media screen {
+      .slide { margin: 18px auto; box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
+    }
+  </style>
+</head>
+<body>
+
+            <section class="slide" id="slide-1">
+              <div class="slide-header">
+                <div class="tag">STRATEGIC ACQUISITION PRESENTATION  |  v1.0.0-RC.1</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Creator Engine</h1>
+              <p class="subtitle">Independent Creative Production Technology | A UniEraX Product</p>
+              <div class="slide-body split">
+                <ul><li>Brand-Governed Creative Automation Infrastructure offered for exclusive software &amp; proprietary IP acquisition.</li><li>Clean-room monorepo: 144 core code files (24,554 LOC) across React 18 / TypeScript SDKs + FastAPI / Python engines.</li><li>Independently deployable white-label platform — excluding parent UniEraX brand, unrelated products, and private DBs.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/04_studio_design_scenegraph.png" alt="Creator Engine" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>1 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-2">
+              <div class="slide-header">
+                <div class="tag">SLIDE 02  |  OVERVIEW</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Executive Acquisition Summary</h1>
+              <p class="subtitle">What Is Offered, Strategic Rationale &amp; Verified Maturity</p>
+              <div class="slide-body single">
+                <ul><li>What It Is: Unified BrandDNA rule engine, shared SceneGraph reflow studio, 7-step campaign DAG, CSV batch &amp; multi-format renderer.</li><li>What Is Offered: Exclusive IP transfer of clean-room codebase, TypeScript packages, 39-table Alembic schema, tests, SBOM &amp; handover docs.</li><li>Strategic Value: Saves acquirers an estimated 4–6 months of cross-team frontend/backend/media engineering ($79K–$160K+ mid-market build).</li><li>Verified Maturity: Internal Release Candidate v1.0.0-RC.1 — 48 passed pytest (1 live skipped), 4/4 Vite builds, $0 ARR pre-revenue.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>2 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-3">
+              <div class="slide-header">
+                <div class="tag">SLIDE 03  |  INDUSTRY PAIN POINTS</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>The Problem in Enterprise Creative Production</h1>
+              <p class="subtitle">Fragmented Toolchains, Brand Drift &amp; AI Wrapper Lock-In</p>
+              <div class="slide-body single">
+                <ul><li>Fragmented Workflows: Marketing teams bounce between copy tools, design canvases, static brand PDFs, and separate video editors.</li><li>Multi-Channel Explosion: Paid social and retail media require 1:1, 9:16, 16:9, and 4:5 variants — manual resizing breaks schedules.</li><li>Brand Inconsistency &amp; AI Drift: Generic LLM/GenAI wrappers emit off-palette hex values, banned phrases, and low-contrast layouts.</li><li>Vendor Dependency &amp; Credit Traps: Closed SaaS render APIs ($49–$500+/mo or 2%–5% ad-spend fees) prevent source ownership and white-labeling.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>3 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-4">
+              <div class="slide-header">
+                <div class="tag">SLIDE 04  |  PLATFORM SOLUTION</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>The Solution: Creator Engine Infrastructure</h1>
+              <p class="subtitle">Executable Brand Governance Meets Deterministic Cross-Format Production</p>
+              <div class="slide-body single">
+                <ul><li>Transforms structured campaign briefs and machine-readable BrandDNA JSON into compliant multi-format campaign assets.</li><li>Single source of truth across authoring UI (@creator-engine/* SDKs) and headless Python rendering (SVG, PNG, JPEG, PDF, WAV, WebM, ZIP).</li><li>Zero mandatory AI subscription lock-in: runs offline deterministic generation, local Ollama, BYOK OpenAI-compatible, or Gemini REST.</li><li>Built explicitly for clean white-label rebranding (DEFAULT_WHITE_LABEL_CONFIG) and workspace RBAC multi-tenancy.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>4 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-5">
+              <div class="slide-header">
+                <div class="tag">SLIDE 05  |  STUDIO ECOSYSTEM</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Unified Product Ecosystem</h1>
+              <p class="subtitle">Shared Infrastructure Connecting Verified Creative Studios</p>
+              <div class="slide-body split">
+                <ul><li>Verified Working Studios: Workspace Overview, BrandDNA Studio, Writing Studio, Design Studio, Campaign Factory, Workflow DAG, Batch Automation, Video &amp; Audio Studios, Review &amp; Approvals.</li><li>Shared Core Layer: Every studio exchanges persisted PostgreSQL/SQLite records grounded in SceneGraph v1.0 &amp; BrandDNA v1.0 schemas.</li><li>Transparent Scoping: Image Studio backend crop/mask/gradient works (interactive brush UI partial/omitted); Legacy Brand Studio strictly quarantined.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/01_studio_overview.png" alt="Unified Product Ecosystem" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>5 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-6">
+              <div class="slide-header">
+                <div class="tag">SLIDE 06  |  LIVE WORKSPACE</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Live Product Demonstration Evidence</h1>
+              <p class="subtitle">Authentic Isolated Sandbox Execution (Zero Mock Screens)</p>
+              <div class="slide-body split">
+                <ul><li>Scenarios A–D Verified Automated + Live Browser QA: Brand campaign creation, 3/3 CSV batch ZIP, Video+Image+Text+Audio WebM, cold DB recovery.</li><li>50 authenticated browser QA requests across all clean-room modules completed with 0 console errors and 0 HTTP 500 responses.</li><li>Every asset shown in this presentation comes directly from isolated localhost execution using synthetic Aurora Cloud Labs data.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/05_studio_campaign_factory.png" alt="Live Product Demonstration Evidence" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>6 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-7">
+              <div class="slide-header">
+                <div class="tag">SLIDE 07  |  PROPRIETARY ENGINE 1</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>SceneGraph v1.0 Engine &amp; Reflow Solver</h1>
+              <p class="subtitle">1:1 Python + TypeScript Contract Parity Across Formats</p>
+              <div class="slide-body split">
+                <ul><li>Identical structural schema across Pydantic (engines/reflow) and TypeScript (@creator-engine/scene-engine), verified by contract tests.</li><li>Supports nested groups, locking, alignment, CropBox, rounded/circle clip masks, linear/radial gradients, revisions &amp; schema-validated JSON restore.</li><li>Deterministic 4-ratio solver (1:1, 4:5, 9:16, 16:9) computes platform safe-zones without UI-to-backend rendering drift.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/04_studio_design_scenegraph.png" alt="SceneGraph v1.0 Engine &amp; Reflow Solver" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>7 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-8">
+              <div class="slide-header">
+                <div class="tag">SLIDE 08  |  PROPRIETARY ENGINE 2</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>BrandDNA v1.0 &amp; Explainable QualityGate</h1>
+              <p class="subtitle">Turning Static Brand Guidelines Into Executable Guardrails</p>
+              <div class="slide-body split">
+                <ul><li>Machine-readable brand rules persisted in brand_dna_versions: palettes, typography, logo safe zones, contrast thresholds, restricted terms.</li><li>Deterministic QualityGate (QG-01..06) catches exact violations (e.g., WCAG contrast 16.61:1 verified) with actionable correction suggestions.</li><li>One-click apply_quality_auto_fixes() deterministically repairs palette/contrast/corner issues before human review or export.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/02_studio_brand_dna.png" alt="BrandDNA v1.0 &amp; Explainable QualityGate" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>8 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-9">
+              <div class="slide-header">
+                <div class="tag">SLIDE 09  |  PROPRIETARY ENGINE 3</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Creative Production Engine (7-Step Workflow DAG)</h1>
+              <p class="subtitle">Auditable, Persistent, Retryable Campaign Orchestration</p>
+              <div class="slide-body split">
+                <ul><li>Topological depends_on execution: brief_validation -&gt; brand_dna_check -&gt; copy_gen -&gt; scene_compose -&gt; reflow -&gt; quality_gate -&gt; packaging.</li><li>Persists workflow_runs &amp; step timestamps in SQLite/PostgreSQL; supports step-level retry and job cancellation.</li><li>Passed 10 consecutive production soak runs with &lt; 64.0 MB traced memory delta and zero database lock errors.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/06_studio_workflows_dag.png" alt="Creative Production Engine (7-Step Workflow DAG)" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>9 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-10">
+              <div class="slide-header">
+                <div class="tag">SLIDE 10  |  AUTOMATION &amp; MEDIA</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Batch Production &amp; Multi-Format Export</h1>
+              <p class="subtitle">CSV/JSON Catalog Automation + Audio/Video Composition</p>
+              <div class="slide-body split">
+                <ul><li>BatchEngine parses CSV/JSON feeds, resolves {{var}} template tokens, validates via QualityGate, and isolates single-item failure retries.</li><li>Verified Export Matrix: SVG 1.1, PNG (OpenCV 7.01 MB peak traced RAM), JPEG, PDF 1.4, WAV (NumPy waveform/fades/mix), WebM VP9/Opus, SHA-256 ZIP.</li><li>Video Timeline Composer supports clip trimming, aspect reframing, image overlays, RGBA text badges, and audio track muxing.</li></ul>
+                <div class="slide-media"><img src="../23-product-screenshots/08_studio_assets_audio_video.png" alt="Batch Production &amp; Multi-Format Export" /></div>
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>10 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-11">
+              <div class="slide-header">
+                <div class="tag">SLIDE 11  |  SYSTEM ARCHITECTURE</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Technical Architecture &amp; Security Posture</h1>
+              <p class="subtitle">Portable Stack Engineered for Rapid Acquirer Integration</p>
+              <div class="slide-body single">
+                <ul><li>Frontend &amp; SDKs: React 18 + Vite 6 (169.02 kB initial JS) + @creator-engine/{shared-contracts, scene-engine, brand-engine, sdk}.</li><li>Backend &amp; Persistence: Async FastAPI REST v1, 39-table Alembic schema (0001..0003), SQLite dev / PostgreSQL production ready.</li><li>Security Hardened: Argon2id password hashes, JWT HS256/512 + RevokedToken table, RBAC workspace isolation, safe storage traversal checks, 0 npm vulns.</li><li>AI Flexibility: ProviderRegistry abstracts deterministic, local Ollama, BYOK OpenAI-compatible, and Gemini REST cleanly.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>11 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-12">
+              <div class="slide-header">
+                <div class="tag">SLIDE 12  |  COMPETITIVE MATRIX</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Evidence-Based Competitive Positioning</h1>
+              <p class="subtitle">Where Creator Engine Fits Across 28 Audited Platforms</p>
+              <div class="slide-body single">
+                <ul><li>vs. Consumer Tools &amp; LLM Copilots (Canva $14.99/mo, Jasper $59+/seat): CE provides transferable white-label source code &amp; multi-studio SceneGraph.</li><li>vs. Enterprise SaaS Silos (Celtra, Smartly.io 2–5% ad spend, Frontify ~$42K/yr): Eliminates recurring vendor lock-in for buyers wanting internal IP.</li><li>vs. Headless Render APIs (Bannerbear $49+, Creatomate $54+, Shotstack): Adds interactive React Studio, BrandDNA QualityGate &amp; Workflow DAG.</li><li>Honest Trade-Off: Mature SaaS leaders lead in customer scale; CE leads in turnkey self-hostable brand-governed code portability.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>12 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-13">
+              <div class="slide-header">
+                <div class="tag">SLIDE 13  |  MARKET INTELLIGENCE</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Global Market Opportunity (Non-Overlapping Benchmarks)</h1>
+              <p class="subtitle">Verified 2025–2026 Industry Segments Driving Tuck-In Demand</p>
+              <div class="slide-body single">
+                <ul><li>Creative Automation &amp; CMP: $3.68B–$4.30B broader automation (2025, 14.0%–27.2% CAGR); narrow CMP $1.2B–$1.3B (7.38% CAGR).</li><li>Digital Asset Management (DAM): $6.2B–$6.6B core software (2026, 15.1%–24.4% CAGR) upgrading from passive storage to active creation.</li><li>AI Workflow Orchestration ($14.03B–$17.2B, 19.7%–35.3% CAGR) &amp; Brand Management ($839M–$919M narrow portals, 9.2%–11.67% CAGR).</li><li>M&amp;A Catalyst: Post Adobe/Figma regulatory exit, buyers pivot to agile AI &amp; creative automation tuck-ins (Photoroom/GenerateBanners 2025).</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>13 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-14">
+              <div class="slide-header">
+                <div class="tag">SLIDE 14  |  BUYER INTEGRATION</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Strategic Buyer Integration Opportunities</h1>
+              <p class="subtitle">Modular Tuck-In Value Across Four Acquirer Archetypes</p>
+              <div class="slide-body single">
+                <ul><li>Enterprise DAM &amp; Brand Portals (Frontify, Bynder, Papirfly, Canto): Turn static PDF guidelines &amp; asset shelves into governed campaign production.</li><li>Programmable Media &amp; Video APIs (Cloudinary, Shotstack, Mux): Add interactive React SceneGraph authoring + BrandDNA gates upstream of delivery CDNs.</li><li>Creative Automation &amp; E-Commerce AdTech (Smartly.io, Channable, Storyteq): Expand feed-to-ad pipelines with clean-room QualityGate &amp; offline AI.</li><li>Agency &amp; White-Label Suites (Vendasta, Brandtech, HighLevel): Replace third-party per-seat creative SaaS rent with owned multi-tenant IP.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>14 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-15">
+              <div class="slide-header">
+                <div class="tag">SLIDE 15  |  APPLICATIONS</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Commercial Applications (Potential Use Cases)</h1>
+              <p class="subtitle">Post-Integration Productization Paths — Distinguished From Current Pre-Revenue Status</p>
+              <div class="slide-body single">
+                <ul><li>Enterprise Brand Governance: Enforce color, contrast, typography, and copy guardrails automatically across global teams and dealers.</li><li>White-Label Agency Portals: Rebrand Creator Engine under an agency CRM or web-builder suite with multi-tenant workspace isolation.</li><li>Automated Retail/E-Commerce Batch Factory: Convert SKU CSV/JSON catalogs into 1:1, 9:16, 16:9, and 4:5 campaign kits overnight.</li><li>Zero-ARR Transparency: Applications above illustrate buyer deployment potential; Creator Engine currently operates with 0 commercial customers.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>15 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-16">
+              <div class="slide-header">
+                <div class="tag">SLIDE 16  |  IP &amp; LICENSING</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Intellectual Property &amp; Commercial Transferability</h1>
+              <p class="subtitle">Clean-Room Boundary, CycloneDX SBOM &amp; Legal Clearance Roadmap</p>
+              <div class="slide-body single">
+                <ul><li>Proprietary Core: 144 clean-room files (apps/studio, apps/api, apps/worker, engines/*, packages/@creator-engine/*) with 0 @hatch references.</li><li>Dependency Transparency: SBOM_RELEASE_RC1.cdx.json tracks 358 audited OSS components + THIRD_PARTY_NOTICES.md (0 npm vulnerabilities).</li><li>Open Pre-Close Legal Gates (CB-01..CB-05): Host GPLv3 FFmpeg excluded (configure LGPLv2.1+ binary), WebM VP9/Opus patent posture, wheel DLL review, and formal Founder IP Assignment Deed.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>16 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-17">
+              <div class="slide-header">
+                <div class="tag">SLIDE 17  |  TRANSACTION SCOPE</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Proposed Acquisition Scope &amp; Exclusions</h1>
+              <p class="subtitle">Clean Carve-Out Protecting Buyer and UniEraX Parent Boundaries</p>
+              <div class="slide-body single">
+                <ul><li>INCLUDED: Complete clean-room Creator Engine source code, @creator-engine/* packages, 39-table Alembic migrations, test/soak suite, RC build scripts, white-label config, and optional 30–60d handover TSA.</li><li>EXCLUDED: UniEraX corporate brand, trademarks, domains, remaining 6 planned commercial products, internal R&amp;D agents, quarantined apps/brand-studio/, host GPLv3 binaries, and local dev DBs.</li><li>Deal Flexibility: Complete Asset Transfer (Option A/C) or Core Engine/SDK IP Carve-Out (Option B) aligned to buyer architecture.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>17 / 18</span>
+              </div>
+            </section>
+            
+            <section class="slide" id="slide-18">
+              <div class="slide-header">
+                <div class="tag">SLIDE 18  |  NEXT STEPS</div>
+                <div class="brand-chip">Creator Engine &middot; UniEraX</div>
+              </div>
+              <h1>Structured Acquisition Process &amp; Next Steps</h1>
+              <p class="subtitle">Disciplined Stage-Gated Evaluation Protocol</p>
+              <div class="slide-body single">
+                <ul><li>1. Initial Discussion -&gt; Strategic fit &amp; high-level product alignment call.</li><li>2. Live Product Demonstration -&gt; Isolated Stage-2 synthetic sandbox walkthrough (Scenarios A–D).</li><li>3. Buyer Qualification -&gt; Scope preference (Option A/B/C), engineering team readiness &amp; timeline.</li><li>4. Confidential Due Diligence -&gt; Mutual NDA execution -&gt; Stage-3 read-only SBOM, architecture &amp; IP audit.</li><li>5. Negotiation -&gt; Asset Purchase Agreement (APA) &amp; IP Assignment Deed -&gt; Escrow Close -&gt; Technical Handover.</li></ul>
+                
+              </div>
+              <div class="slide-footer">
+                <span>Strictly Confidential &middot; Verified Engineering &amp; Market Evidence Only</span>
+                <span>18 / 18</span>
+              </div>
+            </section>
+            
+</body>
+</html>

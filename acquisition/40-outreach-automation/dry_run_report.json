@@ -1,0 +1,120 @@
+{
+  "executed_at": "2026-12-15T17:39:21.219186+00:00",
+  "mode": "DRY_RUN_ONLY",
+  "sending_blocked_reason": "COMMERCIAL_READINESS_DECISION = NOT READY \u2014 CRITICAL BLOCKERS (CB-01/CB-03/CB-05 + SPF/DKIM + Owner Approval)",
+  "total_companies": 124,
+  "eligible_companies": 115,
+  "duplicate_domains_detected": [],
+  "suppressed_domain_count": 9,
+  "pilot_batch_checked": 15,
+  "pilot_approved": 0,
+  "pilot_blocked": 15,
+  "messages_sent": 0,
+  "queue_details": [
+    {
+      "slot": "1",
+      "company": "Frontify",
+      "domain": "frontify.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "2",
+      "company": "Bynder",
+      "domain": "bynder.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "3",
+      "company": "Smartly.io",
+      "domain": "smartly.io",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "4",
+      "company": "Cloudinary",
+      "domain": "cloudinary.com",
+      "compliance_note": "US CAN-SPAM (Opt-Out: Accurate Header + Physical Address + 10d OptOut)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "5",
+      "company": "Papirfly",
+      "domain": "papirfly.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "6",
+      "company": "The Brandtech Group",
+      "domain": "thebrandtechgroup.com",
+      "compliance_note": "US CAN-SPAM (Opt-Out: Accurate Header + Physical Address + 10d OptOut)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "7",
+      "company": "Canto",
+      "domain": "canto.com",
+      "compliance_note": "US CAN-SPAM (Opt-Out: Accurate Header + Physical Address + 10d OptOut)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "8",
+      "company": "Channable",
+      "domain": "channable.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "9",
+      "company": "Cimpress (Vista / 99designs)",
+      "domain": "cimpress.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "10",
+      "company": "Photoroom",
+      "domain": "photoroom.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "11",
+      "company": "Vendasta",
+      "domain": "vendasta.com",
+      "compliance_note": "Canada CASL STRICT Opt-In / Narrow Published Conspicuous B2B Check",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "12",
+      "company": "Fotoware",
+      "domain": "fotoware.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "13",
+      "company": "WoodWing",
+      "domain": "woodwing.com",
+      "compliance_note": "EU/EEA GDPR Art 6(1)(f) LIA + National ePrivacy (Role-Relevant B2B)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "14",
+      "company": "Acquia",
+      "domain": "acquia.com",
+      "compliance_note": "US CAN-SPAM (Opt-Out: Accurate Header + Physical Address + 10d OptOut)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    },
+    {
+      "slot": "15",
+      "company": "Lytho",
+      "domain": "lytho.com",
+      "compliance_note": "US CAN-SPAM (Opt-Out: Accurate Header + Physical Address + 10d OptOut)",
+      "dry_run_verdict": "BLOCKED_PENDING_OWNER_APPROVAL"
+    }
+  ]
+}

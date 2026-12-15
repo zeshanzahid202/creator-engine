@@ -18,3 +18,10 @@
 python -m http.server 4173 --bind 127.0.0.1 --directory acquisition/22-landing-page
 ```
 Then visit `http://127.0.0.1:4173`. Static build requires zero `npm install` or external network calls.
+
+---
+
+## 3. Sanitization Verification & Free Hosting Instructions (Hold Until Owner Approval)
+- **Verified Sanitized Content:** Contains zero internal reserve prices (`VALUATION_REPORT.md` excluded), zero source code, zero local file paths, zero credentials, and zero unconfigured SMTP promises (`0` console errors, `0` broken images verified Day 9).
+- **PKR 0 Static Deployment Options (When Owner Authorizes Public Launch):**
+  - **Cloudflare Pages / Netlify Drop / GitHub Pages (Private Repo Deploy):** Upload/publish ONLY the `acquisition/22-landing-page/` folder as a standalone static root (never expose parent `engines/`, `apps/api/`, or `acquisition/14..19/`/`27..33/` folders). Configure `Contact` inquiry mailto/channel only after dedicated acquisition inbox DNS (`SPF`/`DKIM`/`DMARC`) is live.

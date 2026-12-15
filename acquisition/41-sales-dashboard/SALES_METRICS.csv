@@ -1,0 +1,22 @@
+Metric_Name,Actual_Recorded_Value,Verification_Notes
+Companies_Researched_Total,124,100% sourced international companies across A-E
+Qualified_Prospects_Eligible,115,Excludes pre-revenue HoldCos/scale-mismatches
+Suppressed_Avoid_Entries,9,Protected via suppression_list.csv
+Top_10_Priority_Buyers,10,Personal briefs & proposals completed
+Top_25_Qualified_Outreach,25,Personalized proposals & sequence mapped
+Top_50_Secondary_Qualified,50,Scored Wave-2 backlog
+Verified_Public_Contact_Channels,124,13 explicit public corporate emails + 111 verified corporate inquiry URLs
+Personalized_Drafts_Prepared,25,Top 25 proposals & Role-mapped Email/LinkedIn drafts ready
+Pilot_Batch_Queued,15,Pending Owner Approval & CB-01/CB-03/CB-05 gate clearance
+Approved_Messages,0,0 approved until owner sign-off
+Messages_Actually_Sent,0,Strict Day 10 readiness & no-send rule enforced
+Delivery_Failures,0,N/A (0 sent)
+Responses_Received,0,0 sent -> 0 responses (zero fabricated replies)
+Positive_Responses,0,N/A
+Negative_Responses,0,N/A
+Opt_Outs_Logged,0,Global suppression mechanism operational
+Demo_Requests,0,Sandbox ready locally (acquisition/25-demo-sandbox)
+Qualified_Acquisition_Discussions,0,Awaiting Wave-1 authorization
+Due_Diligence_Discussions,0,Confidential Stage-3 room indexed
+Offers_Received,0,None
+Response_Rate_Pct,0.00%,0 / 0 actual sends (undefined -> 0.00% actual)

@@ -60,3 +60,25 @@
 | **`32-legal-drafts/`** | Non-binding MNDA, DD, APA Schedules A/B & LOI checklists | Confidential DD | [`DUE_DILIGENCE_CHECKLIST.md`](32-legal-drafts/DUE_DILIGENCE_CHECKLIST.md) |
 | **`33-disclosure-review/`** | Verified facts register & master disclosure security index | **INTERNAL ONLY** | [`DISCLOSURE_REGISTER.md`](33-disclosure-review/DISCLOSURE_REGISTER.md), [`VERIFIED_FACTS_REGISTER.md`](33-disclosure-review/VERIFIED_FACTS_REGISTER.md) |
 | **`docs/DAY_09_SALES_READINESS_REPORT.md`** | Master Day 9 readiness audit & 25 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_09_SALES_READINESS_REPORT.md`](../docs/DAY_09_SALES_READINESS_REPORT.md) |
+
+---
+
+## 4. International Buyer Outreach & Acquisition Pipeline Room (`34–46`)
+
+| Room Folder | Contents | Confidentiality | Canonical Files |
+| :--- | :--- | :---: | :--- |
+| **`34-buyer-database/`** | Expanded `124`-company Master Buyer DB (`5` Categories) & Top `10`/`25`/`50` | **INTERNAL ONLY** | [`MASTER_BUYER_DATABASE.csv`](34-buyer-database/MASTER_BUYER_DATABASE.csv), [`TOP_25_PROSPECTS.md`](34-buyer-database/TOP_25_PROSPECTS.md) |
+| **`35-decision-maker-research/`** | Public corporate contact channels, leadership roles & jurisdiction legal flags | **INTERNAL ONLY** | [`CONTACT_RESEARCH.csv`](35-decision-maker-research/CONTACT_RESEARCH.csv) |
+| **`36-personalized-proposals/`** | `25` company-tailored acquisition proposals + build-vs-buy rationale | **INTERNAL ONLY** | [`BUYER_PROPOSALS.md`](36-personalized-proposals/BUYER_PROPOSALS.md) |
+| **`37-email-campaigns/`** | `CAN-SPAM` / `GDPR` / `PECR` / `CASL` audit + personalized Pilot `1–15` sequences | **INTERNAL ONLY** | [`PERSONALIZED_EMAILS.md`](37-email-campaigns/PERSONALIZED_EMAILS.md) |
+| **`38-linkedin-campaigns/`** | Manual role-tailored LinkedIn connection & demo invites (`0` automation) | **INTERNAL ONLY** | [`LINKEDIN_MESSAGES.md`](38-linkedin-campaigns/LINKEDIN_MESSAGES.md) |
+| **`39-marketplace-drafts/`** | `Acquire.com` / `Flippa` / HoldCo eligibility & unpublished drafts | **INTERNAL ONLY** | [`LISTING_DRAFTS.md`](39-marketplace-drafts/LISTING_DRAFTS.md) |
+| **`40-outreach-automation/`** | Owner-gated Python dry-run validator, dedup & global suppression list | **INTERNAL ONLY** | [`outreach_engine.py`](40-outreach-automation/outreach_engine.py), [`suppression_list.csv`](40-outreach-automation/suppression_list.csv) |
+| **`41-sales-dashboard/`** | Real event-only sales & conversion metrics (`0` sent, `0` replies) | **INTERNAL ONLY** | [`SALES_METRICS.csv`](41-sales-dashboard/SALES_METRICS.csv) |
+| **`42-discovery-meetings/`** | 25-minute sandbox discovery call agenda & technical/M&A questions | **INTERNAL ONLY** | [`DISCOVERY_PLAYBOOK.md`](42-discovery-meetings/DISCOVERY_PLAYBOOK.md) |
+| **`43-objection-handling/`** | `14` evidence-grounded buyer objection FAQs & pricing rules | **INTERNAL ONLY** | [`BUYER_FAQ.md`](43-objection-handling/BUYER_FAQ.md) |
+| **`44-transaction-security/`** | Stage-gated domain/role verification & transaction fraud checklist | **INTERNAL ONLY** | [`BUYER_VERIFICATION.md`](44-transaction-security/BUYER_VERIFICATION.md) |
+| **`45-outreach-approvals/`** | Wave-1 Pilot `15`-prospect owner sign-off queue (`Pending Approval`) | **INTERNAL ONLY** | [`PILOT_APPROVAL_QUEUE.csv`](45-outreach-approvals/PILOT_APPROVAL_QUEUE.csv) |
+| **`46-campaign-management/`** | Rolling 30-day Week 1–4 outreach roadmap (gated on `CB-01..05`) | **INTERNAL ONLY** | [`30_DAY_CAMPAIGN.md`](46-campaign-management/30_DAY_CAMPAIGN.md) |
+| **`docs/COMMERCIAL_READINESS_DECISION.md`** | Pre-outreach readiness gate determination & blocker list | **INTERNAL ONLY** | [`docs/COMMERCIAL_READINESS_DECISION.md`](../docs/COMMERCIAL_READINESS_DECISION.md) |
+| **`docs/DAY_10_SALES_EXECUTION_REPORT.md`** | Master Day 10 execution audit & 25 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_10_SALES_EXECUTION_REPORT.md`](../docs/DAY_10_SALES_EXECUTION_REPORT.md) |

@@ -383,6 +383,8 @@ class ComposeTimelineRequest(BaseModel):
     container: str = "webm"  # webm | mp4
     overlay_text: Optional[str] = Field(default=None, max_length=80)
     overlay_image_asset_id: Optional[str] = None
+    audio_asset_id: Optional[str] = None
+    audio_volume: float = Field(default=0.85, ge=0.0, le=3.0)
     transition_sec: float = Field(default=0.0, ge=0.0, le=3.0)
 
 
@@ -428,6 +430,20 @@ async def compose_video_timeline_endpoint(
             raise HTTPException(status_code=404, detail="Overlay image asset not found in workspace.")
         ov_img_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, img_asset.file_path)
 
+    aud_path: Optional[str] = None
+    if req.audio_asset_id:
+        aud_asset = (
+            await db.execute(
+                select(MediaAsset).where(
+                    MediaAsset.workspace_id == req.workspace_id,
+                    MediaAsset.id == req.audio_asset_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if not aud_asset:
+            raise HTTPException(status_code=404, detail="Audio asset not found in workspace.")
+        aud_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, aud_asset.file_path)
+
     ext = "mp4" if req.container.lower() == "mp4" else "webm"
     out_dir = resolve_safe_storage_path(settings.STORAGE_EXPORTS, os.path.join(req.workspace_id, "video_timelines"))
     os.makedirs(out_dir, exist_ok=True)
@@ -441,6 +457,8 @@ async def compose_video_timeline_endpoint(
             aspect_ratio=req.aspect_ratio,
             overlay_text=req.overlay_text,
             overlay_image_path=ov_img_path,
+            audio_path=aud_path,
+            audio_volume=req.audio_volume,
             transition_sec=req.transition_sec,
         )
     except Exception as exc:

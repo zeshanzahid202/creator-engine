@@ -61,6 +61,7 @@ storage/temporary/*
 apps/brand-studio/storage/
 _backups/
 AUDIT_OUTPUT/
+dist_rc/
 
 # AI models and large weights
 *.bin

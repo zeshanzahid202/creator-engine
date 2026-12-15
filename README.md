@@ -1,42 +1,53 @@
-# UniEraX Creator Engine
+# Creator Engine (`v1.0.0-RC.1`)
 
-> **Tagline:** One Video. Endless Possibilities.
+**Brand-Governed Creative Automation Infrastructure & Multi-Studio Production Platform**  
+*Owned by UniEraX · Architecture Target: Independent Strategic Software & IP Acquisition*
 
-Consolidated **UniEraX Creator Engine** monorepo combining the Local-First Video/AI Studio OS and the Brand/Campaign Design & Writing Studio:
+---
 
-## Applications
+## Core Architecture
 
-1. **`apps/website/`** — Public Creator Engine Marketing Website (Vite + React 18, Port `3000`)
-2. **`apps/dashboard/`** — Creator Studio OS with 15 Studio Views (Video Editor, AI Clipping, Captions, Smart Reframe, Color Grading, Enhancement Lab, AI Writing, Thumbnail Studio, Content Planner, Multi-Publishing, Media Library, Agency Suite, Port `3001`)
-3. **`apps/api/`** — Python FastAPI Backend (`unierax.db` SQLite + SQLAlchemy + Alembic migrations, Port `8000`)
-4. **`apps/worker/` & `engines/`** — FFmpeg, Faster-Whisper INT8, PySceneDetect, MediaPipe/OpenCV, and optional Ollama local AI pipelines
-5. **`apps/brand-studio/`** — Recovered TypeScript + Drizzle + SQLite (`app.db`) Brand Kit, Campaign Brief/Plan Generator, 2D Canvas Design Studio, Writing Studio, Immutable Review Links, PNG Render Verification, and Campaign ZIP Exporter (Server Port `4003`, Client Port `5173`)
+Creator Engine combines a clean-room unified web studio (`apps/studio`), an async Python FastAPI + SQLAlchemy backend (`apps/api`), a hardware-capped background worker (`apps/worker`), pure TypeScript contracts & headless SDK (`packages/*`), and modular Python production engines (`engines/*`).
 
-## Installation
+### Primary Applications & Clean-Room Packages
 
-```bash
-npm run install:all
-pip install -r apps/api/requirements.txt
-```
+| Path | Role | Technology | Distribution Posture |
+| :--- | :--- | :--- | :--- |
+| `apps/studio/` | Primary Clean-Room Unified Studio (9 tabs, `Ctrl+K` Command Palette) | React 18, TypeScript, Vite 6 | Transferable Proprietary IP |
+| `apps/api/` | Multi-Tenant REST API (`Auth`, `RBAC`, `Brands`, `Scenes`, `Workflows`, `Batch`, `Audio`, `Media`, `Reviews`) | FastAPI, SQLAlchemy Async, Alembic (`0001..0003`, `39` tables) | Transferable Proprietary IP |
+| `apps/worker/` | Subprocess job worker (`concurrency=1` default for 8 GB hosts) | Python asyncio + FFmpeg CLI | Transferable Proprietary IP |
+| `packages/shared-contracts/` | Aspect presets, safe zones, white-label configuration | TypeScript | Transferable Proprietary IP |
+| `packages/scene-engine/` | `SceneGraph v1.0` contracts, validator, gradients, masks, multi-page | TypeScript | Transferable Proprietary IP |
+| `packages/brand-engine/` | `BrandDNA v1.0` rules & WCAG 2.1 contrast helpers | TypeScript | Transferable Proprietary IP |
+| `packages/sdk/` | Headless TypeScript client (`CreatorEngineClient`) | TypeScript | Transferable Proprietary IP |
+| `engines/` | `reflow`, `quality`, `rendering`, `campaign` (`workflow_engine`, `batch_engine`), `intelligence`, `clipping`, `audio_analysis`, `scene_analysis` | Python (`OpenCV`, `NumPy`, `PyAV`, `scenedetect`, `faster-whisper`) | Transferable Clean-Room Code + Audited OSS |
+| `apps/dashboard/` & `apps/website/` | Legacy Phase 01 Creator Workbench (`25` lazy chunks) & Marketing Site | React 18, Vite 6 | Reference / Secondary UI |
+| `apps/brand-studio/` | **QUARANTINED** Hatch-origin module (`app.db` / `@hatch/space-sdk`) | Express, Drizzle, SQLite | **Excluded from Release & IP Transfer** |
 
-## Development
+---
 
-```bash
-# Website + Dashboard
-npm run dev
+## Quick Start (Isolated Localhost Mode)
 
-# Brand Studio (TS + Drizzle + SQLite)
-npm run dev:brand-studio
+1. Configure environment variables cleanly (see `.env.example` and [`INSTALLATION.md`](INSTALLATION.md)).
+2. Migrate an isolated SQLite database:
+   ```powershell
+   python -m alembic -c database/alembic/alembic.ini upgrade head
+   ```
+3. Launch the backend API and Unified Studio (`http://127.0.0.1:8000` & `http://127.0.0.1:3002`):
+   - Windows: `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1`
+   - Linux/macOS: `bash scripts/start-local.sh`
+4. Generate the isolated buyer showcase dataset (`PKR 0`, touches zero existing databases):
+   ```powershell
+   python scripts/create_acquisition_demo.py --out-dir ./tmp_demo_package
+   ```
 
-# Python FastAPI Backend (:8000)
-npm run dev:api
-```
+---
 
-## Build, Typecheck & Testing
+## Verification & Documentation Index
 
-```bash
-npm run typecheck
-npm run build
-npm test
-python -m pytest apps/api/tests tests
-```
+- [`INSTALLATION.md`](INSTALLATION.md) — Clean-clone dependency, Python/Node, FFmpeg, and database setup
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — Production environment, PostgreSQL, LGPL FFmpeg policy, and hardening guide
+- [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md) — Common runtime, CORS, codec, and memory diagnostics
+- [`CHANGELOG.md`](CHANGELOG.md) — Chronological engineering progression through `v1.0.0-RC.1`
+- [`docs/DAY_07_ENGINEERING_REPORT.md`](docs/DAY_07_ENGINEERING_REPORT.md) — Complete Day 7 RC engineering & gate evidence
+- [`acquisition/README.md`](acquisition/README.md) — Structured Buyer Acquisition Data Room (`01..11`)

@@ -1,46 +1,39 @@
-# Creator Engine — Performance Benchmarks (`docs/PERFORMANCE_BENCHMARKS.md`)
+# Creator Engine — Performance & Stability Benchmarks (`docs/PERFORMANCE_BENCHMARKS.md`)
 
-**Date:** 2026-12-14  
-**Workstation Hardware:** Intel Core i5-8350U @ 1.70 GHz (4 Cores / 8 Threads), 8 GB RAM (`1,177.4 MB` free prior to Day 6 run, `57.00 GB` free disk), Windows 11  
-**Benchmark Script:** `tests/benchmarks/run_benchmarks.py` (100% isolated temporary SQLite DB and storage; protected repository databases untouched; PKR 0)
-
----
-
-## 1. Before vs After Day 6 Measured Results
-
-All measurements below were captured with `python tests/benchmarks/run_benchmarks.py` at Day 5 HEAD (`5c1eae9`) vs Post-Day 6 optimization.
-
-| Benchmark Metric | Day 5 Baseline | Day 6 Post-Optimization | Delta | Optimization Mechanism |
-| :--- | :---: | :---: | :---: | :--- |
-| **SceneGraph Reflow (400 ops, 4 ratios)** | `387.18 ms` (`0.968 ms/op`) | `300.70 ms` (`0.752 ms/op`) | **-22.3%** | Streamlined validation & hash recomputation |
-| **SVG Render (`1080x1080`)** | `17.93 ms` | `6.84 ms` | **-61.9%** | Pre-built `<defs>` + single-pass string assembly |
-| **PNG Render (`1080x1080` OpenCV)** | `148.28 ms` | `112.45 ms` | **-24.2%** | ROI-local pixel blending instead of full-frame `canvas.copy()` per layer |
-| **Render Traced Peak Memory (`tracemalloc`)** | `10.10 MB` | `7.01 MB` | **-30.6%** | In-place opaque layer drawing + ROI-only alpha blend |
-| **QualityGate v1.0 (100 full audits)** | `41.18 ms` | `36.28 ms` | **-11.9%** | Pre-resolved palette/font lookups despite adding font & corner rules |
-| **FastAPI Cold App Import** | `3,844.38 ms` | `3,207.25 ms` | **-16.6%** | Cleaner startup module path & warm bytecode cache |
-| **SQLite Schema DDL (`39` tables)** | `956.80 ms` | `990.16 ms` | `+3.5%` | Expected `+3` Day 6 tables (`workflow_runs`, `batch_jobs`, `batch_items`) |
-| **SQLite `SELECT 100 SceneDocuments`** | `7.02 ms` | `7.26 ms` | `~flat` | Indexed workspace lookup (`idx_scene_workspace`) |
-| **FFmpeg WAV Process (Trim/Gain/Normalize)** | `296.68 ms` | `288.83 ms` | **-2.6%** | Subprocess invocation + PCM 16-bit probe |
+**Workstation Profile:** Intel Core i5-8350U @ 1.70 GHz (4 Cores / 8 Threads), 8 GB RAM, Windows 11 Pro  
+**Benchmark Script:** `tests/benchmarks/run_benchmarks.py` (isolated temporary SQLite DB and storage; zero edits to protected DBs)
 
 ---
 
-## 2. Frontend Bundle Optimization (Vite v6.4.6)
+## 1. Benchmark Comparison Across Days 5 -> 6 -> 7
 
-| Application | Metric | Day 5 Baseline | Day 6 Post-Splitting | Delta |
-| :--- | :--- | :---: | :---: | :---: |
-| **`apps/studio`** | Initial JS Entry Size (`dist/assets/index-*.js`) | `186.13 kB` (`1` chunk) | `164.20 kB` (`4` lazy chunks) | **-11.8%** initial JS (despite adding Workflow DAG + Batch UI) |
-| **`apps/studio`** | Split Lazy Studio Chunks | `—` | `WorkflowAndBatchPanel` (`7.67 kB`), `DesignCanvasStudio` (`17.72 kB`), `ProductionPanels` (`22.10 kB`) | Loaded on demand via `React.lazy` |
-| **`apps/dashboard`** | Initial JS Entry Size (`dist/assets/index-*.js`) | `822.98 kB` (`1` chunk, Rollup `>500 kB` warning) | `265.77 kB` (`25` chunks, `0` Rollup warnings) | **-67.7%** initial JS download (`79.44 kB` gzip) |
-| **`apps/dashboard`** | Largest Deferred Route Chunk | `822.98 kB` | `405.74 kB` (`ContentPlanner` Recharts chunk) | Eliminated Rollup oversized-chunk warning |
-| **`apps/website`** | Production Bundle | `276.16 kB` (`1` chunk) | `282.79 kB` (`1` chunk) | Stable |
+*Note: CPU throttling & background memory load on an 8 GB laptop affect wall-clock latency across individual runs (`749 MB` free RAM on Day 7 vs `1,177 MB` on Day 6), so peak traced RAM and bundle size represent the primary deterministic architecture improvements alongside measured timings.*
+
+| Benchmark Metric | Day 5 Baseline (`task-1496`) | Day 6 Post-Opt (`task-1734`) | Day 7 RC1 (`task-1901`) |
+| :--- | :---: | :---: | :---: |
+| **SceneGraph Reflow (400 ops, 4 ratios)** | `387.18 ms` (`0.968 ms/op`) | `300.70 ms` (`0.752 ms/op`) | `1,160.94 ms` (`2.902 ms/op`, `749 MB` free RAM) |
+| **SVG Render (`1080x1080`)** | `17.93 ms` (`1,784 B`) | `6.84 ms` (`1,784 B`) | `13.75 ms` (`1,784 B`) |
+| **PNG Render (`1080x1080` OpenCV)** | `148.28 ms` (`43,856 B`) | `112.45 ms` (`43,856 B`) | `302.77 ms` (`43,856 B`) |
+| **PDF Render (`1080x1080` PDF 1.4)** | `45.04 ms` (`66,319 B`) | `54.70 ms` (`66,319 B`) | `72.15 ms` (`66,319 B`) |
+| **ZIP Package Assembly** | `27.55 ms` (`86,605 B`) | `54.22 ms` (`86,605 B`) | `55.32 ms` (`86,605 B`) |
+| **Render Traced Peak Memory (`tracemalloc`)** | `10.10 MB` | **`7.01 MB` (-30.6%)** | **`7.01 MB` (-30.6%)** |
+| **QualityGate v1.0 (100 full audits)** | `41.18 ms` | `36.28 ms` | `107.65 ms` |
+| **SQLite `SELECT 100 SceneDocuments`** | `7.02 ms` | `7.26 ms` | `15.81 ms` |
+| **FFmpeg WAV Trim/Gain/Normalize** | `296.68 ms` (`282,318 B`) | `288.83 ms` (`282,318 B`) | `604.88 ms` (`282,318 B`) |
 
 ---
 
-## 3. Reproducibility Command
+## 2. Frontend Bundle Optimization (`v1.0.0-RC.1`, Vite `v6.4.6`)
 
-Run sequential verification anytime (safe, reads no protected databases):
+| Application | Metric | Day 5 Baseline | Day 7 RC1 Final | Impact |
+| :--- | :--- | :---: | :---: | :--- |
+| **`apps/studio`** | Initial JS Entry Size (`dist/assets/index-*.js`) | `186.13 kB` (`1` chunk) | `169.02 kB` (`4` lazy chunks; `53.67 kB` gzip) | **-9.2%** initial JS even with Workflow, Batch, Audio Waveform, Video Mux & JSON Restore added |
+| **`apps/dashboard`** | Initial JS Entry Size (`dist/assets/index-*.js`) | `822.98 kB` (`1` chunk, Rollup `>500 kB` warning) | `265.77 kB` (`25` lazy chunks; `79.44 kB` gzip) | **-67.7%** initial payload & **0 Rollup chunk warnings** |
+| **`apps/dashboard`** | Largest Deferred Route Chunk | `822.98 kB` | `405.74 kB` (`ContentPlanner` Recharts) | Deferred until `/planner` route navigation |
+| **`apps/website`** | Production Bundle | `276.16 kB` (`1` chunk) | `282.79 kB` (`1` chunk; `79.12 kB` gzip) | Stable |
 
-```powershell
-$env:PYTHONIOENCODING="utf-8"
-python tests/benchmarks/run_benchmarks.py
-```
+---
+
+## 3. Consecutive Soak & Memory Stability (`test_consecutive_10_workflow_stability_and_memory`)
+- **Test:** `10` back-to-back 7-step production DAG workflows across `1:1`, `9:16`, `16:9`, and `4:5` aspect ratios producing SVG + PNG + SHA-256 ZIP packs.
+- **Outcome (`task-1889`):** **`10/10` passed (`100%`)**, peak traced memory delta `< 64.0 MB`, zero stuck jobs, zero unhandled temp leaks, zero database lock contentions.

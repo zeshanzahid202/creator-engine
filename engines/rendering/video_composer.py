@@ -70,6 +70,8 @@ async def compose_video_timeline(
     aspect_ratio: str = "9:16",
     overlay_text: Optional[str] = None,
     overlay_image_path: Optional[str] = None,
+    audio_path: Optional[str] = None,
+    audio_volume: float = 0.85,
     transition_sec: float = 0.0,
     video_codec: Optional[str] = None,
     audio_codec: Optional[str] = None,
@@ -161,7 +163,18 @@ async def compose_video_timeline(
             filter_parts.append(f"{video_label}null[vout]")
             video_label = "[vout]"
 
-        cmd.extend(["-filter_complex", ";".join(filter_parts), "-map", video_label, "-an", *profile.output_args, output_path])
+        has_audio_track = bool(audio_path and os.path.isfile(audio_path))
+        map_args: List[str] = ["-map", video_label]
+        if has_audio_track:
+            cmd.extend(["-i", audio_path])  # type: ignore[arg-type]
+            aud_idx = next_input_idx
+            vol = max(0.0, min(3.0, float(audio_volume)))
+            filter_parts.append(f"[{aud_idx}:a]volume={vol:.2f}[aout]")
+            map_args.extend(["-map", "[aout]", "-shortest"])
+        else:
+            map_args.append("-an")
+
+        cmd.extend(["-filter_complex", ";".join(filter_parts), *map_args, *profile.output_args, output_path])
         await run_async_command(cmd, timeout_seconds=300.0)
 
     if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
@@ -177,6 +190,7 @@ async def compose_video_timeline(
         "width": target_w,
         "height": target_h,
         "clip_count": len(clips),
+        "has_audio": has_audio_track,
         "container": profile.container,
         "video_codec": profile.video_codec,
     }

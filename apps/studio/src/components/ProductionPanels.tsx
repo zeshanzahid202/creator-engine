@@ -460,6 +460,8 @@ export function AssetsAudioVideoPanel({
   const [videoTrimStart, setVideoTrimStart] = useState(0);
   const [videoTrimEnd, setVideoTrimEnd] = useState(3);
   const [videoOverlayText, setVideoOverlayText] = useState("Creator Engine Render");
+  const [videoOverlayImageAssetId, setVideoOverlayImageAssetId] = useState("");
+  const [videoAudioAssetId, setVideoAudioAssetId] = useState("");
   const [videoContainer, setVideoContainer] = useState("webm");
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
   const [videoOutputName, setVideoOutputName] = useState<string>("");
@@ -497,6 +499,8 @@ export function AssetsAudioVideoPanel({
         aspect_ratio: videoAspectRatio,
         container: videoContainer,
         overlay_text: videoOverlayText || undefined,
+        overlay_image_asset_id: videoOverlayImageAssetId || undefined,
+        audio_asset_id: videoAudioAssetId || undefined,
       });
       const blob = await client.fetchBinary(res.data.download_url);
       if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
@@ -678,6 +682,30 @@ export function AssetsAudioVideoPanel({
           <div>
             <label className="ce-label">Text Overlay Badge</label>
             <input className="ce-input" value={videoOverlayText} onChange={(e) => setVideoOverlayText(e.target.value)} />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div>
+              <label className="ce-label">Image Overlay (Optional)</label>
+              <select className="ce-select" value={videoOverlayImageAssetId} onChange={(e) => setVideoOverlayImageAssetId(e.target.value)}>
+                <option value="">-- None --</option>
+                {assets
+                  .filter((a) => a.mime_type.startsWith("image/"))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>{a.file_name}</option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Audio Track (Optional)</label>
+              <select className="ce-select" value={videoAudioAssetId} onChange={(e) => setVideoAudioAssetId(e.target.value)}>
+                <option value="">-- Muted (-an) --</option>
+                {assets
+                  .filter((a) => a.mime_type.startsWith("audio/"))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>{a.file_name}</option>
+                  ))}
+              </select>
+            </div>
           </div>
           <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleComposeVideo}>
             Render Video Timeline Export

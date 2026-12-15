@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
-import type { SceneGraphV1, SceneLayer } from "@creator-engine/scene-engine";
+import { validateSceneGraph, type SceneGraphV1, type SceneLayer } from "@creator-engine/scene-engine";
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
 
@@ -353,6 +353,20 @@ export function DesignCanvasStudio({
     URL.revokeObjectURL(href);
   };
 
+  const handleImportSceneJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !activeSceneId) return;
+    try {
+      const text = await file.text();
+      const parsed = validateSceneGraph(JSON.parse(text));
+      mutateDraft(() => parsed);
+      onNotify(`Recovered SceneGraph JSON (${parsed.layers.length} layers). Click "Save Revision" to persist.`);
+    } catch (err) {
+      onNotify(`Invalid scene backup file: ${(err as Error).message}`, true);
+    }
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -428,9 +442,13 @@ export function DesignCanvasStudio({
           <button className="ce-btn" type="button" disabled={busy || !draft} onClick={handleFixQuality}>
             Auto-Fix QG
           </button>
-          <button className="ce-btn" type="button" disabled={!draft} onClick={handleDownloadSceneJson}>
+          <button className="ce-btn" type="button" disabled={!draft} onClick={handleDownloadSceneJson} aria-label="Download scene JSON backup">
             JSON Backup
           </button>
+          <label className="ce-btn" style={{ cursor: activeSceneId ? "pointer" : "not-allowed" }} title="Restore a validated .scene.json backup into the current editor">
+            Restore JSON
+            <input type="file" accept=".json,.scene.json" hidden disabled={!activeSceneId} onChange={handleImportSceneJson} />
+          </label>
           <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !draft} onClick={handleSaveRevision} title="Ctrl+S">
             Save Revision
           </button>

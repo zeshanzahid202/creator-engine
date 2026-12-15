@@ -60,10 +60,17 @@ app.add_middleware(
 app.add_middleware(RequestIDMiddleware)
 
 # Safe Global Exception Handlers
+def _cors_headers_for_request(request: Request) -> dict[str, str]:
+    origin = request.headers.get("origin", "")
+    if origin and origin in settings.ALLOWED_ORIGINS:
+        return {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"}
+    return {}
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
         content={
             "success": False,
             "error": {
@@ -71,7 +78,8 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
                 "message": "Invalid request parameters.",
                 "details": exc.errors()
             }
-        }
+        },
+        headers=_cors_headers_for_request(request),
     )
 
 @app.exception_handler(Exception)
@@ -87,7 +95,8 @@ async def global_exception_handler(request: Request, exc: Exception):
                 "message": "An unexpected server error occurred. Request ID logged.",
                 "request_id": req_id
             }
-        }
+        },
+        headers=_cors_headers_for_request(request),
     )
 
 # Mount API v1 Router

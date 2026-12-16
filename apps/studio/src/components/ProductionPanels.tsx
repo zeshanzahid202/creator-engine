@@ -86,19 +86,19 @@ export function BrandStudioPanel({
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <div>
-            <label className="ce-label">Primary Hex</label>
+            <label className="ce-label">Primary Hex ({primary})</label>
             <input className="ce-input" type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} />
           </div>
           <div>
-            <label className="ce-label">Accent Hex</label>
+            <label className="ce-label">Accent Hex ({accent})</label>
             <input className="ce-input" type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
           </div>
           <div>
-            <label className="ce-label">Background Hex</label>
+            <label className="ce-label">Background Hex ({bgHex})</label>
             <input className="ce-input" type="color" value={bgHex} onChange={(e) => setBgHex(e.target.value)} />
           </div>
           <div>
-            <label className="ce-label">Text Primary Hex</label>
+            <label className="ce-label">Text Primary Hex ({textHex})</label>
             <input className="ce-input" type="color" value={textHex} onChange={(e) => setTextHex(e.target.value)} />
           </div>
         </div>
@@ -566,7 +566,7 @@ export function AssetsAudioVideoPanel({
 
   return (
     <div className="ce-grid-2">
-      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+      <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
         <h2 style={{ margin: 0, fontSize: 16 }}>Asset Library ({assets.length})</h2>
         <div>
           <label className="ce-label">Upload Image (PNG/JPEG/WEBP), Audio (WAV/MP3/OGG), or Video (MP4/WEBM)</label>
@@ -620,7 +620,7 @@ export function AssetsAudioVideoPanel({
             <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeOutSec} onChange={(e) => setFadeOutSec(Number(e.target.value))} />
           </div>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="ce-btn" type="button" disabled={busy || !selectedAssetId} onClick={handleLoadWaveform}>
             Analyze Waveform
           </button>
@@ -795,7 +795,7 @@ export function ReviewApprovalPanel({
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <input
                   className="ce-input"
-                  style={{ flex: 1 }}
+                  style={{ flex: "1 1 200px", minWidth: 0 }}
                   placeholder="Add review comment..."
                   value={commentText[r.id] || ""}
                   onChange={(e) => setCommentText((p) => ({ ...p, [r.id]: e.target.value }))}

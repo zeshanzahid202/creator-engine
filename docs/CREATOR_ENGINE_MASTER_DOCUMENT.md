@@ -1,45 +1,33 @@
 # CREATOR ENGINE — Authoritative Product Master Document (`docs/CREATOR_ENGINE_MASTER_DOCUMENT.md`)
 
-**Version:** `Creator Engine v1.0.0-RC.1` (`Internal Release Candidate`, Frozen `2026-12-16`)  
-**Owner:** UniEraX *(Standalone Build-to-Sell Technology Asset — Parent Company & Remaining Products Excluded)*  
-**Development Expenditure:** **PKR 0** Additional Cash Spend (`Days 1–14`)  
-
-> **Truth-in-Documentation Rule:** Verified present capabilities (`VERIFIED`) are strictly separated from unimplemented roadmap features (`PLANNED / NOT IMPLEMENTED`). Zero invented traction, customers, or patent claims appear below.
+**Version:** `Creator Engine v1.0.0-RC.1` (`Internal Release Candidate`, Final Audit `2026-12-16`)  
+**Owner:** UniEraX *(Standalone Build-to-Sell Technology Asset — Parent Company & Remaining Six Products Excluded)*  
+**Additional Expenditure:** **`PKR 0`**  
 
 ---
 
-## 1. Product Identity, Mission, Vision & Commercial Model
-- **Product Identity:** Creator Engine — standalone, brand-governed creative automation software platform (`@creator-engine/*` + `apps/studio` + `apps/api` + `engines/*`). White-label rebrandable via `DEFAULT_WHITE_LABEL_CONFIG`.
-- **Mission:** Provide technical buyers (`DAM`, `Brand Portals`, `Creative Automation`, `MarTech`, `White-Label Agencies`) with an independently owned, clean-room SceneGraph + BrandDNA + Workflow DAG production engine eliminating per-seat external render SaaS dependencies.
-- **Vision *(Long-Term Product Expansion)*:** Extend the clean-room core (`v1.0.0-RC.1`) with distributed Redis/Celery workers, interactive `Smart Clipping` & pixel-brush `Image Studio` tabs inside `apps/studio`, cloud object storage adapters (`S3/GCS`), and buyer-integrated AI media/publishing channels.
-- **Commercial Business Model:** **Build-to-Sell** exclusive acquisition of Creator Engine's software source, schemas, SDK, docs, and proprietary IP (`Schedule A`), generating founder liquidity for **UniEraX** and its remaining six independent products (`Schedule B` excluded).
-- **Target Acquirers:** International Enterprise Brand Portals (`Frontify`, `Papirfly`), Cloud DAM Leaders (`Bynder`, `Canto`), Programmable Media APIs (`Cloudinary`, `Mux`), Creative Automation (`Smartly.io`, `Photoroom`, `Channable`), MarTech/DXPs (`HubSpot`, `Acquia`), and Agency White-Label Platforms (`Vendasta`, `Brandtech Group`).
+## 1. Product Identity, Mission & Target Commercial Model
+- **Product Identity:** Creator Engine — brand-governed creative automation software (`@creator-engine/*` packages, `apps/studio` React/TS UI, `apps/api` FastAPI REST backend, `apps/worker` async executor, `engines/*` pure domain modules). Instant white-label config via `DEFAULT_WHITE_LABEL_CONFIG`.
+- **Mission & Use Case:** Provide DAM, Brand Portal, Creative Automation, MarTech, and Agency SaaS vendors with an owned, clean-room SceneGraph + BrandDNA + Workflow DAG production engine eliminating per-seat SaaS fees and vendor lock-in.
+- **Business Model:** Outright strategic IP & software acquisition (`Schedule A`), cleanly firewall-separated (`Schedule B`) from **UniEraX**, **Business OS**, **OneCity**, **Q-SAFE**, and **AIX-500**.
 
 ---
 
-## 2. Verified Studio Inventory Summary (`9` Live Clean-Room / `3` Partial / `3` Not Implemented)
-- **Fully Functional (`9` in `apps/studio`):** `Design Studio` (`SVG/PNG/JPEG/PDF`), `Brand Studio` (`BrandDNA v1.0`), `Campaign Studio` (`Campaign Factory`), `Writing Studio`, `Asset Library`, `Video Studio` (`WebM VP9/Opus`, `CB-01` LGPL runtime req.), `Audio Studio` (`WAV` + 64-bin waveforms), `AI Automation Studio` (`Workflow DAG` + `Batch CSV`), `Collaboration & Review Studio` (5-role RBAC + approvals).
-- **Partially Functional (`3`):** `Image Studio` (OpenCV/PIL backend ops without pixel-brush UI), `Smart Clipping Studio` (RBAC-hardened `/api/v1/clipping/*` backend exists; legacy UI un-unified in `apps/dashboard`), `Creator Analytics` (`UsageEvent` server metrics vs legacy static charts).
-- **Not Implemented (`3` — Excluded from Current Capabilities):** `AI Video Studio` (text-to-video diffusion), `Animation Studio` (keyframes/Lottie), `Publishing Studio` (`MultiPublishing.jsx` is mock UI without live social OAuth APIs).
+## 2. Architecture, Clean-Room Metrics & Core Technologies
+- **Clean-Room Repository Footprint (`2026-12-16` Post-Fix Verified):** **`150` core source files · `25,143 LOC`** (`Python 19,773`, `TSX 2,579`, `TS 1,140`, `SQL 628`, `JS 365`, `CSS 281`, `JSX 245`, `PS1 42`, `INI 40`, `Shell 38`, `HTML 12`). Excluded legacy UI (`apps/dashboard`, `apps/website`: `58` files) & quarantined Hatch sandbox (`apps/brand-studio`: `21` files).
+- **API & Persistence Surface:** **`80` OpenAPI paths / `92` HTTP operations**; **`38` SQLAlchemy ORM tables / `39` migrated SQLite tables** (`alembic 0001..0003`, PostgreSQL-compatible dialect).
+- **Startup & Local Evaluation URLs:** Single-command scripts [`scripts/start-local.ps1`](../scripts/start-local.ps1) (Windows) and [`scripts/start-local.sh`](../scripts/start-local.sh) (Linux/macOS) boot isolated SQLite + `127.0.0.1:8000` API + `127.0.0.1:3002` Clean-Room Studio UI.
+- **Five Proprietary Clean-Room Engines:**
+  1. **`SceneGraph v1.0` & 5-Stage Reflow (`engines/reflow/`, `packages/scene-engine`):** Python/TS schema parity, affine geometry, `$dna.*` token bindings, `PLATFORM_SAFE_ZONES`, SHA-256 scene hash, revision restore (`1:1`, `9:16`, `16:9`, `4:5`).
+  2. **`BrandDNA v1.0` & `QualityGate` (`engines/quality/`, `packages/brand-engine`):** Palette semantics, WCAG contrast auditing, lexical `restrictedWords` & `maxHeadlineWords` checks, safe-zone collision fixes.
+  3. **Creative Production Engine (`engines/campaign/`):** Stateful 7-step `WorkflowRun` DAG (`retry-from-step`, cancel) + CSV/JSON `BatchJob` variable substitution + `Campaign Factory` ZIP bundling.
+  4. **AI Provider Registry (`engines/intelligence/provider_registry.py`):** Unified `PROMPT_VERSION = "v1.1.0"` adapter for offline `deterministic` engine, local `Ollama`, `BYOK` OpenAI-compatible, and Google `Gemini` — never fabricates neural outputs when external providers are offline.
+  5. **Rendering & Media Engine (`engines/rendering/`):** XML-escaped SVG, OpenCV/NumPy PNG/JPEG (`7.01 MB` traced RAM peak), pure-Python PDF 1.4, SHA-256 ZIP packs, WAV extraction/gain/high-pass/normalize/fade/mix + 96-bin waveforms, and async FFmpeg `WebM` VP9/Opus composition & `9:16` reframe (`MEDIA_REQUIRE_LGPL=true`).
 
 ---
 
-## 3. Architecture, Core Engines & Technology Stack
-- **Clean-Room Repository Footprint:** **`148` core files · `24,740 LOC`** (`Python 19,485`, `TSX/TS 3,679`, `SQL 628`, `JS/CSS/HTML/scripts 948`).
-- **Frontend Stack:** React `18.3.1`, TypeScript `5.9.3`, Vite `6.4.6` (`apps/studio` bundled in `4` lazy chunks, `169.02 kB` main entry), plus monorepo packages `@creator-engine/{shared-contracts,scene-engine,brand-engine,sdk}`.
-- **Backend & Persistence Stack:** Python `3.14.5`, FastAPI `0.163.1` (**`80` OpenAPI paths / `92` HTTP operations**), SQLAlchemy `2.1.9` async, Alembic `1.20.1` (**`38` ORM tables / `39` SQLite runtime tables** across migrations `0001..0003`), PostgreSQL-compatible dialect + embedded SQLite WAL mode.
-- **Five Core Engines (`engines/*`):**
-  1. **`SceneGraph v1.0` & 5-Stage Reflow (`engines/reflow/`, `packages/scene-engine`):** Python/TS schema parity, affine transforms, `$dna.*` token bindings, `PLATFORM_SAFE_ZONES`, SHA-256 scene hashing, undo/version restoration across `1:1`, `9:16`, `16:9`, `4:5`.
-  2. **`BrandDNA v1.0` & Explainable `QualityGate` (`engines/quality/`, `packages/brand-engine`):** Machine-readable semantic palette, WCAG contrast calculation, lexical `restrictedWords` & `maxHeadlineWords` checks, safe-zone collision detection, automated remediation endpoints.
-  3. **Creative Production Engine (`engines/campaign/`):** Stateful 7-step `WorkflowRun` DAG (`retry-from-step`, cancel) + CSV/JSON `BatchJob`/`BatchItem` substitution + `Campaign Factory` orchestrating Brief -> Copy -> Multi-Ratio Scenes -> QualityGate -> Review -> ZIP bundle.
-  4. **AI Provider Architecture (`engines/intelligence/provider_registry.py`):** Unified `PROMPT_VERSION = "v1.1.0"` adapter for offline `deterministic` engine, local `Ollama` (`127.0.0.1:11434`), `BYOK` OpenAI-compatible, and Google `Gemini` — never fakes generative outputs when external LLMs are offline.
-  5. **Rendering & Media Engine (`engines/rendering/`):** XML-escaped SVG, OpenCV/NumPy PNG/JPEG (`7.01 MB` traced RAM peak), pure-Python PDF 1.4, SHA-256 ZIP bundling, WAV extraction/gain/normalize/mix/64-bin waveforms, and configurable async `FFMPEG_PATH` WebM composer/reframer (`MEDIA_REQUIRE_LGPL=true`, `MEDIA_ALLOW_GPL_CODECS=false`).
-- **Security Architecture (`app/core/`):** RFC-9106 **Argon2id** (`m=65536`), HS256/512 JWT + DB `RevokedToken`, server-side 5-role workspace RBAC across all resources, `realpath` traversal containment blocking executables/SVG uploads, `0` npm vulns, `0` git secret hits (`SEC-01..05` multi-node hardening items documented).
-
----
-
-## 4. Installation, Benchmarks, IP, Licensing & Commercial Summary
-- **Independent Clean-Checkout Install (`2026-12-16`):** Clean `448`-file package extracted, migrated (`39` tables, `10.18s`), booted (`13.53s`), ran Campaigns/Batch/Writing + warm restart project recovery (`11.28s`) in **`56.93s` total** on Windows 11 i5-8350U `8 GB` RAM (`$0` infra cost; self-hosted cloud baseline `$24–$48/mo` DigitalOcean). Linux/container CI unverified on bare metal locally (`PKR 0` workstation constraint).
-- **14-Day Provenance & Clean-Room Isolation:** Quarantined `apps/brand-studio/` (`@hatch`, `21` files) and legacy `apps/dashboard/` (`58` files w/ `apps/website`) are cleanly separated. `SBOM_RELEASE_RC1.cdx.json` indexes **`358` components**.
-- **Commercial Reality & Valuation (`$0 ARR`):** **`0` paying users, `0` outbound messages sent, `0` replies, `0` offers**. Valuation ranges (`USD`, non-guaranteed, owner authority): `$10K–$25K` un-cleared distressed | `$35K–$65K` conservative clean | **`$75K–$140K` base strategic** (`$125K` Option C ask / `$85K` Option B carve-out / `$50K` floor) | `$150K–$275K+` contingent on pilots.
-- **Open Blockers Preventing Immediate Closing (`P0`):** `CB-05` Signed Founder IP Assignment Deed, `CB-01/02` Buyer LGPL FFmpeg CI proof & codec patent counsel review, `CB-03` Python media wheel DLL notice review, `0` outbound domain DNS / pilot launch.
+## 3. Verified Studio Summary (`9` Live Clean-Room / `3` Partial / `3` Not Implemented)
+- **Fully Functional (`9`):** `Design Studio`, `Brand Studio`, `Campaign Studio`, `Writing Studio`, `Asset Library`, `Video Studio` (`WebM`, `CB-01` LGPL runtime req.), `Audio Studio` (`WAV` + waveforms), `AI Automation` (`Workflows` + `Batch`), `Collaboration & Review`.
+- **Partially Functional (`3`):** `Image Studio` (OpenCV/PIL backend ops without brush UI), `Smart Clipping Studio` (hardened `/api/v1/clipping/*` API only), `Creator Analytics` (`UsageEvent` counters vs legacy mocks).
+- **Not Implemented (`3`):** `AI Video Generation`, `Animation Studio`, `Publishing Studio` (`OAuth` social auto-posting absent).
+*(Full per-studio audit & live UI proofs reside in [FINAL_FUNCTIONALITY_MATRIX.md](FINAL_FUNCTIONALITY_MATRIX.md); verified runtime metrics & engineering completion score **`78.5 / 100`** reside in [FINAL_ENGINEERING_REPORT.md](FINAL_ENGINEERING_REPORT.md); IP, valuation & pipeline status reside in [FINAL_COMMERCIAL_READINESS.md](FINAL_COMMERCIAL_READINESS.md); open `P0/P1/P2` blockers reside in [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md).)*

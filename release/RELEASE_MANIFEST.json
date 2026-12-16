@@ -2,12 +2,12 @@
   "product": "Creator Engine",
   "version": "v1.0.0-RC.1",
   "classification": "INTERNAL EVALUATION ONLY (CB-01..05 OPEN \u2014 NOT FOR EXTERNAL DISTRIBUTION)",
-  "git_head": "6ae663fef9dbf5e4b973b2e654a3a4e046ee3c70",
-  "generated_at_utc": "2026-12-16T09:26:29.748827+00:00",
+  "git_head": "c9c00c41791dbfcb0f91147f7d6f3e57de2e0d05",
+  "generated_at_utc": "2026-12-16T10:03:29.391034+00:00",
   "archive_file": "creator-engine-v1.0.0-RC.1.zip",
-  "archive_size_bytes": 7032453,
-  "archive_sha256": "7e540f0b298c2f83df4312d9d2e5e5850681611550602e75dae71a6f52b23631",
-  "included_file_count": 464,
+  "archive_size_bytes": 7040248,
+  "archive_sha256": "9b53490303def7f0f7f93acb2a838351f45435a46900b70ec95eccefe0d2a5c8",
+  "included_file_count": 466,
   "excluded_tracked_count": 79,
   "excluded_rules": [
     "apps/brand-studio/",
@@ -312,7 +312,7 @@
     {
       "path": "SBOM_RELEASE_RC1.cdx.json",
       "size_bytes": 351489,
-      "sha256": "4d26b8e3b4a4d73122720998165b8a5412834630c972559daa32883519fa581f"
+      "sha256": "573c69635800a7952014a69217900feb0534360fcd7cbfd6ba0ce1755a02b3cf"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -1171,8 +1171,8 @@
     },
     {
       "path": "apps/studio/src/App.tsx",
-      "size_bytes": 22143,
-      "sha256": "e8975792cf5edfc63f9fcfe98ac0443de8421fcd1066da7161b833d50376f881"
+      "size_bytes": 23786,
+      "sha256": "0c2ead4189c9c6c6f4059746f9a92710616591ce75b62bd2afbfe0e69c289173"
     },
     {
       "path": "apps/studio/src/components/DesignCanvasStudio.tsx",
@@ -1181,8 +1181,8 @@
     },
     {
       "path": "apps/studio/src/components/ProductionPanels.tsx",
-      "size_bytes": 35489,
-      "sha256": "7fd01a19ffd5f62392358f6845bf530fb0dcc6f6057bcb5c55369dcc890c1185"
+      "size_bytes": 35598,
+      "sha256": "1d8967d7d5327662777c0d78a36e1e37c2bdaaf9425743e3b3f80dd5572089c9"
     },
     {
       "path": "apps/studio/src/components/WorkflowAndBatchPanel.tsx",
@@ -1196,8 +1196,8 @@
     },
     {
       "path": "apps/studio/src/styles.css",
-      "size_bytes": 4302,
-      "sha256": "90c1b5b44aa2f1658034ebc15de70cf3c475a9ae0f67ac3fa71fc1ccf92fe013"
+      "size_bytes": 4875,
+      "sha256": "3d154681ee51966e7347646ab5875cea714c9c368c70680db8bfb0a47912badd"
     },
     {
       "path": "apps/studio/src/vite-env.d.ts",
@@ -1526,8 +1526,8 @@
     },
     {
       "path": "docs/CREATOR_ENGINE_MASTER_DOCUMENT.md",
-      "size_bytes": 7157,
-      "sha256": "c930c24b50da52f503e49bed9e88e87b350194910604267c35b35bd7bfe5cc1f"
+      "size_bytes": 4582,
+      "sha256": "3f1f847a4d6368a03a7d7e637f0248e2b81ae77227347990810917e9dba3ad6a"
     },
     {
       "path": "docs/DATABASE-ERD.md",
@@ -1625,9 +1625,19 @@
       "sha256": "b0f32aae8840a6bdac2f0168f2126eb002ba83af74bacc497e7cbeedc2d9c05b"
     },
     {
+      "path": "docs/FINAL_COMMERCIAL_READINESS.md",
+      "size_bytes": 5927,
+      "sha256": "e4bf8e50e891ed4298020afb90e0a6038800e267e0ac94fa98b38d61df1159e3"
+    },
+    {
+      "path": "docs/FINAL_ENGINEERING_REPORT.md",
+      "size_bytes": 9074,
+      "sha256": "ad18eb1f5255b7a366f0425c327c3870e3316a1309afcecc84b27b0877095c1c"
+    },
+    {
       "path": "docs/FINAL_FUNCTIONALITY_MATRIX.md",
-      "size_bytes": 7475,
-      "sha256": "561c5e855afa322229c40b1db7d0ff0eda16e7ee6c6a33995196c114b5497b5a"
+      "size_bytes": 6341,
+      "sha256": "989db4b4c5311d2268a5936a1a6cec755214a1913d006260bf2dde3413af37dc"
     },
     {
       "path": "docs/FINAL_IP_REGISTER.md",
@@ -1796,8 +1806,8 @@
     },
     {
       "path": "docs/REMAINING_BLOCKERS.md",
-      "size_bytes": 4901,
-      "sha256": "5ef55e1858bad635ef9f3e26349d0504151a4234b7c7d7271450fe14efdacd72"
+      "size_bytes": 4641,
+      "sha256": "45763581cbce3bd07a6bc29846b7db1e3f0228415004b5ea273cd61dd7638e9f"
     },
     {
       "path": "docs/SECURITY-ARCHITECTURE.md",
@@ -2261,13 +2271,13 @@
     },
     {
       "path": "release/CHECKSUMS.sha256",
-      "size_bytes": 1465,
-      "sha256": "d859c9f1d3eed4c1d87b3bb8b1e90fcf2a7a16e4c36f8cd93284770d0ecc3757"
+      "size_bytes": 1459,
+      "sha256": "862f730d1edd8f842abcb729ef432e87c7d6013f1f7e3ee44e649145cef0cd78"
     },
     {
       "path": "release/RELEASE_MANIFEST.json",
-      "size_bytes": 84224,
-      "sha256": "fd5433109de2c46f896e6364b131464a5f4c1460ca71b4a195ae109ca0a36a39"
+      "size_bytes": 87052,
+      "sha256": "16b88a030af479c72212968d469ddaa8de8477f61d5a95bd0736b68980758d55"
     },
     {
       "path": "scripts/assemble_acquisition_package.py",

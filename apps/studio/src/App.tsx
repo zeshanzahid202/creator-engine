@@ -65,6 +65,14 @@ export function App(): React.ReactElement {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [projectSearch, setProjectSearch] = useState("");
+  const [hydrating, setHydrating] = useState(Boolean(token));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const selectTab = (nextTab: StudioTab) => {
+    setTab(nextTab);
+    setNotice(null);
+    setMobileMenuOpen(false);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -98,22 +106,31 @@ export function App(): React.ReactElement {
 
   const hydrateWorkspaceData = async (wsId: string) => {
     if (!wsId) return;
-    const [pRes, bRes, aRes, aiRes] = await Promise.all([
-      client.listProjects(wsId),
-      client.listBrands(wsId),
-      client.listMedia(wsId),
-      client.getAiProviderStatus(),
-    ]);
-    setProjects(pRes.data || []);
-    setBrands(bRes.data || []);
-    setAssets(aRes.data || []);
-    setAiStatus(aiRes.data || null);
-    if (!activeProjectId && pRes.data?.length) setActiveProjectId(pRes.data[0].id);
-    if (!activeBrandId && bRes.data?.length) setActiveBrandId(bRes.data[0].id);
+    setHydrating(true);
+    try {
+      const [pRes, bRes, aRes, aiRes] = await Promise.all([
+        client.listProjects(wsId),
+        client.listBrands(wsId),
+        client.listMedia(wsId),
+        client.getAiProviderStatus(),
+      ]);
+      setProjects(pRes.data || []);
+      setBrands(bRes.data || []);
+      setAssets(aRes.data || []);
+      setAiStatus(aiRes.data || null);
+      if (!activeProjectId && pRes.data?.length) setActiveProjectId(pRes.data[0].id);
+      if (!activeBrandId && bRes.data?.length) setActiveBrandId(bRes.data[0].id);
+    } finally {
+      setHydrating(false);
+    }
   };
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setHydrating(false);
+      return;
+    }
+    setHydrating(true);
     client.setAccessToken(token);
     client
       .me()
@@ -125,11 +142,14 @@ export function App(): React.ReactElement {
         if (wsList.length > 0) {
           setActiveWorkspaceId(wsList[0].id);
           await hydrateWorkspaceData(wsList[0].id);
+        } else {
+          setHydrating(false);
         }
       })
       .catch(() => {
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         setToken("");
+        setHydrating(false);
       });
   }, [token]);
 
@@ -228,14 +248,24 @@ export function App(): React.ReactElement {
   return (
     <div className="ce-shell">
       <aside className="ce-sidebar">
-        <div>
-          <strong style={{ fontSize: 16 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
-          <div style={{ fontSize: 11, color: "var(--ce-muted)", marginTop: 2 }}>
-            SceneGraph {SCENE_ENGINE_SCHEMA_VERSION} · BrandDNA {BRAND_ENGINE_SCHEMA_VERSION}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div>
+            <strong style={{ fontSize: 16 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
+            <div style={{ fontSize: 11, color: "var(--ce-muted)", marginTop: 2 }}>
+              SceneGraph {SCENE_ENGINE_SCHEMA_VERSION} · BrandDNA {BRAND_ENGINE_SCHEMA_VERSION}
+            </div>
           </div>
+          <button
+            type="button"
+            className="ce-btn ce-mobile-toggle"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            {mobileMenuOpen ? "Close" : "Studios"}
+          </button>
         </div>
 
-        <nav style={{ display: "grid", gap: 4 }}>
+        <nav className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`}>
           {(
             [
               ["overview", "Workspace Overview"],
@@ -253,14 +283,14 @@ export function App(): React.ReactElement {
               key={id}
               type="button"
               className={`ce-nav-btn ${tab === id ? "active" : ""}`}
-              onClick={() => setTab(id)}
+              onClick={() => selectTab(id)}
             >
               <span>{label}</span>
             </button>
           ))}
         </nav>
 
-        <div style={{ marginTop: "auto", fontSize: 11, color: "var(--ce-muted)", borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
+        <div className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`} style={{ marginTop: "auto", fontSize: 11, color: "var(--ce-muted)", borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
           <div>Account: {userEmail}</div>
           <div style={{ marginTop: 6 }}>API Status: {health ? String(health.status) : "offline"}</div>
         </div>
@@ -268,10 +298,10 @@ export function App(): React.ReactElement {
 
       <div className="ce-main">
         <header className="ce-topbar">
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", minWidth: 0 }}>
             <select
               className="ce-select"
-              style={{ width: 180 }}
+              style={{ width: "clamp(140px, 16vw, 185px)" }}
               aria-label="Active Workspace"
               value={activeWorkspaceId}
               onChange={(e) => {
@@ -288,7 +318,7 @@ export function App(): React.ReactElement {
 
             <select
               className="ce-select"
-              style={{ width: 180 }}
+              style={{ width: "clamp(140px, 16vw, 185px)" }}
               aria-label="Active Project"
               value={activeProjectId}
               onChange={(e) => setActiveProjectId(e.target.value)}
@@ -302,7 +332,7 @@ export function App(): React.ReactElement {
             </select>
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
               Command (Ctrl+K)
             </button>
@@ -316,7 +346,14 @@ export function App(): React.ReactElement {
         </header>
 
         <main className="ce-content">
-          {notice && <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"}>{notice.msg}</div>}
+          {notice && (
+            <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <span>{notice.msg}</span>
+              <button type="button" className="ce-btn" style={{ padding: "2px 8px", fontSize: 11 }} onClick={() => setNotice(null)} aria-label="Dismiss notification">
+                ×
+              </button>
+            </div>
+          )}
           <Suspense fallback={<div className="ce-card">Loading studio workspace module...</div>}>
 
           {tab === "overview" && (
@@ -324,15 +361,15 @@ export function App(): React.ReactElement {
               <div className="ce-grid-3">
                 <div className="ce-card">
                   <div className="ce-label">Persisted Projects</div>
-                  <strong style={{ fontSize: 24 }}>{projects.length}</strong>
+                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : projects.length}</strong>
                 </div>
                 <div className="ce-card">
                   <div className="ce-label">BrandDNA Profiles</div>
-                  <strong style={{ fontSize: 24 }}>{brands.length}</strong>
+                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : brands.length}</strong>
                 </div>
                 <div className="ce-card">
                   <div className="ce-label">Verified Media Assets</div>
-                  <strong style={{ fontSize: 24 }}>{assets.length}</strong>
+                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : assets.length}</strong>
                 </div>
               </div>
 
@@ -504,6 +541,9 @@ export function App(): React.ReactElement {
             >
               <div
                 className="ce-card"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Studio Command Palette"
                 style={{ width: "min(520px, 92vw)", display: "grid", gap: 10 }}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -534,7 +574,7 @@ export function App(): React.ReactElement {
                       type="button"
                       className="ce-nav-btn"
                       onClick={() => {
-                        setTab(id);
+                        selectTab(id);
                         setPaletteOpen(false);
                       }}
                     >

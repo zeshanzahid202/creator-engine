@@ -147,6 +147,18 @@ export interface SceneProvenance {
   migratedFrom?: string | null;
 }
 
+export interface AnimationKeyframe {
+  timeMs: number;
+  value: number;
+  easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "bounceOut";
+}
+
+export interface AnimationTrack {
+  layerId: string;
+  property: "x" | "y" | "x_offset" | "y_offset" | "rotation" | "scaleX" | "scaleY" | "opacity" | "textReveal";
+  keyframes: AnimationKeyframe[];
+}
+
 export interface SceneGraphV1 {
   schemaVersion: typeof SCENE_ENGINE_SCHEMA_VERSION;
   id: string;
@@ -155,6 +167,7 @@ export interface SceneGraphV1 {
   canvas: SceneCanvas;
   layers: SceneLayer[];
   pages?: ScenePage[] | null;
+  animations?: AnimationTrack[] | null;
   provenance: SceneProvenance;
 }
 

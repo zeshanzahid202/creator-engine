@@ -19,9 +19,9 @@
 
 ### Media Processing, Vision & AI Runtime Libraries
 - **faster-whisper (`1.2.1`)**, **ctranslate2 (`4.9.0`)**, **onnxruntime (`1.32.0`)** — **MIT** *(Note: `ctranslate2` bundles `ctranslate2.dll`, `cudnn64_9.dll`, and `libiomp5md.dll`; third-party vendor EULAs for cuDNN and Intel OpenMP require review before binary redistribution — marked `NOASSERTION` in commercial redistribution checks.)*
-- **PyAV / `av` (`19.0.2`)** — **BSD-3-Clause** *(Bundles LGPL-compatible FFmpeg shared libraries and royalty-free codecs `libvpx`, `libopus`, `libSvtAv1Enc`, `libdav1d`, `libwebp`, `libvmaf`, `libvpl`, `libiconv-2`, GCC/libwinpthread runtime libs; verified absent of `x264`/`x265`.)*
+- **PyAV / `av` (`19.0.2` — UNUSED / OPTIONAL IN CLEAN-ROOM CORE)** — **BSD-3-Clause** *(Correction verified 2026-12-16: Prebuilt PyPI `av 19.0.2` wheel on workstation bundles `av.libs/libx264-165-*.dll` and `libx265-*.dll` [GPL-2.0-or-later] alongside LGPL `avcodec-63` libs. Creator Engine core does NOT import `av`; keep `av` commented out in `apps/api/requirements.txt` or compile `av` strictly against `--disable-gpl --disable-nonfree` LGPL FFmpeg.)*
 - **PySceneDetect / `scenedetect` (`0.7.3`)** — **BSD-3-Clause**
-- **OpenCV / `opencv-python` (`5.1.0.95`)** — **Apache-2.0** *(PyPI packaging notice MIT; includes `cv2.pyd` and `opencv_videoio_ffmpeg510_64.dll` subject to `cv2/LICENSE-3RD-PARTY.txt` LGPL/FFmpeg notice duties.)*
+- **OpenCV / `opencv-python` (`5.1.0.95`)** — **Apache-2.0** *(PyPI packaging notice MIT; includes `cv2.pyd` and `opencv_videoio_ffmpeg510_64.dll` subject to `cv2/LICENSE-3RD-PARTY.txt` GNU LGPL v2.1 notice duties.)*
 - **Playwright (`1.60.0`)**, **huggingface_hub (`2.4.0`)**, **tokenizers (`0.23.3`)** — **Apache-2.0**
 - **NumPy**, **SciPy**, **Pandas** — **BSD-3-Clause**
 - **tqdm (`4.70.1`)** — **MPL-2.0 AND MIT**

@@ -8,6 +8,7 @@ import json
 import uuid
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,8 +21,13 @@ from app.models.projects import Project
 from app.schemas.common import APIResponse
 from engines.intelligence.provider_registry import (
     AIProviderUnavailableError,
+    configure_provider_runtime,
+    generate_brand_voice,
+    generate_creative_brief,
     generate_structured_copy,
     get_ai_provider_status,
+    stream_structured_copy,
+    test_provider_connection,
 )
 from engines.quality.brand_dna import find_restricted_terms, validate_brand_dna
 
@@ -230,3 +236,162 @@ async def update_copy_document(
     await db.commit()
     await db.refresh(doc)
     return APIResponse(data=_serialize_copy(doc), message="Copy document updated and brand compliance checked.")
+
+
+class ProviderConfigRequest(BaseModel):
+    workspace_id: str
+    ollama_base_url: Optional[str] = None
+    ollama_model: Optional[str] = None
+    byok_base_url: Optional[str] = None
+    byok_model: Optional[str] = None
+    byok_api_key: Optional[str] = None
+    gemini_model: Optional[str] = None
+    gemini_api_key: Optional[str] = None
+    default_timeout_seconds: Optional[float] = Field(default=None, ge=2.0, le=120.0)
+
+
+class ProviderTestRequest(BaseModel):
+    workspace_id: str
+    provider: str = "deterministic"
+
+
+class BriefGenerateRequest(BaseModel):
+    workspace_id: str
+    brand_version_id: Optional[str] = None
+    product_name: str = Field(..., min_length=2, max_length=160)
+    target_audience: str = Field(..., min_length=2, max_length=200)
+    goal: str = Field(..., min_length=2, max_length=300)
+    mode: str = "deterministic"
+    allow_deterministic_fallback: bool = True
+
+
+class BrandVoiceGenerateRequest(BaseModel):
+    workspace_id: str
+    brand_name: str = Field(..., min_length=2, max_length=120)
+    industry: str = Field(..., min_length=2, max_length=120)
+    target_audience: str = Field(..., min_length=2, max_length=200)
+    mode: str = "deterministic"
+    allow_deterministic_fallback: bool = True
+
+
+@router.put("/providers/config", response_model=APIResponse[Dict[str, Any]], summary="Configure Runtime AI Providers (Session-Only Credentials)")
+async def configure_ai_providers(
+    req: ProviderConfigRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions to configure AI providers.")
+    payload = req.model_dump(exclude={"workspace_id"}, exclude_unset=True)
+    updated = configure_provider_runtime(payload)
+    return APIResponse(data=updated, message="AI provider runtime settings updated (keys retained in memory only).")
+
+
+@router.post("/providers/test", response_model=APIResponse[Dict[str, Any]], summary="Test AI Provider Connectivity & Model Discovery")
+async def test_ai_provider(
+    req: ProviderTestRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(req.workspace_id, user, db)
+    try:
+        res = await test_provider_connection(req.provider)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return APIResponse(data=res, message=res.get("detail") or "Provider probe completed.")
+
+
+@router.post("/brief", response_model=APIResponse[Dict[str, Any]], summary="Generate Structured Creative Brief")
+async def generate_brief_endpoint(
+    req: BriefGenerateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot generate campaign briefs.")
+    brand_name = "Creator Brand"
+    if req.brand_version_id:
+        brand_row = (await db.execute(select(BrandDNAVersion).where(BrandDNAVersion.id == req.brand_version_id))).scalar_one_or_none()
+        if not brand_row or brand_row.workspace_id != req.workspace_id:
+            raise HTTPException(status_code=404, detail="Referenced BrandDNA version not found in workspace.")
+        brand_name = validate_brand_dna(json.loads(brand_row.dna_json)).brandName
+    try:
+        data = await generate_creative_brief(
+            product_name=req.product_name,
+            target_audience=req.target_audience,
+            goal=req.goal,
+            brand_name=brand_name,
+            mode=req.mode,
+            allow_deterministic_fallback=req.allow_deterministic_fallback,
+        )
+    except AIProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    db.add(UsageEvent(id=str(uuid.uuid4()), workspace_id=req.workspace_id, event_type="ai_brief_generation", quantity=1.0, unit=data["generation_mode"]))
+    await db.commit()
+    return APIResponse(data=data, message=f"Creative brief prepared ({data['generation_mode']}).")
+
+
+@router.post("/brand-voice", response_model=APIResponse[Dict[str, Any]], summary="Generate BrandDNA Voice Guidance")
+async def generate_brand_voice_endpoint(
+    req: BrandVoiceGenerateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    try:
+        data = await generate_brand_voice(
+            brand_name=req.brand_name,
+            industry=req.industry,
+            target_audience=req.target_audience,
+            mode=req.mode,
+            allow_deterministic_fallback=req.allow_deterministic_fallback,
+        )
+    except AIProviderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    db.add(UsageEvent(id=str(uuid.uuid4()), workspace_id=req.workspace_id, event_type="ai_brand_voice_generation", quantity=1.0, unit=data["generation_mode"]))
+    await db.commit()
+    return APIResponse(data=data, message=f"Brand voice profile prepared ({data['generation_mode']}).")
+
+
+@router.post("/stream", summary="Stream Copy Generation via SSE (Supports Request Cancellation)")
+async def stream_copy_endpoint(
+    req: WritingGenerateRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    brand_name = "Creator Brand"
+    tone = "authoritative"
+    if req.brand_version_id:
+        brand_row = (await db.execute(select(BrandDNAVersion).where(BrandDNAVersion.id == req.brand_version_id))).scalar_one_or_none()
+        if brand_row and brand_row.workspace_id == req.workspace_id:
+            dna = validate_brand_dna(json.loads(brand_row.dna_json))
+            brand_name = dna.brandName
+            tone = dna.advisoryGuidance.voiceTone
+
+    async def event_stream():
+        try:
+            async for chunk in stream_structured_copy(
+                topic=req.topic,
+                objective=req.objective,
+                doc_type=req.doc_type,
+                brand_name=brand_name,
+                tone=tone,
+                cta=req.cta,
+                language=req.language,
+                mode=req.mode,
+                model_override=req.model_override,
+                allow_deterministic_fallback=req.allow_deterministic_fallback,
+            ):
+                yield f"data: {json.dumps(chunk)}\n\n"
+        except AIProviderUnavailableError as exc:
+            yield f"data: {json.dumps({'event': 'error', 'error_class': exc.error_class, 'detail': str(exc)})}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

@@ -462,7 +462,9 @@ def test_brand_studio_auth_isolation_and_workflows(tmp_path):
                 raw = r.read()
                 return r.status, (json.loads(raw) if method == "POST" else raw)
         except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read().decode("utf-8", errors="replace"))
+            body = json.loads(e.read().decode("utf-8", errors="replace"))
+            e.close()
+            return e.code, body
 
     try:
         ready = False
@@ -585,3 +587,9 @@ def test_brand_studio_auth_isolation_and_workflows(tmp_path):
 
     finally:
         subprocess.run(f"taskkill /F /T /PID {proc.pid}", capture_output=True, shell=True)
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+        if proc.stdout:
+            proc.stdout.close()

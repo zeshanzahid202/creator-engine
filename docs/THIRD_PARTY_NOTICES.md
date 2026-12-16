@@ -17,8 +17,8 @@
 - **Security & Certificates:** `cryptography` (`50.0.2`, `Apache-2.0 OR BSD-3-Clause` — RFC-9106 Argon2id & cryptographic primitives), `certifi` (`2026.10.23`, `MPL-2.0`).
 - **Rendering, Numerics & Optional Media Analysis:**
   - `numpy` (`2.5.5`, BSD-3-Clause)
-  - `opencv-python` (`5.1.0.95` / `cv2 5.1.0`, Apache-2.0 wrapper + bundled `opencv_videoio_ffmpeg*.dll` governed by `cv2/LICENSE-3RD-PARTY.txt`)
-  - `av` / `PyAV` (`19.0.2`, BSD-3-Clause wrapper + LGPLv2.1+ bundled FFmpeg shared libs `libvpx`/`libopus`/`libsvtav1`/`libdav1d`, absent `x264`/`x265`)
+  - `opencv-python` (`5.1.0.95` / `cv2 5.1.0`, Apache-2.0 wrapper + bundled `opencv_videoio_ffmpeg510_64.dll` governed by GNU LGPL v2.1 in `cv2/LICENSE-3RD-PARTY.txt`)
+  - `av` / `PyAV` (`19.0.2`, BSD-3-Clause wrapper — **OPTIONAL / NOT IMPORTED BY CORE**: audited on 2026-12-16 and confirmed prebuilt PyPI Windows wheel bundles `libx264-165-*.dll` & `libx265-*.dll` [GPL] inside `av.libs/`; exclude `av` from commercial clean-room images unless rebuilt against `--disable-gpl` LGPL FFmpeg)
   - `scenedetect` (`0.7.3`, BSD-3-Clause)
   - `faster-whisper` (`1.2.1`, MIT) + `ctranslate2` (`4.9.0`, MIT — transitive optional `cudnn64_9.dll` / `libiomp5md.dll` vendor EULAs apply if GPU/Windows binaries redistributed)
   - `playwright` (`1.60.0`, Apache-2.0), `huggingface_hub` (`2.4.0`, Apache-2.0), `tokenizers` (`0.23.3`, Apache-2.0), `tqdm` (`4.70.1`, `MPL-2.0 AND MIT`).

@@ -23,8 +23,8 @@ for _sub in ("uploads", "previews", "exports", "temporary"):
     os.makedirs(os.path.join(_TEST_STORAGE, _sub), exist_ok=True)
 
 os.environ["APP_ENV"] = "test"
-os.environ["SECRET_KEY"] = secrets.token_urlsafe(36)
-os.environ["BRAND_STUDIO_SECRET"] = secrets.token_urlsafe(36)
+os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)
+os.environ["BRAND_STUDIO_SECRET"] = secrets.token_urlsafe(48)
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_TEST_SESSION_TMP.replace(os.sep, '/')}/pytest_isolated.db"
 os.environ["MEDIA_STORAGE_ROOT"] = _TEST_STORAGE
 os.environ["STORAGE_UPLOADS"] = os.path.join(_TEST_STORAGE, "uploads")

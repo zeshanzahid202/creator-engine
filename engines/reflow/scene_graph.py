@@ -305,6 +305,18 @@ class SceneProvenance(BaseModel):
     migratedFrom: Optional[str] = None
 
 
+class AnimationKeyframe(BaseModel):
+    timeMs: float = Field(ge=0.0)
+    value: float
+    easing: Literal["linear", "easeIn", "easeOut", "easeInOut", "bounceOut"] = "easeInOut"
+
+
+class AnimationTrack(BaseModel):
+    layerId: str = Field(..., min_length=1, max_length=128)
+    property: Literal["x", "y", "x_offset", "y_offset", "rotation", "scaleX", "scaleY", "opacity", "textReveal"]
+    keyframes: List[AnimationKeyframe] = Field(..., min_length=1)
+
+
 class SceneGraphV1(BaseModel):
     schemaVersion: str
     id: str = Field(..., min_length=1, max_length=128)
@@ -313,6 +325,7 @@ class SceneGraphV1(BaseModel):
     canvas: SceneCanvas
     layers: List[SceneLayer] = Field(..., min_length=1)
     pages: Optional[List[ScenePage]] = None
+    animations: Optional[List[AnimationTrack]] = None
     provenance: SceneProvenance
 
     @field_validator("schemaVersion")

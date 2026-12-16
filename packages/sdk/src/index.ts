@@ -414,6 +414,168 @@ export class CreatorEngineClient {
     );
   }
 
+  // RC.2: AI Provider Config & Structured Generators
+  configureAiProviders(payload: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>("/writing/providers/config", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  testAiProvider(workspaceId: string, provider: string) {
+    return this.request<{ provider: string; reachable: boolean; configured: boolean; models: string[]; latency_ms: number; error_class?: string; detail: string }>(
+      "/writing/providers/test",
+      { method: "POST", body: JSON.stringify({ workspace_id: workspaceId, provider }) }
+    );
+  }
+
+  generateCreativeBrief(payload: Record<string, unknown>) {
+    return this.request<{ campaign_name: string; offer: string; objective: string; audience: string; key_messages: string[]; recommended_channels: string[]; generation_mode: string; ai_generated: boolean; fallback_used: boolean }>(
+      "/writing/brief",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  generateBrandVoice(payload: Record<string, unknown>) {
+    return this.request<{ voice_tone: string; voice_principles: string[]; sample_tagline: string; suggested_restricted_words: string[]; generation_mode: string; ai_generated: boolean }>(
+      "/writing/brand-voice",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  // RC.2: Image Studio
+  listImageAssets(workspaceId: string, projectId?: string) {
+    const q = projectId ? `&project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<Array<{ id: string; file_name: string; mime_type: string; width?: number; height?: number; aspect_ratio?: string; file_size_bytes: number; stream_url: string }>>(
+      `/images/assets?workspace_id=${encodeURIComponent(workspaceId)}${q}`
+    );
+  }
+
+  uploadImageAsset(workspaceId: string, file: File, projectId?: string) {
+    const fd = new FormData();
+    fd.append("workspace_id", workspaceId);
+    if (projectId) fd.append("project_id", projectId);
+    fd.append("rights_confirmed", "true");
+    fd.append("file", file);
+    return this.request<{ id: string; file_name: string; mime_type: string; metadata: Record<string, unknown>; stream_url: string }>("/images/upload", {
+      method: "POST",
+      body: fd,
+    });
+  }
+
+  processImageAsset(assetId: string, payload: Record<string, unknown>) {
+    return this.request<{ export_id: string; saved_asset_id?: string; format: string; width: number; height: number; file_size_bytes: number; download_url: string; sha256: string }>(
+      `/images/${encodeURIComponent(assetId)}/process`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  insertImageToScene(assetId: string, sceneId: string) {
+    return this.request<{ scene_id: string; asset_id: string; version_no: number }>(
+      `/images/${encodeURIComponent(assetId)}/insert-to-scene/${encodeURIComponent(sceneId)}`,
+      { method: "POST" }
+    );
+  }
+
+  // RC.2: Animation Studio MVP
+  listAnimationPresets() {
+    return this.request<Array<{ presetId: string; name: string; durationMs: number; tracks: Array<Record<string, unknown>> }>>(
+      "/scenes/animations/presets"
+    );
+  }
+
+  applyAnimationPreset(sceneId: string, presetId: string, durationMs = 2000) {
+    return this.request<{ id: string; current_version_no: number; scene: SceneGraphV1 }>(
+      `/scenes/${encodeURIComponent(sceneId)}/animate-preset`,
+      { method: "POST", body: JSON.stringify({ preset_id: presetId, duration_ms: durationMs }) }
+    );
+  }
+
+  exportAnimatedScene(sceneId: string, durationMs = 2000, fps = 15) {
+    return this.request<{ export_id: string; file_name: string; download_url: string; width: number; height: number; frame_count: number; fps: number; file_size_bytes: number; video_codec: string }>(
+      `/scenes/${encodeURIComponent(sceneId)}/animate-export`,
+      { method: "POST", body: JSON.stringify({ duration_ms: durationMs, fps, format: "webm" }) }
+    );
+  }
+
+  // RC.2: Smart Clipping & AI Video Gen Infrastructure
+  async inspectVideoScenes(mediaAssetId: string, runTranscription = true) {
+    const res = await fetch(`${this.baseUrl}/clipping/inspect-scenes`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify({ media_asset_id: mediaAssetId, run_transcription: runTranscription }),
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { media_asset_id: string; file_name: string; duration_seconds: number; scenes: Array<{ scene_index: number; start_time: number; end_time: number }>; transcript_status: string; transcript_note: string };
+  }
+
+  async batchExportClips(payload: Record<string, unknown>) {
+    const res = await fetch(`${this.baseUrl}/clipping/batch-export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { export_id: string; zip_name: string; zip_size_bytes: number; clips_count: number; download_url: string; clips: Array<Record<string, unknown>> };
+  }
+
+  getVideoGenStatus() {
+    return this.request<{ providers: Array<Record<string, unknown>>; any_ready: boolean; honesty_notice: string }>("/video-gen/providers/status");
+  }
+
+  submitVideoGenJob(payload: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>("/video-gen/jobs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // RC.2: Creator Analytics & Social Publishing
+  getCreatorAnalytics(workspaceId: string, days = 30, projectId?: string) {
+    const pq = projectId ? `&project_id=${encodeURIComponent(projectId)}` : "";
+    return this.request<{
+      summary: Record<string, number>;
+      export_formats: Record<string, { count: number; bytes: number }>;
+      ai_requests_by_mode: Record<string, number>;
+      daily_activity: Array<Record<string, unknown>>;
+      failures: Array<{ source: string; error: string }>;
+      integrity_note: string;
+    }>(`/usage/analytics?workspace_id=${encodeURIComponent(workspaceId)}&days=${days}${pq}`);
+  }
+
+  listSocialProviders(workspaceId: string) {
+    return this.request<Array<{ platform: string; name: string; oauth_app_configured: boolean; account_connected: boolean; connection_status: string; recommended_aspects: string[]; max_caption_chars: number }>>(
+      `/publishing/providers?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  listPublishingPosts(workspaceId: string) {
+    return this.request<Array<{ id: string; platform: string; title: string; caption: string; aspect_ratio: string; scheduled_at?: string; status: string; validation: { valid: boolean; warnings: string[]; errors: string[] } }>>(
+      `/publishing/posts?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  createPublishingPost(payload: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>("/publishing/posts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  publishPostLive(postId: string) {
+    return this.request<Record<string, unknown>>(`/publishing/posts/${encodeURIComponent(postId)}/publish`, {
+      method: "POST",
+    });
+  }
+
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {
     return {
       sdkVersion: "1.0.0",

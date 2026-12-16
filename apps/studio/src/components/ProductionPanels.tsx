@@ -195,6 +195,13 @@ export function WritingStudioPanel({
   const [objective, setObjective] = useState("Book enterprise demos with brand marketing leads");
   const [docType, setDocType] = useState("social_caption");
   const [mode, setMode] = useState("deterministic");
+  const [ollamaUrl, setOllamaUrl] = useState("http://127.0.0.1:11434");
+  const [geminiModel, setGeminiModel] = useState("gemini-2.5-flash");
+  const [geminiKey, setGeminiKey] = useState("");
+  const [byokUrl, setByokUrl] = useState("https://api.openai.com/v1");
+  const [byokKey, setByokKey] = useState("");
+  const [testResult, setTestResult] = useState<string>("");
+  const [briefOut, setBriefOut] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -209,6 +216,64 @@ export function WritingStudioPanel({
   useEffect(() => {
     if (workspaceId) load();
   }, [workspaceId]);
+
+  const handleSaveProviders = async () => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      await client.configureAiProviders({
+        workspace_id: workspaceId,
+        ollama_base_url: ollamaUrl,
+        gemini_model: geminiModel,
+        ...(geminiKey ? { gemini_api_key: geminiKey } : {}),
+        byok_base_url: byokUrl,
+        ...(byokKey ? { byok_api_key: byokKey } : {}),
+      });
+      setGeminiKey("");
+      setByokKey("");
+      onNotify("Saved session AI provider settings (credentials held in memory only).");
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTestProvider = async () => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      const r = await client.testAiProvider(workspaceId, mode);
+      setTestResult(`${r.data.provider}: ${r.data.reachable ? "ONLINE" : "UNAVAILABLE"} (${r.data.latency_ms} ms) — ${r.data.detail}`);
+      onNotify(r.data.detail, !r.data.reachable);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGenBrief = async () => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      const r = await client.generateCreativeBrief({
+        workspace_id: workspaceId,
+        brand_version_id: brandVersionId || undefined,
+        product_name: topic.slice(0, 80),
+        target_audience: "Enterprise Creative & Brand Ops Teams",
+        goal: objective,
+        mode,
+        allow_deterministic_fallback: true,
+      });
+      setBriefOut(r.data);
+      onNotify(`Creative brief synthesized (${r.data.generation_mode}).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,55 +299,102 @@ export function WritingStudioPanel({
   };
 
   return (
-    <div className="ce-grid-2">
-      <form className="ce-card" onSubmit={handleGenerate} style={{ display: "grid", gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Writing Studio (Persistent & Brand-Checked)</h2>
-        <div>
-          <label className="ce-label">Content Type</label>
-          <select className="ce-select" value={docType} onChange={(e) => setDocType(e.target.value)}>
-            <option value="social_caption">Social Caption</option>
-            <option value="ad_copy">Advertising Copy</option>
-            <option value="email">Email Sequence</option>
-            <option value="script">Short Video Script</option>
-          </select>
-        </div>
-        <div>
-          <label className="ce-label">Topic / Product Hook</label>
-          <textarea className="ce-textarea" rows={3} value={topic} onChange={(e) => setTopic(e.target.value)} required />
-        </div>
-        <div>
-          <label className="ce-label">Campaign Objective</label>
-          <input className="ce-input" value={objective} onChange={(e) => setObjective(e.target.value)} required />
-        </div>
-        <div>
-          <label className="ce-label">Execution Provider Mode (Transparent Labeling)</label>
-          <select className="ce-select" value={mode} onChange={(e) => setMode(e.target.value)}>
-            <option value="deterministic">Deterministic Template Engine (PKR 0, Offline Safe)</option>
-            <option value="ollama">Local Ollama LLM (Requires live local daemon)</option>
-            <option value="byok">BYOK OpenAI-Compatible AI (Requires server AI_PROVIDER_API_KEY)</option>
-            <option value="gemini">Google Gemini REST API (Requires server GEMINI_API_KEY)</option>
-          </select>
-        </div>
-        <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
-          Generate & Persist Copy
-        </button>
-      </form>
+    <div style={{ display: "grid", gap: 16 }}>
+      <div className="ce-grid-2">
+        <form className="ce-card" onSubmit={handleGenerate} style={{ display: "grid", gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Writing Studio & Creative Brief Synthesizer</h2>
+          <div>
+            <label className="ce-label">Content Type</label>
+            <select className="ce-select" value={docType} onChange={(e) => setDocType(e.target.value)}>
+              <option value="social_caption">Social Caption</option>
+              <option value="ad_copy">Advertising Copy</option>
+              <option value="email">Email Sequence</option>
+              <option value="script">Short Video Script</option>
+            </select>
+          </div>
+          <div>
+            <label className="ce-label">Topic / Product Hook</label>
+            <textarea className="ce-textarea" rows={3} value={topic} onChange={(e) => setTopic(e.target.value)} required />
+          </div>
+          <div>
+            <label className="ce-label">Campaign Objective</label>
+            <input className="ce-input" value={objective} onChange={(e) => setObjective(e.target.value)} required />
+          </div>
+          <div>
+            <label className="ce-label">Execution Provider Mode (Transparent Labeling)</label>
+            <select className="ce-select" value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="deterministic">Deterministic Template Engine (PKR 0, Offline Safe)</option>
+              <option value="ollama">Local Ollama LLM (Requires live local daemon)</option>
+              <option value="byok">BYOK OpenAI-Compatible AI (Requires API key)</option>
+              <option value="gemini">Google Gemini REST API (Requires API key)</option>
+            </select>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+              Generate & Persist Copy
+            </button>
+            <button className="ce-btn" type="button" disabled={busy} onClick={handleGenBrief}>
+              Synthesize Campaign Brief
+            </button>
+            <button className="ce-btn" type="button" disabled={busy} onClick={handleTestProvider}>
+              Test Provider
+            </button>
+          </div>
+          {testResult && <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>{testResult}</div>}
+          {briefOut && (
+            <pre style={{ fontSize: 11, background: "var(--ce-elevated)", padding: 8, borderRadius: 8, overflowX: "auto", margin: 0 }}>
+              {JSON.stringify(briefOut, null, 2)}
+            </pre>
+          )}
+        </form>
 
-      <div className="ce-card" style={{ display: "grid", gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Saved Copy Documents ({docs.length})</h2>
-        <div style={{ display: "grid", gap: 10, maxHeight: 440, overflowY: "auto" }}>
-          {docs.map((d) => (
-            <div key={d.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                <strong>{d.title}</strong>
-                <span className="ce-badge">{d.generation_mode}</span>
+        <div className="ce-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
+          <h2 style={{ margin: 0, fontSize: 16 }}>Saved Copy Documents ({docs.length})</h2>
+          <div style={{ display: "grid", gap: 10, maxHeight: 340, overflowY: "auto" }}>
+            {docs.map((d) => (
+              <div key={d.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <strong>{d.title}</strong>
+                  <span className="ce-badge">{d.generation_mode}</span>
+                </div>
+                <p style={{ margin: "6px 0", whiteSpace: "pre-wrap" }}>{d.body}</p>
+                <div style={{ fontSize: 11, color: d.compliance?.compliant === false ? "var(--ce-danger)" : "var(--ce-ok)" }}>
+                  Brand Check: {d.compliance?.brand_checked ? (d.compliance?.compliant ? "Compliant" : "Violations Found") : "No Brand Attached"}
+                </div>
               </div>
-              <p style={{ margin: "6px 0", whiteSpace: "pre-wrap" }}>{d.body}</p>
-              <div style={{ fontSize: 11, color: d.compliance?.compliant === false ? "var(--ce-danger)" : "var(--ce-ok)" }}>
-                Brand Check: {d.compliance?.brand_checked ? (d.compliance?.compliant ? "Compliant" : "Violations Found") : "No Brand Attached"}
+            ))}
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
+            <strong style={{ fontSize: 13 }}>AI Provider Settings (Session-Only, Zero Persistence)</strong>
+            <div className="ce-grid-2">
+              <div>
+                <label className="ce-label">Ollama Base URL</label>
+                <input className="ce-input" placeholder="http://127.0.0.1:11434" value={ollamaUrl} onChange={(e) => setOllamaUrl(e.target.value)} />
+              </div>
+              <div>
+                <label className="ce-label">Google Gemini Model</label>
+                <input className="ce-input" placeholder="gemini-2.5-flash" value={geminiModel} onChange={(e) => setGeminiModel(e.target.value)} />
               </div>
             </div>
-          ))}
+            <div className="ce-grid-2">
+              <div>
+                <label className="ce-label">Session GEMINI_API_KEY</label>
+                <input className="ce-input" type="password" placeholder="Optional GEMINI_API_KEY" value={geminiKey} onChange={(e) => setGeminiKey(e.target.value)} />
+              </div>
+              <div>
+                <label className="ce-label">Session BYOK API Key</label>
+                <input className="ce-input" type="password" placeholder="Optional OpenAI-Compatible Key" value={byokKey} onChange={(e) => setByokKey(e.target.value)} />
+              </div>
+            </div>
+            <div className="ce-grid-2" style={{ alignItems: "end" }}>
+              <div>
+                <label className="ce-label">BYOK Base URL</label>
+                <input className="ce-input" placeholder="https://api.openai.com/v1" value={byokUrl} onChange={(e) => setByokUrl(e.target.value)} />
+              </div>
+              <button type="button" className="ce-btn" disabled={busy} onClick={handleSaveProviders}>Apply Session Provider Config</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -594,12 +706,14 @@ export function AssetsAudioVideoPanel({
         <div>
           <label className="ce-label">Source Audio / Video Asset</label>
           <select className="ce-select" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
-            <option value="">-- Select Media Asset --</option>
-            {assets.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.file_name} ({a.mime_type})
-              </option>
-            ))}
+            <option value="">-- Select Audio / Video Asset --</option>
+            {assets
+              .filter((a) => a.mime_type.startsWith("audio/") || a.mime_type.startsWith("video/") || /\.(wav|mp3|ogg|mp4|webm|mov)$/i.test(a.file_name))
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.file_name} ({a.mime_type})
+                </option>
+              ))}
           </select>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -775,8 +889,11 @@ export function ReviewApprovalPanel({
         </button>
       </form>
 
-      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+      <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
         <h2 style={{ margin: 0, fontSize: 16 }}>Review Queue ({reviews.length})</h2>
+        {reviews.length === 0 && (
+          <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>No review requests created yet. Submit a scene or campaign review on the left.</div>
+        )}
         {reviews.map((r) => (
           <div key={r.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

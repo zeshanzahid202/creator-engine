@@ -9,6 +9,7 @@ from app.schemas.common import APIResponse
 from engines.rendering.utils.ffmpeg_base import (
     MediaRuntimeError,
     detect_media_runtime_capabilities,
+    evaluate_commercial_media_compliance,
 )
 
 router = APIRouter()
@@ -28,6 +29,10 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         media_runtime = detect_media_runtime_capabilities().to_summary()
     except MediaRuntimeError as exc:
         media_runtime = {"available": False, "error": str(exc)}
+
+    import importlib.util
+    has_scenedetect = importlib.util.find_spec("scenedetect") is not None
+    has_whisper = importlib.util.find_spec("faster_whisper") is not None
 
     return {
         "status": "healthy" if db_status == "connected" else "degraded",
@@ -50,12 +55,17 @@ async def health_check(db: AsyncSession = Depends(get_db)):
         },
         "media_runtime": media_runtime,
         "engines": {
-            "whisper_pipeline": "Faster-Whisper (INT8 CPU)",
-            "vision_tracking": "MediaPipe (CPU Face/Mesh)",
-            "scene_detection": "PySceneDetect (ContentAware)",
-            "ollama_bridge": "localhost:11434 (Optional)"
+            "image_pipeline": "OpenCV + NumPy (Clean-Room)",
+            "scene_detection": "PySceneDetect (ContentAware)" if has_scenedetect else "FFmpeg Scene Filter",
+            "whisper_pipeline": "Faster-Whisper Installed (Model Weights Optional)" if has_whisper else "Unconfigured",
+            "provider_registry": "ProviderRegistry (Deterministic + Ollama + Gemini + OpenAI-Compatible)",
         }
     }
+
+
+@router.get("/health/media-license", summary="Audit FFmpeg LGPL & Codec Distribution Compliance")
+async def media_license_audit():
+    return evaluate_commercial_media_compliance()
 
 @router.get("/ready", summary="Readiness Probe for Orchestration")
 async def readiness_probe(db: AsyncSession = Depends(get_db)):

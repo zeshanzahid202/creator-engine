@@ -1,50 +1,30 @@
 # Creator Engine — Final Commercial, IP & Acquisition Readiness Report (`docs/FINAL_COMMERCIAL_READINESS.md`)
 
-**Assessment Date:** **2026-12-16 (Final Master Audit)**  
-**Commercial Status Classification:** **`Not Ready for Outreach`** *(for public distribution, cold buyer outreach, or ownership transfer until `P0` legal/DNS gates clear)*  
-**Intellectual Property Status:** **`Pending Professional Legal Review`**  
-**Overall Readiness Classification:** **`Internal Preparation Complete With Blockers`**  
-**Total Expenditure (`Days 1–14 + Final Audit`):** **`PKR 0`**
+**Assessment Date:** **2026-12-16 (`Creator Engine v1.0.0-RC.2`)**  
+**Commercial Status Classification:** **`Not Ready for Outreach`** *(holds until `CB-05` Deed is signed, `CB-01..03` counsel review clears, and `GAP-05` domain DNS clears)*  
+**Intellectual Property Status:** **`Inventory & Counsel Draft Prepared — Pending Execution & Legal Review`**  
+**Overall Readiness Classification:** **`Internal RC.2 Complete With Open Legal & Pre-Revenue Blockers`**  
+**Total Additional Expenditure:** **`PKR 0`**
 
 ---
 
 ## 1. Intellectual Property, Licensing & Transfer Boundary
 
 ### 1.1 Transferable Proprietary Scope (`Schedule A`) vs. Excluded Assets (`Schedule B`)
-- **Included Clean-Room Package (`Creator-Engine-Final/`, `INTERNAL EVALUATION ONLY`):** `150` source files (`25,143 LOC`: `apps/studio`, `apps/api`, `apps/worker`, `engines/*`, `packages/*`, `database/alembic/*`, `tests/*`, `scripts/*`), verified product docs, `SBOM_RELEASE_RC1.cdx.json` (`358` components), & `THIRD_PARTY_NOTICES.md`. Verified `0` code imports from excluded UniEraX projects.
-- **Strictly Excluded (`Schedule B` Firewall):** **UniEraX** parent entity/trademarks/domains, **Business OS**, **OneCity**, **Q-SAFE**, **AIX-500**, quarantined legacy **`apps/brand-studio/`** (`@hatch/space-sdk`, `21` files, `CB-04`), mocked legacy `apps/dashboard` (`MultiPublishing.jsx`), private `.db`/`.db-wal` files (`5/5` hashes untouched), `.env*` secrets, and host `BtbN.FFmpeg.GPL` binaries.
+- **Included Clean-Room Package (`Creator-Engine-Final/`, `INTERNAL EVALUATION ONLY`):** `149` core application/engine files (`25,973 LOC`: `apps/studio`, `apps/api`, `apps/worker`, `engines/*`, `packages/*`, `database/alembic/versions/0001..0004`, `scripts/*`), `docker/Dockerfile.lgpl-ffmpeg`, `tests/*`, `SBOM_RELEASE_RC2.cdx.json`, `THIRD_PARTY_NOTICES.md`, & `FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md`. Verified `0` imports from excluded UniEraX projects.
+- **Strictly Excluded (`Schedule B` Firewall):** **UniEraX** parent entity/trademarks/domains, **Business OS**, **OneCity**, **Q-SAFE**, **AIX-500**, quarantined legacy **`apps/brand-studio/`** (`@hatch/space-sdk`, `21` files, `CB-04`), legacy `apps/dashboard` (`MultiPublishing.jsx`), private `.db`/`.db-wal` files, `.env*` secrets, and host `BtbN.FFmpeg.GPL` binaries.
 
-### 1.2 Open Third-Party Licensing & Provenance Summary
-- **Third-Party OSS (`Pass-Through`):** MIT (`React`, `Vite`, `FastAPI`, `SQLAlchemy`, `jszip` elected), ISC (`Lucide`), BSD-3 (`httpx`, `NumPy`, `PySceneDetect`), Apache-2.0 (`python-multipart`), MPL-2.0 (`certifi`, `tqdm`). Seller claims zero ownership of OSS.
-- **Pending Counsel Review (`P0`):** **`CB-05`** (signed Founder IP Assignment Deed & entity authority), **`CB-01/02`** (buyer supplies clean `--disable-gpl --disable-nonfree` LGPLv2.1+ FFmpeg & obtains legal review for any H.264/HEVC/AAC exports beyond WebM VP9/Opus defaults), and **`CB-03`** (`opencv-python 5.1.0.95`, `av 19.0.2`, & optional `ctranslate2 4.9.0` bundled media DLL notices).
-
----
-
-## 2. Verified Pipeline & Evidence-Based Valuation
-
-- **Actual Pipeline Ledger (`2026-12-16`):**
-  - Researched International Companies: **`124`** (`109` desk-qualified `<=65/100`, `6` secondary, `9` avoided/suppressed HoldCos).
-  - Approved Messages / Messages Sent / Buyer Replies / Offers Received: **`0` / `0` / `0` / `0`**.
-- **Calibrated Valuation Bands (`USD`, Owner Retains Final Authority; `$0 ARR`):**
-  - Pre-clearance marketplace ceiling (`CB-01..05` open): **`$10,000 – $25,000`**
-  - Post-clearance Conservative Tuck-In: **`$35,000 – $65,000`**
-  - Post-clearance **Base Strategic Range**: **`$75,000 – $140,000`** (`Ask $125K` Option C / `Carve-Out $85K` Option B / **`Floor $50K`**)
-  - Conditional Strategic (`requires 3–5 paying pilots`): **`$150,000 – $275,000+`**
+### 1.2 Corrected Third-Party Binary & Licensing Posture (`CB-01 / CB-02 / CB-03 / CB-05`)
+- **`CB-01 / CB-02` (`FFmpeg` & Codecs):** [`docker/Dockerfile.lgpl-ffmpeg`](../docker/Dockerfile.lgpl-ffmpeg) + `/api/v1/health/media-license` enforce auditable `--disable-gpl --disable-nonfree --enable-shared` builds and default royalty-free **WebM VP9/Opus** outputs (`MEDIA_REQUIRE_LGPL=true`, `MEDIA_ALLOW_GPL_CODECS=false`). Open-source LGPL build flags govern copyright compliance only and do NOT eliminate Via LA patent-pool obligations if buyers enable optional H.264/HEVC/AAC exports.
+- **`CB-03` (`Python Wheel DLLs` — Corrected Dishonest Legacy Entry):** Automated disk inspection (`scripts/audit_third_party_notices.py`) revealed that prebuilt PyPI `av 19.0.2` (`PyAV`) bundles `libx264-165-*.dll` & `libx265-*.dll` [GPL] inside `av.libs/`! Core Creator Engine has **0 imports** of `av`; `requirements.txt`, `SBOM_MEDIA_RUNTIME.cdx.json`, and `THIRD_PARTY_NOTICES.md` were corrected to exclude `av` from minimal clean-room builds and retain notices for `opencv_videoio_ffmpeg510_64.dll` (LGPLv2.1) and optional `ctranslate2.dll`/`cudnn64_9.dll`/`libiomp5md.dll`.
+- **`CB-05` (`Founder IP Ownership`):** Detailed component ownership schedule & counsel draft prepared ([`FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md`](FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md)). **Status remains UNRESOLVED until signed by Founder and verified by IP counsel.**
 
 ---
 
-## 3. Honest Section 13 Commercial Reality Check
+## 2. Verified Pipeline & Evidence-Based Commercial Reality (`$0 ARR`)
 
-| Audit Question | Honest Evidence-Based Answer (`2026-12-16`) |
-| :--- | :--- |
-| **1. Is Creator Engine genuinely functional?** | **Yes — core 9/15 studios work live end-to-end.** Auth, BrandDNA validation, Writing, SceneGraph Design Studio (`SVG`/`PNG`/`PDF`), Campaign Factory (`ZIP`), 7-step DAG, Batch CSV, Audio mastering (`WAV`), Video Timeline (`9:16` `WebM`), and Reviews executed live with `0` console/HTTP errors. *(AI Video Diffusion, Animation keyframes, & Live OAuth Publishing do not exist.)* |
-| **2. Is it independently deployable?** | **Yes on single-node Windows/Linux Python/Node.** Extracted cleanly (`448` files), migrated (`39` tables), booted, and recovered across server restarts in `56.93s` (`0` private UniEraX infra dependencies; high-scale SaaS requires buyer Postgres/Redis/S3). |
-| **3. What is its strongest commercial use case?** | **Headless/White-Label Brand Governance & Multi-Format Campaign Production** embedded into an existing DAM, Brand Portal, Creative Automation, or Agency CRM platform (`Frontify`, `Bynder`, `Papirfly`, `Vendasta`, `Photoroom`). |
-| **4. Which technologies are independently developed?** | Clean-room `SceneGraph v1.0` + 5-stage reflow solver, `BrandDNA v1.0` + `QualityGate`, stateful 7-step Workflow DAG + Batch engine, `ProviderRegistry`, unified `apps/studio` + `@creator-engine/*` SDK (`150` files, `25,143 LOC`). |
-| **5. What makes it commercially valuable?** | Eliminates ~4–6 months (`$112K–$211K` US/EU team cost) of greenfield schema, canvas/renderer parity, security RBAC, and workflow engineering with zero external per-seat API taxes. |
-| **6. What would a buyer actually receive?** | Clean-room source & TypeScript SDK, production build, `38`-table Alembic schema, test suite (`48` pytest + `93` JS), SBOM (`358` comps), `KNOWLEDGE_TRANSFER_GUIDE`, & optional `14–30` day capped transition onboarding. |
-| **7. What are the biggest acquisition risks?** | `$0` live revenue/customers, unsigned `CB-05` IP Deed, buyer LGPL FFmpeg / wheel DLL duties (`CB-01..03`), and synchronous SQLite/API rendering limits at high concurrency (`GAP-06`). |
-| **8. Are there unresolved licensing blockers?** | **Yes (`P0`):** Host dev FFmpeg is GPLv3 (`excluded` from delivery; requires buyer LGPL build), plus counsel check of codec patents (`CB-02`) and Python media wheel DLLs (`CB-03`). |
-| **9. Is the existing valuation supported?** | **Conditional Yes:** `$35K–$140K` replacement-cost-adjusted strategic range is defensible **only after** clearing `CB-01..05`; un-cleared today, buyers discount toward `$10K–$25K` or walk away. |
-| **10. Have any genuine buyers been contacted?** | **No (`0` sent).** Held intentionally pending legal/DNS/owner clearance. |
-| **11. Has any actual buyer expressed interest?** | **No (`0` replies, `0` offers).** |
+- **Outreach Ledger (`2026-12-16`):** `124` researched international companies | **`0`** approved messages | **`0`** messages sent | **`0`** buyer replies | **`0`** offers received.
+- **Section 13 Commercial Reality Check (Updated `RC.2`):**
+  1. **Genuinely Functional (`12` Full + `1` MVP + `2` Unconfigured Infra):** BrandDNA, Writing + AI Brief/Voice/Settings, Image Studio (`WEBP`/`PNG`/`JPEG`/GrabCut/SceneGraph bridge), SceneGraph Design (`SVG`/`PNG`/`PDF`), Animation Studio MVP (`WebM VP9`), Campaign Factory, 7-step DAG, Batch CSV, Audio mastering (`WAV`), Video Timeline (`9:16 WebM`), Smart Clipping Batch ZIP, Creator Analytics (real SQL + CSV), and Reviews all verified live with `0` console errors. Unconfigured external AI Video diffusion & live Social OAuth publishing fail closed (`503`).
+  2. **Biggest Remaining Transaction Risks:** `$0` live revenue/customers, unsigned `CB-05` IP Deed, unexecuted Linux LGPL FFmpeg Docker verification + codec/DLL legal sign-off (`CB-01..03`), and single-node SQLite concurrency ceiling (`GAP-06`).
+  3. **Valuation Alignment (`Owner Retains Final Authority`):** Pre-clearance marketplace ceiling `$10K–$25K`; Post-clearance build-vs-buy Strategic Base `$75K–$140K` (Ask `$125K` Option C / Floor `$50K` once `CB-01..05` are legally cleared and `3–5` paid pilots remain `$150K–$275K+` conditional upside).

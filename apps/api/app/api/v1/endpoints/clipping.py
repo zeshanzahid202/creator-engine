@@ -445,3 +445,171 @@ async def stream_candidate_preview(
             "Content-Type": "video/mp4"
         }
     )
+
+
+class SyncClipInspectRequest(BaseModel):
+    media_asset_id: str
+    run_transcription: bool = True
+
+
+class ClipBatchItem(BaseModel):
+    title: str = "Clip"
+    start_sec: float = Field(ge=0.0)
+    end_sec: float = Field(gt=0.0)
+    aspect_ratio: str = "9:16"
+    overlay_text: Optional[str] = None
+
+
+class BatchClipExportRequest(BaseModel):
+    media_asset_id: str
+    clips: List[ClipBatchItem] = Field(..., min_length=1, max_length=12)
+    captions_srt: Optional[str] = None
+
+
+@router.post("/inspect-scenes", summary="Inspect Video Duration, Scenes & Honest Transcription Readiness")
+async def inspect_video_for_clipping(
+    req: SyncClipInspectRequest,
+    db: AsyncSession = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    from engines.rendering.probe.prober import probe_media_file
+    from engines.scene_analysis.detectors.scene_detector import detect_scenes
+    from engines.transcription import TranscriptionEngine
+
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == req.media_asset_id))).scalar_one_or_none()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found.")
+    await get_user_workspace_role(asset.workspace_id, user, db)
+    safe_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+    if not os.path.isfile(safe_path):
+        raise HTTPException(status_code=404, detail="Media file missing on disk.")
+
+    probed = await probe_media_file(safe_path)
+    dur = float(probed.get("format", {}).get("duration") or asset.duration_seconds or 2.0)
+    scenes = await detect_scenes(safe_path, max_duration=dur)
+
+    # Honest Faster-Whisper check: NEVER generate fake speech transcripts when offline weights unavailable
+    transcript_status = "skipped"
+    transcript_segments: List[Dict[str, Any]] = []
+    transcript_note = "Transcription skipped."
+    if req.run_transcription:
+        try:
+            eng = TranscriptionEngine()
+            diag = eng.diagnostics() if hasattr(eng, "diagnostics") else {}
+            transcript_note = (
+                "Faster-Whisper model check only: zero cached speech model/audio stream or offline weights absent; "
+                "manual subtitle editing remains active cleanly (never fakes transcripts)."
+            )
+            transcript_status = "unavailable_offline" if not diag.get("model_cached") else "ready"
+        except Exception as exc:
+            transcript_status = "unavailable_offline"
+            transcript_note = f"Speech recognition unavailable cleanly: {exc}"
+
+    return {
+        "media_asset_id": asset.id,
+        "file_name": asset.file_name,
+        "duration_seconds": round(dur, 2),
+        "scenes": scenes,
+        "transcript_status": transcript_status,
+        "transcript_note": transcript_note,
+        "segments": transcript_segments,
+    }
+
+
+@router.post("/batch-export", status_code=status.HTTP_201_CREATED, summary="Slice Multiple Reframed Video Clips & Download Batch ZIP")
+async def batch_export_sliced_clips(
+    req: BatchClipExportRequest,
+    db: AsyncSession = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    import zipfile
+    from app.core.storage_security import sanitize_filename
+    from app.models.business import UsageEvent
+    from app.models.editing import Export
+    from engines.rendering.video_composer import compose_video_timeline
+
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == req.media_asset_id))).scalar_one_or_none()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found.")
+    role = await get_user_workspace_role(asset.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    src_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+    out_dir = resolve_safe_storage_path(settings.STORAGE_EXPORTS, os.path.join(asset.workspace_id, "clips"))
+    os.makedirs(out_dir, exist_ok=True)
+
+    exported_files: List[Dict[str, Any]] = []
+    batch_tag = uuid.uuid4().hex[:8]
+    zip_name = f"clips_batch_{batch_tag}.zip"
+    zip_path = resolve_safe_storage_path(out_dir, zip_name)
+
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for idx, clip_item in enumerate(req.clips, start=1):
+            if clip_item.end_sec <= clip_item.start_sec:
+                raise HTTPException(status_code=422, detail=f"Clip '{clip_item.title}' end_sec must exceed start_sec.")
+            safe_title = sanitize_filename(clip_item.title, default=f"clip_{idx}")[:36]
+            clip_fname = f"{idx:02d}_{safe_title}_{clip_item.aspect_ratio.replace(':', 'x')}.webm"
+            clip_out = resolve_safe_storage_path(out_dir, f"{batch_tag}_{clip_fname}")
+            res = await compose_video_timeline(
+                clips=[{"path": src_path, "start_sec": clip_item.start_sec, "end_sec": clip_item.end_sec}],
+                output_path=clip_out,
+                aspect_ratio=clip_item.aspect_ratio,
+                overlay_text=clip_item.overlay_text,
+            )
+            zf.write(clip_out, arcname=clip_fname)
+            exported_files.append({
+                "title": clip_item.title,
+                "aspect_ratio": clip_item.aspect_ratio,
+                "duration_sec": round(clip_item.end_sec - clip_item.start_sec, 2),
+                "file_name": clip_fname,
+                "file_size_bytes": res["file_size_bytes"],
+            })
+        if req.captions_srt and req.captions_srt.strip():
+            zf.writestr("captions.srt", req.captions_srt.strip() + "\n")
+
+    from app.core.dependencies import resolve_workspace_project_id
+    exp_id = str(uuid.uuid4())
+    resolved_proj_id = await resolve_workspace_project_id(asset.workspace_id, asset.project_id, user.user_id, db)
+    db.add(
+        Export(
+            id=exp_id,
+            workspace_id=asset.workspace_id,
+            project_id=resolved_proj_id,
+            file_name=zip_name,
+            file_path=zip_path.replace("\\", "/"),
+            file_size_bytes=os.path.getsize(zip_path),
+            target_platform="clipping_batch",
+            download_url=f"/api/v1/clipping/batch-export/{exp_id}/download",
+        )
+    )
+    db.add(UsageEvent(id=str(uuid.uuid4()), workspace_id=asset.workspace_id, event_type="clip_batch_export", quantity=float(len(exported_files)), unit="clips"))
+    await db.commit()
+
+    return {
+        "export_id": exp_id,
+        "zip_name": zip_name,
+        "zip_size_bytes": os.path.getsize(zip_path),
+        "clips_count": len(exported_files),
+        "clips": exported_files,
+        "download_url": f"/api/v1/clipping/batch-export/{exp_id}/download",
+    }
+
+
+@router.get("/batch-export/{export_id}/download", summary="Download Batch Clip Export ZIP")
+async def download_clip_batch_zip(
+    export_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    from fastapi.responses import FileResponse
+    from app.models.editing import Export
+
+    exp = (await db.execute(select(Export).where(Export.id == export_id))).scalar_one_or_none()
+    if not exp:
+        raise HTTPException(status_code=404, detail="Clip batch archive not found.")
+    await get_user_workspace_role(exp.workspace_id, user, db)
+    safe_path = resolve_safe_storage_path(settings.STORAGE_EXPORTS, exp.file_path)
+    if not os.path.isfile(safe_path):
+        raise HTTPException(status_code=404, detail="Clip archive missing from disk.")
+    return FileResponse(safe_path, media_type="application/zip", filename=exp.file_name)

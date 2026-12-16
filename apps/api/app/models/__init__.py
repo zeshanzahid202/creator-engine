@@ -48,6 +48,10 @@ from app.models.creative import (
     BatchJob,
     BatchItem,
 )
+from app.models.publishing import (
+    SocialAccount,
+    PublishingPost,
+)
 
 __all__ = [
     "Profile",
@@ -88,4 +92,6 @@ __all__ = [
     "WorkflowRun",
     "BatchJob",
     "BatchItem",
+    "SocialAccount",
+    "PublishingPost",
 ]

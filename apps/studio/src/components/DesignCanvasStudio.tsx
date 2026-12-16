@@ -264,7 +264,9 @@ export function DesignCanvasStudio({
     setBusy(true);
     try {
       const res = await client.exportScene(activeSceneId, formats, includeZip);
-      setExportsList(res.data.artifacts || []);
+      const added = res.data.artifacts || [];
+      const addedFormats = new Set(added.map((a) => a.format));
+      setExportsList((prev) => [...prev.filter((p) => !addedFormats.has(p.format)), ...added]);
       onNotify(`Rendered ${res.data.artifacts.length} verified export artifact(s).`);
     } catch (e) {
       onNotify((e as Error).message, true);

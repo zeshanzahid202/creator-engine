@@ -25,7 +25,7 @@ from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG_ROOT = ROOT / "dist_rc" / "Creator-Engine-Final"
-PKG_ZIP = ROOT / "dist_rc" / "Creator-Engine-Final-v1.0.0-RC.1-INTERNAL-EVAL.zip"
+PKG_ZIP = ROOT / "dist_rc" / "Creator-Engine-Final-v1.0.0-RC.2-INTERNAL-EVAL.zip"
 
 SKIP_DIRS = {"node_modules", "__pycache__", ".pytest_cache", ".git", ".venv", "venv", "_backups"}
 SKIP_EXTS = {".db", ".db-shm", ".db-wal", ".sqlite", ".sqlite3", ".pyc", ".pyo", ".log", ".key", ".pem", ".p12"}
@@ -58,7 +58,7 @@ FOLDER_MAP: List[Tuple[str, List[str]]] = [
         "docs/INDEPENDENT_INSTALLATION_REPORT.md",
     ]),
     ("08-Deployment-Guide", [
-        "DEPLOYMENT.md", "scripts/start-local.ps1", "scripts/start-local.sh",
+        "DEPLOYMENT.md", "docker/Dockerfile.lgpl-ffmpeg", "scripts/start-local.ps1", "scripts/start-local.sh",
         "scripts/validate-env.py", "docs/OPERATING_COST_ASSESSMENT.md",
     ]),
     ("09-Testing-Evidence", [
@@ -72,11 +72,11 @@ FOLDER_MAP: List[Tuple[str, List[str]]] = [
     ("11-Intellectual-Property", [
         "docs/FINAL_IP_REGISTER.md", "docs/INTELLECTUAL_PROPERTY_REGISTER.md",
         "docs/FINAL_ACQUISITION_SCOPE.md", "docs/IP_ASSIGNMENT_SCHEDULE.md",
-        "CREATOR_ENGINE_QUARANTINE_MANIFEST.md",
+        "docs/FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md", "CREATOR_ENGINE_QUARANTINE_MANIFEST.md",
     ]),
     ("12-Licenses-and-SBOM", [
         "THIRD_PARTY_NOTICES.md", "docs/THIRD_PARTY_NOTICES.md", "docs/FINAL_LICENSE_DISCLOSURES.md",
-        "docs/COMMERCIAL_LICENSE_REVIEW.md", "SBOM_RELEASE_RC1.cdx.json",
+        "docs/COMMERCIAL_LICENSE_REVIEW.md", "scripts/audit_third_party_notices.py", "SBOM_RELEASE_RC2.cdx.json",
         "SBOM_PYTHON.cdx.json", "SBOM_NODE.cdx.json", "SBOM_MEDIA_RUNTIME.cdx.json",
     ]),
     ("13-Product-Demonstration", [
@@ -168,15 +168,15 @@ def main() -> None:
 
     known_md = """# Creator Engine — Known Limitations & Distribution Notices (`INTERNAL EVALUATION ONLY`)
 
-**Release Baseline:** `Creator Engine v1.0.0-RC.1` (`Internal Release Candidate`)
+**Release Baseline:** `Creator Engine v1.0.0-RC.2` (`Internal Release Candidate`)
 **Classification:** **INTERNAL EVALUATION ONLY — NOT FOR EXTERNAL DISTRIBUTION PRIOR TO P0 CLEARANCE**
 
 ## Disclosed Technical & Legal Boundaries
-1. **Restricted Host Media Runtime (`CB-01 / CB-02`):** Zero FFmpeg binaries are bundled in this archive. Commercial deployments must supply an audited `--disable-gpl --disable-nonfree` LGPLv2.1+ FFmpeg binary (`MEDIA_REQUIRE_LGPL=true`) and obtain IP counsel clearance before enabling patent-encumbered H.264/HEVC/AAC exports over royalty-free WebM (`libvpx-vp9` + `libopus`) defaults.
-2. **Python Native Media Wheels (`CB-03`):** `opencv-python` (`5.1.0.95`), `av` (`19.0.2`), and optional `ctranslate2` (`4.9.0`) carry upstream third-party DLL notices requiring counsel verification prior to frozen container distribution.
-3. **Intellectual Property Assignment (`CB-05`):** Formal signed Founder-to-Entity IP Assignment Deed is required prior to acquisition closing.
+1. **Restricted Host Media Runtime (`CB-01 / CB-02`):** Zero FFmpeg binaries are bundled in this archive. Commercial deployments must supply an audited `--disable-gpl --disable-nonfree` LGPLv2.1+ FFmpeg binary (`docker/Dockerfile.lgpl-ffmpeg`, `MEDIA_REQUIRE_LGPL=true`) and obtain IP counsel clearance before enabling patent-encumbered H.264/HEVC/AAC exports over royalty-free WebM (`libvpx-vp9` + `libopus`) defaults.
+2. **Python Native Media Wheels (`CB-03`):** `opencv-python` (`5.1.0.95` LGPL DLL), optional unused `av` (`19.0.2` prebuilt PyPI wheel contains `libx264-165`/`libx265` DLLs — excluded from core `requirements.txt`), and optional `ctranslate2` (`4.9.0` cuDNN/OpenMP DLLs) are documented in `SBOM_MEDIA_RUNTIME.cdx.json` and `THIRD_PARTY_NOTICES.md`.
+3. **Intellectual Property Assignment (`CB-05`):** Draft assignment inventory prepared (`docs/FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md`); **formal signed counsel-reviewed Founder IP Assignment Deed is still required prior to closing**.
 4. **Excluded Quarantined & Parent Assets (`CB-04` / Schedule B):** `apps/brand-studio/` (`@hatch/space-sdk`), private local DBs (`storage/*.db*`), `.env*` credentials, internal valuations, and unrelated UniEraX products (`Business OS`, `OneCity`, `Q-SAFE`, `AIX-500`) are completely excluded.
-5. **Unimplemented Scope:** Generative AI Video Diffusion (`AI Video Studio`), Keyframe Animation (`Animation Studio`), Live Social OAuth Publishing (`Publishing Studio`), real-time multi-cursor CRDT editing, and `apps/studio` UI tabs for `Smart Clipping` / pixel-brush `Image Studio`.
+5. **Unconfigured / Unbundled External Dependencies:** Generative AI Video Diffusion (`ComfyUI/Runway/Luma/Veo`) and Live Social OAuth Publishing (`YouTube/Meta/LinkedIn/TikTok`) provide modular API/UI infrastructure and fail closed (`HTTP 503`) offline without operator credentials or local diffusion weights; offline `Faster-Whisper` transcription returns `unavailable_offline` without bundled model weights.
 6. **Concurrency Scale:** Verified cleanly on single-node SQLite WAL + embedded async worker; multi-tenant cloud scale requires PostgreSQL, Redis/Celery workers, and S3 object storage.
 """
     (PKG_ROOT / "KNOWN_LIMITATIONS.md").write_text(known_md, encoding="utf-8")
@@ -198,7 +198,7 @@ def main() -> None:
 
     manifest = {
         "product": "Creator Engine",
-        "version": "v1.0.0-RC.1",
+        "version": "v1.0.0-RC.2",
         "release_classification": "Internal Release Candidate",
         "distribution_label": "INTERNAL EVALUATION ONLY (DO NOT DISTRIBUTE EXTERNALLY)",
         "source_git_head": head_sha,

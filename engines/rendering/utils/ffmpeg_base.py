@@ -471,3 +471,81 @@ async def run_ffmpeg(
         return CommandResult(rc, out, err)
     except FFmpegExecutionError as exc:
         return CommandResult(exc.returncode, "", exc.stderr)
+
+
+def evaluate_commercial_media_compliance(
+    config: Optional[MediaRuntimeConfig] = None,
+) -> Dict[str, Any]:
+    """
+    Evaluate real runtime binary licensing & codec patent posture (`CB-01`, `CB-02`, `CB-03`).
+    Distinguishes open-source copyright flags (`--disable-gpl --disable-nonfree`) from codec patents.
+    """
+    import importlib.util
+
+    cfg = config or MediaRuntimeConfig.from_env()
+    try:
+        caps = detect_media_runtime_capabilities(cfg)
+    except MediaLicensePolicyError as exc:
+        return {
+            "compliant_for_commercial_redistribution": False,
+            "policy_error": str(exc),
+            "ffmpeg_lgpl_compatible": False,
+            "royalty_free_codecs_ready": False,
+            "required_flags": ["--disable-gpl", "--disable-nonfree", "--enable-shared"],
+            "patent_notice": "LGPL compliance covers copyright only; H.264/HEVC/AAC require separate patent review.",
+        }
+
+    wheel_alerts: List[Dict[str, Any]] = []
+    # Check bundled native media libraries honestly (e.g., PyAV wheels vs OpenCV wheels)
+    for mod_name in ("cv2", "av", "ctranslate2"):
+        spec = importlib.util.find_spec(mod_name)
+        if not spec or not spec.origin:
+            continue
+        pkg_dir = os.path.dirname(spec.origin)
+        sp_root = os.path.dirname(pkg_dir)
+        search_dirs = [pkg_dir]
+        libs_candidate = os.path.join(sp_root, f"{mod_name}.libs")
+        if os.path.isdir(libs_candidate):
+            search_dirs.append(libs_candidate)
+        gpl_dlls: List[str] = []
+        media_dlls: List[str] = []
+        for sdir in search_dirs:
+            for root_dir, _, files in os.walk(sdir):
+                for fn in files:
+                    low = fn.lower()
+                    if low.endswith((".dll", ".so")) or ".so." in low:
+                        media_dlls.append(fn)
+                        if any(tok in low for tok in ("x264", "x265", "libxvid")):
+                            gpl_dlls.append(fn)
+        wheel_alerts.append({
+            "package": mod_name,
+            "dll_count": len(media_dlls),
+            "gpl_codec_dlls_detected": sorted(set(gpl_dlls)),
+            "distribution_action": (
+                "Exclude optional package or rebuild wheel against LGPL FFmpeg without x264/x265"
+                if gpl_dlls
+                else "Ship with bundled THIRD_PARTY_NOTICES / upstream LGPL & vendor notices"
+            ),
+        })
+
+    has_royalty_free_webm = any(c in caps.video_encoders for c in ("libvpx-vp9", "libvpx")) and any(
+        c in caps.audio_encoders for c in ("libopus", "libvorbis")
+    )
+    return {
+        "ffmpeg_version": caps.ffmpeg_version,
+        "license_posture": caps.license_posture,
+        "gpl_enabled": caps.gpl_enabled,
+        "nonfree_enabled": caps.nonfree_enabled,
+        "lgpl_compatible": caps.lgpl_compatible,
+        "allow_gpl_codecs_setting": cfg.allow_gpl_codecs,
+        "require_lgpl_setting": cfg.require_lgpl,
+        "royalty_free_webm_ready": has_royalty_free_webm,
+        "supported_royalty_free_video": [c for c in ("libvpx-vp9", "libvpx", "libsvtav1", "libaom-av1") if c in caps.video_encoders],
+        "supported_royalty_free_audio": [c for c in ("libopus", "libvorbis", "opus", "vorbis") if c in caps.audio_encoders],
+        "patent_encumbered_available": [c for c in ("libx264", "libx265", "aac", "libopenh264") if c in (*caps.video_encoders, *caps.audio_encoders)],
+        "python_wheel_media_dlls": wheel_alerts,
+        "compliant_for_commercial_redistribution": caps.lgpl_compatible and not cfg.allow_gpl_codecs,
+        "recommended_configure_flags": ["--disable-gpl", "--disable-nonfree", "--enable-shared", "--enable-libvpx", "--enable-libopus", "--enable-libvorbis"],
+        "patent_notice": "Open-source LGPL build flags do not grant patent licenses for H.264/HEVC/AAC; default deliverable exports use WebM VP9/Opus pending counsel sign-off.",
+    }
+

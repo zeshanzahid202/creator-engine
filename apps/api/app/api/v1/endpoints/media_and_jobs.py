@@ -1098,6 +1098,195 @@ async def get_usage_summary(
     ))
 
 
+@usage_router.get("/analytics", response_model=APIResponse[Dict[str, Any]], summary="Creator Analytics From Real Workspace Database Events")
+async def get_creator_analytics(
+    workspace_id: str,
+    project_id: Optional[str] = None,
+    days: int = Query(default=30, ge=1, le=365),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from datetime import timedelta
+    from app.models.creative import (
+        BatchItem,
+        BatchJob,
+        BrandDNAVersion,
+        Campaign,
+        CopyDocument,
+        SceneDocument,
+        WorkflowRun,
+    )
+
+    await get_user_workspace_role(workspace_id, user, db)
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+
+    proj_q = select(Project).where(Project.workspace_id == workspace_id, Project.created_at >= since)
+    brand_q = select(BrandDNAVersion).where(BrandDNAVersion.workspace_id == workspace_id, BrandDNAVersion.created_at >= since)
+    asset_q = select(MediaAsset).where(MediaAsset.workspace_id == workspace_id, MediaAsset.created_at >= since)
+    scene_q = select(SceneDocument).where(SceneDocument.workspace_id == workspace_id, SceneDocument.created_at >= since)
+    camp_q = select(Campaign).where(Campaign.workspace_id == workspace_id, Campaign.created_at >= since)
+    wf_q = select(WorkflowRun).where(WorkflowRun.workspace_id == workspace_id, WorkflowRun.created_at >= since)
+    batch_q = select(BatchJob).where(BatchJob.workspace_id == workspace_id, BatchJob.created_at >= since)
+    exp_q = select(Export).where(Export.workspace_id == workspace_id, Export.created_at >= since)
+    job_q = select(ProcessingJob).where(ProcessingJob.workspace_id == workspace_id, ProcessingJob.created_at >= since)
+    copy_q = select(CopyDocument).where(CopyDocument.workspace_id == workspace_id, CopyDocument.created_at >= since)
+
+    if project_id:
+        proj_q = proj_q.where(Project.id == project_id)
+        asset_q = asset_q.where(MediaAsset.project_id == project_id)
+        scene_q = scene_q.where(SceneDocument.project_id == project_id)
+        camp_q = camp_q.where(Campaign.project_id == project_id)
+        wf_q = wf_q.where(WorkflowRun.project_id == project_id)
+        batch_q = batch_q.where(BatchJob.project_id == project_id)
+        exp_q = exp_q.where(Export.project_id == project_id)
+        job_q = job_q.where(ProcessingJob.project_id == project_id)
+        copy_q = copy_q.where(CopyDocument.project_id == project_id)
+
+    projs = (await db.execute(proj_q)).scalars().all()
+    brands = (await db.execute(brand_q)).scalars().all()
+    assets = (await db.execute(asset_q)).scalars().all()
+    scenes = (await db.execute(scene_q)).scalars().all()
+    camps = (await db.execute(camp_q)).scalars().all()
+    wfs = (await db.execute(wf_q)).scalars().all()
+    batches = (await db.execute(batch_q)).scalars().all()
+    exports = (await db.execute(exp_q)).scalars().all()
+    jobs = (await db.execute(job_q)).scalars().all()
+    copies = (await db.execute(copy_q)).scalars().all()
+
+    batch_item_conds = [BatchItem.workspace_id == workspace_id, BatchItem.created_at >= since]
+    batch_items = (await db.execute(select(BatchItem).where(*batch_item_conds))).scalars().all()
+
+    usage_rows = (
+        await db.execute(
+            select(UsageEvent).where(UsageEvent.workspace_id == workspace_id, UsageEvent.created_at >= since)
+        )
+    ).scalars().all()
+
+    format_breakdown: Dict[str, Dict[str, Any]] = {}
+    daily_buckets: Dict[str, Dict[str, int]] = {}
+
+    def _bump_day(dt_val: Optional[datetime], key: str) -> None:
+        if not dt_val:
+            return
+        dkey = dt_val.strftime("%Y-%m-%d")
+        row = daily_buckets.setdefault(dkey, {"scenes": 0, "exports": 0, "campaigns": 0, "ai_calls": 0})
+        row[key] += 1
+
+    for sc in scenes:
+        _bump_day(sc.created_at, "scenes")
+    for cp in camps:
+        _bump_day(cp.created_at, "campaigns")
+
+    total_export_bytes = 0
+    for ex in exports:
+        fmt = (os.path.splitext(ex.file_name or "")[1].lstrip(".") or "other").lower()
+        ent = format_breakdown.setdefault(fmt, {"count": 0, "bytes": 0})
+        ent["count"] += 1
+        ent["bytes"] += int(ex.file_size_bytes or 0)
+        total_export_bytes += int(ex.file_size_bytes or 0)
+        _bump_day(ex.created_at, "exports")
+
+    ai_requests_by_mode: Dict[str, int] = {}
+    for cdoc in copies:
+        m = cdoc.generation_mode or "deterministic_rule_engine"
+        ai_requests_by_mode[m] = ai_requests_by_mode.get(m, 0) + 1
+        _bump_day(cdoc.created_at, "ai_calls")
+    for ev in usage_rows:
+        if ev.event_type in ("ai_brief_generation", "ai_brand_voice_generation"):
+            m = ev.unit or "deterministic_rule_engine"
+            ai_requests_by_mode[m] = ai_requests_by_mode.get(m, 0) + 1
+            _bump_day(ev.created_at, "ai_calls")
+
+    failures: List[Dict[str, str]] = []
+    failed_jobs = 0
+    succeeded_jobs = 0
+    for j in jobs:
+        if j.status == "completed":
+            succeeded_jobs += 1
+        elif j.status == "failed":
+            failed_jobs += 1
+            failures.append({"source": f"job:{j.job_type}", "error": (j.error_message or "Failed")[:180]})
+
+    for wf in wfs:
+        if wf.status == "failed":
+            failed_jobs += 1
+            failures.append({"source": f"workflow:{wf.campaign_name}", "error": "Workflow step failed"})
+        elif wf.status == "completed":
+            succeeded_jobs += 1
+
+    for bi in batch_items:
+        if bi.status == "failed":
+            failed_jobs += 1
+            failures.append({"source": f"batch:{bi.slug}", "error": (bi.error_message or "Batch item failed")[:180]})
+
+    wf_duration_ms = 0.0
+    for wf in wfs:
+        try:
+            for st in json.loads(wf.steps_json or "[]"):
+                wf_duration_ms += float(st.get("duration_ms") or 0.0)
+        except Exception:
+            pass
+
+    storage_bytes = sum(int(a.file_size_bytes or 0) for a in assets) + total_export_bytes
+    daily_series = [{"date": k, **v} for k, v in sorted(daily_buckets.items())]
+
+    return APIResponse(
+        data={
+            "workspace_id": workspace_id,
+            "project_id": project_id,
+            "window_days": days,
+            "summary": {
+                "projects_created": len(projs),
+                "brands_created": len(brands),
+                "assets_imported": len(assets),
+                "designs_created": len(scenes),
+                "campaigns_executed": len(camps),
+                "workflows_executed": len(wfs),
+                "batch_jobs_run": len(batches),
+                "successful_renders": len(exports) + succeeded_jobs,
+                "failed_renders": failed_jobs,
+                "ai_requests_total": sum(ai_requests_by_mode.values()),
+                "production_duration_sec": round(wf_duration_ms / 1000.0, 2),
+                "storage_bytes": storage_bytes,
+                "storage_mb": round(storage_bytes / (1024 * 1024), 3),
+            },
+            "export_formats": format_breakdown,
+            "ai_requests_by_mode": ai_requests_by_mode,
+            "daily_activity": daily_series,
+            "failures": failures[:25],
+            "integrity_note": "Computed strictly from persisted PostgreSQL/SQLite Creator Engine tables; zero external social telemetry simulated.",
+        }
+    )
+
+
+@usage_router.get("/analytics/export", summary="Download CSV Productivity Report From Real Database Metrics")
+async def export_creator_analytics_csv(
+    workspace_id: str,
+    project_id: Optional[str] = None,
+    days: int = Query(default=30, ge=1, le=365),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    import csv
+    import io
+
+    res = await get_creator_analytics(workspace_id=workspace_id, project_id=project_id, days=days, user=user, db=db)
+    summary = res.data["summary"]
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["metric", "value"])
+    for k, v in summary.items():
+        s_val = str(v)
+        if s_val.startswith(("=", "+", "-", "@")):
+            s_val = "'" + s_val
+        writer.writerow([k, s_val])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="creator_analytics_report.csv"'},
+    )
+
+
 @notifications_router.get("/", response_model=APIResponse[List[NotificationResponse]], summary="List In-App Notifications")
 async def list_notifications(
     workspace_id: Optional[str] = None,

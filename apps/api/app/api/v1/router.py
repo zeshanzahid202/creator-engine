@@ -20,6 +20,9 @@ from app.api.v1.endpoints.audio import router as audio_router
 from app.api.v1.endpoints.reviews import router as reviews_router
 from app.api.v1.endpoints.workflows import router as workflows_router
 from app.api.v1.endpoints.batch import router as batch_router
+from app.api.v1.endpoints.images import router as images_router
+from app.api.v1.endpoints.video_gen import router as video_gen_router
+from app.api.v1.endpoints.publishing import router as publishing_router
 
 api_router = APIRouter()
 
@@ -42,3 +45,6 @@ api_router.include_router(workflows_router, prefix="/workflows", tags=["Creative
 api_router.include_router(batch_router, prefix="/batch", tags=["Batch Creative Automation"])
 api_router.include_router(audio_router, prefix="/audio", tags=["Audio Studio & WAV Processing"])
 api_router.include_router(reviews_router, prefix="/reviews", tags=["Review & Approvals"])
+api_router.include_router(images_router, prefix="/images", tags=["Image Studio & Processing"])
+api_router.include_router(video_gen_router, prefix="/video-gen", tags=["AI Video Generation Infrastructure"])
+api_router.include_router(publishing_router, prefix="/publishing", tags=["Social Publishing & Calendar"])

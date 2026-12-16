@@ -28,8 +28,33 @@ const WorkflowOrchestratorPanel = lazy(() =>
 const BatchAutomationPanel = lazy(() =>
   import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.BatchAutomationPanel }))
 );
+const ImageStudioPanel = lazy(() =>
+  import("./components/ImageAndAnimationPanel").then((m) => ({ default: m.ImageStudioPanel }))
+);
+const AnimationStudioPanel = lazy(() =>
+  import("./components/ImageAndAnimationPanel").then((m) => ({ default: m.AnimationStudioPanel }))
+);
+const ClippingAndVideoGenPanel = lazy(() =>
+  import("./components/ClippingAndVideoGenPanel").then((m) => ({ default: m.ClippingAndVideoGenPanel }))
+);
+const AnalyticsAndPublishingPanel = lazy(() =>
+  import("./components/AnalyticsAndPublishingPanel").then((m) => ({ default: m.AnalyticsAndPublishingPanel }))
+);
 
-type StudioTab = "overview" | "brands" | "design" | "campaigns" | "workflows" | "batch" | "writing" | "assets" | "reviews";
+type StudioTab =
+  | "overview"
+  | "brands"
+  | "images"
+  | "design"
+  | "animation"
+  | "campaigns"
+  | "workflows"
+  | "batch"
+  | "writing"
+  | "assets"
+  | "clipping"
+  | "analytics"
+  | "reviews";
 
 const API_BASE =
   (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL) ||
@@ -66,6 +91,7 @@ export function App(): React.ReactElement {
   const [paletteQuery, setPaletteQuery] = useState("");
   const [projectSearch, setProjectSearch] = useState("");
   const [hydrating, setHydrating] = useState(Boolean(token));
+  const [authVerified, setAuthVerified] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const selectTab = (nextTab: StudioTab) => {
@@ -128,6 +154,7 @@ export function App(): React.ReactElement {
   useEffect(() => {
     if (!token) {
       setHydrating(false);
+      setAuthVerified(false);
       return;
     }
     setHydrating(true);
@@ -136,6 +163,7 @@ export function App(): React.ReactElement {
       .me()
       .then(async (u) => {
         setUserEmail(u.data.email);
+        setAuthVerified(true);
         const wsRes = await client.listWorkspaces();
         const wsList = wsRes.data || [];
         setWorkspaces(wsList);
@@ -149,6 +177,7 @@ export function App(): React.ReactElement {
       .catch(() => {
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         setToken("");
+        setAuthVerified(false);
         setHydrating(false);
       });
   }, [token]);
@@ -199,7 +228,14 @@ export function App(): React.ReactElement {
 
   const activeBrandDna = brands.find((b) => b.id === activeBrandId)?.dna;
 
-  if (!token) {
+  if (!token || !authVerified) {
+    if (token && !authVerified) {
+      return (
+        <main style={{ maxWidth: 460, margin: "64px auto", padding: 20 }}>
+          <div className="ce-card">Verifying workspace session...</div>
+        </main>
+      );
+    }
     return (
       <main style={{ maxWidth: 460, margin: "64px auto", padding: 20 }}>
         <div className="ce-card" style={{ display: "grid", gap: 14 }}>
@@ -270,12 +306,16 @@ export function App(): React.ReactElement {
             [
               ["overview", "Workspace Overview"],
               ["brands", "BrandDNA Studio"],
+              ["images", "Image Studio"],
               ["design", "Design Studio"],
+              ["animation", "Animation Studio"],
               ["campaigns", "Campaign Factory"],
               ["workflows", "Workflow DAG"],
               ["batch", "Batch Automation"],
-              ["writing", "Writing Studio"],
+              ["writing", "Writing & AI Hub"],
               ["assets", "Assets, Audio & Video"],
+              ["clipping", "Clipping & AI Video"],
+              ["analytics", "Analytics & Publishing"],
               ["reviews", "Review & Approvals"],
             ] as const
           ).map(([id, label]) => (
@@ -301,7 +341,7 @@ export function App(): React.ReactElement {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", minWidth: 0 }}>
             <select
               className="ce-select"
-              style={{ width: "clamp(140px, 16vw, 185px)" }}
+              style={{ width: "clamp(160px, 18vw, 225px)" }}
               aria-label="Active Workspace"
               value={activeWorkspaceId}
               onChange={(e) => {
@@ -318,7 +358,7 @@ export function App(): React.ReactElement {
 
             <select
               className="ce-select"
-              style={{ width: "clamp(140px, 16vw, 185px)" }}
+              style={{ width: "clamp(160px, 18vw, 225px)" }}
               aria-label="Active Project"
               value={activeProjectId}
               onChange={(e) => setActiveProjectId(e.target.value)}
@@ -462,6 +502,29 @@ export function App(): React.ReactElement {
             />
           )}
 
+          {tab === "images" && (
+            <ImageStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              activeBrandHex={activeBrandDna?.deterministicRules?.palette?.accent}
+              onRefreshAssets={() => hydrateWorkspaceData(activeWorkspaceId)}
+              onOpenScene={(sid) => {
+                setTargetSceneId(sid);
+                selectTab("design");
+              }}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "animation" && (
+            <AnimationStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              onNotify={notify}
+            />
+          )}
+
           {tab === "campaigns" && (
             <CampaignFactoryPanel
               client={client}
@@ -524,6 +587,24 @@ export function App(): React.ReactElement {
           {tab === "reviews" && (
             <ReviewApprovalPanel client={client} workspaceId={activeWorkspaceId} onNotify={notify} />
           )}
+
+          {tab === "clipping" && (
+            <ClippingAndVideoGenPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              assets={assets}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "analytics" && (
+            <AnalyticsAndPublishingPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              onNotify={notify}
+            />
+          )}
           </Suspense>
 
           {paletteOpen && (
@@ -544,7 +625,7 @@ export function App(): React.ReactElement {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Studio Command Palette"
-                style={{ width: "min(520px, 92vw)", display: "grid", gap: 10 }}
+                style={{ width: "min(520px, 92vw)", maxHeight: "78vh", overflowY: "auto", paddingBottom: 20, display: "grid", gap: 10 }}
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -558,12 +639,16 @@ export function App(): React.ReactElement {
                   [
                     ["overview", "Workspace Overview"],
                     ["brands", "BrandDNA Studio"],
+                    ["images", "Image Studio"],
                     ["design", "Design Studio (SceneGraph v1.0)"],
+                    ["animation", "Animation Studio (Motion WebM)"],
                     ["campaigns", "One-Click Campaign Factory"],
                     ["workflows", "Production Workflow DAG"],
                     ["batch", "Batch CSV/JSON Automation"],
                     ["writing", "Writing Studio & AI Providers"],
                     ["assets", "Assets, Audio Waveform & Video Timeline"],
+                    ["clipping", "Smart Clipping & AI Video Registry"],
+                    ["analytics", "Creator Analytics & Social Publishing"],
                     ["reviews", "Review & Approvals"],
                   ] as const
                 )

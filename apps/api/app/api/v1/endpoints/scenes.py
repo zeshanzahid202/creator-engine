@@ -738,3 +738,139 @@ async def scene_layer_ops_endpoint(
         await db.refresh(doc)
         return APIResponse(data={"scene": _serialize_scene(doc), "quality_gate": qg})
     return APIResponse(data={"scene": {"scene": updated}, "quality_gate": qg})
+
+
+@router.get("/animations/presets", response_model=APIResponse[List[Dict[str, Any]]], summary="List Built-In SceneGraph 2D Animation Presets")
+async def list_animation_presets(user: AuthenticatedUser = Depends(get_current_user)):
+    _ = user
+    from engines.rendering.animation_exporter import ANIMATION_PRESETS
+    return APIResponse(data=list(ANIMATION_PRESETS.values()))
+
+
+class AnimatePresetRequest(BaseModel):
+    preset_id: str = "hero_entrance"
+    duration_ms: int = Field(default=2000, ge=500, le=10000)
+
+
+class AnimateExportRequest(BaseModel):
+    duration_ms: int = Field(default=2000, ge=500, le=10000)
+    fps: int = Field(default=15, ge=8, le=30)
+    format: str = "webm"
+
+
+@router.post("/{scene_id}/animate-preset", response_model=APIResponse[Dict[str, Any]], summary="Apply 2D Motion Preset to SceneGraph")
+async def apply_scene_animation_preset(
+    scene_id: str,
+    req: AnimatePresetRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from engines.rendering.animation_exporter import build_animations_for_scene
+
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    scene_dict = json.loads(doc.scene_json)
+    try:
+        tracks = build_animations_for_scene(scene_dict, req.preset_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    scene_dict["animations"] = tracks
+    scene_dict["canvas"]["durationMs"] = req.duration_ms
+    validated = validate_scene_graph(scene_dict).model_dump()
+    validated["provenance"]["contentHash"] = compute_scene_hash(validated)
+
+    doc.current_version_no += 1
+    doc.scene_json = json.dumps(validated)
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=doc.id,
+            workspace_id=doc.workspace_id,
+            version_no=doc.current_version_no,
+            scene_json=doc.scene_json,
+            content_hash=validated["provenance"]["contentHash"],
+            change_summary=f"Applied animation preset: {req.preset_id}",
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(doc)
+    return APIResponse(data=_serialize_scene(doc), message=f"Animation preset '{req.preset_id}' applied ({len(tracks)} track(s)).")
+
+
+@router.post("/{scene_id}/animate-export", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Render Animated SceneGraph to Playable WebM Video")
+async def export_animated_scene_endpoint(
+    scene_id: str,
+    req: AnimateExportRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.models.business import UsageEvent
+    from app.models.projects import MediaAsset
+    from engines.rendering.animation_exporter import export_animated_scene
+
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    scene_dict = json.loads(doc.scene_json)
+    brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
+
+    asset_ids = [
+        l.get("content", {}).get("assetId")
+        for l in scene_dict.get("layers", [])
+        if l.get("content", {}).get("assetId")
+    ]
+    asset_paths: Dict[str, str] = {}
+    if asset_ids:
+        rows = (await db.execute(select(MediaAsset).where(MediaAsset.id.in_(asset_ids)))).scalars().all()
+        for row in rows:
+            if row.workspace_id == doc.workspace_id:
+                try:
+                    asset_paths[row.id] = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, row.file_path)
+                except ValueError:
+                    pass
+
+    out_dir = resolve_safe_storage_path(settings.STORAGE_EXPORTS, doc.workspace_id)
+    os.makedirs(out_dir, exist_ok=True)
+    exp_id = str(uuid.uuid4())
+    file_name = f"anim_{doc.id[:8]}_{exp_id[:6]}.webm"
+    out_path = resolve_safe_storage_path(out_dir, file_name)
+
+    res = await export_animated_scene(
+        scene_input=scene_dict,
+        output_path=out_path,
+        brand_dna_input=brand_dna,
+        asset_paths=asset_paths,
+        duration_ms=req.duration_ms,
+        fps=req.fps,
+    )
+    from app.core.dependencies import resolve_workspace_project_id
+    resolved_proj_id = await resolve_workspace_project_id(doc.workspace_id, doc.project_id, user.user_id, db)
+    db.add(
+        Export(
+            id=exp_id,
+            workspace_id=doc.workspace_id,
+            project_id=resolved_proj_id,
+            file_name=file_name,
+            file_path=out_path.replace("\\", "/"),
+            file_size_bytes=res["file_size_bytes"],
+            target_platform="animation_studio",
+            download_url=f"/api/v1/scenes/exports/{exp_id}/download",
+        )
+    )
+    db.add(UsageEvent(id=str(uuid.uuid4()), workspace_id=doc.workspace_id, event_type="animation_export", quantity=1.0, unit="webm"))
+    await db.commit()
+    return APIResponse(
+        data={**res, "export_id": exp_id, "file_name": file_name, "download_url": f"/api/v1/scenes/exports/{exp_id}/download"},
+        message=f"Rendered animated WebM ({res['frame_count']} frames @ {res['fps']} fps).",
+    )

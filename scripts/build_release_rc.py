@@ -146,7 +146,7 @@ def build_release_sbom(version: str = "v1.0.0-RC.1", out_path: Path | None = Non
         },
         "components": merged_components,
     }
-    target = out_path or (REPO_ROOT / "SBOM_RELEASE_RC1.cdx.json")
+    target = out_path or (REPO_ROOT / f"SBOM_RELEASE_{version.split('-')[-1].replace('.', '')}.cdx.json")
     target.write_text(json.dumps(sbom_doc, indent=2), encoding="utf-8")
     return {"sbom_path": str(target), "component_count": len(merged_components), "sha256": _sha256(target)}
 
@@ -237,7 +237,7 @@ def build_release_candidate(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build Creator Engine clean-room RC archive & manifest")
-    parser.add_argument("--version", default="v1.0.0-RC.1")
+    parser.add_argument("--version", default="v1.0.0-RC.2")
     parser.add_argument("--out-dir", default=None)
     parser.add_argument("--manifest-out", default=None)
     args = parser.parse_args()

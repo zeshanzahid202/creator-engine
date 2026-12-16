@@ -1,0 +1,73 @@
+# Creator Engine — Auditable LGPLv2.1+ FFmpeg Runtime Reference Container
+# Addresses CB-01 / CB-02: builds FFmpeg strictly with --disable-gpl --disable-nonfree
+# and shared dynamic linkage (--enable-shared) supporting royalty-free WebM VP9 / Opus / Vorbis.
+# Note: LGPL compliance governs copyright only; H.264/HEVC/AAC patent licensing requires separate legal review.
+
+FROM debian:bookworm-slim AS ffmpeg-lgpl-builder
+
+ARG FFMPEG_VERSION=7.1.1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    curl \
+    nasm \
+    pkg-config \
+    libvpx-dev \
+    libopus-dev \
+    libvorbis-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/src
+RUN curl -fsSLO "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+    && tar -xf "ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+    && rm "ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+    && mv "ffmpeg-${FFMPEG_VERSION}" ffmpeg-src
+
+WORKDIR /usr/src/ffmpeg-src
+RUN ./configure \
+    --prefix=/opt/ffmpeg-lgpl \
+    --disable-gpl \
+    --disable-nonfree \
+    --disable-static \
+    --enable-shared \
+    --enable-libvpx \
+    --enable-libopus \
+    --enable-libvorbis \
+    --disable-doc \
+    && make -j"$(nproc)" \
+    && make install
+
+# Archive corresponding FFmpeg source & build configuration for LGPL Section 4 compliance
+RUN tar -cJf /opt/ffmpeg-lgpl/ffmpeg-${FFMPEG_VERSION}-source.tar.xz -C /usr/src ffmpeg-src
+
+FROM python:3.12-slim-bookworm AS creator-engine-runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libvpx7 \
+    libopus0 \
+    libvorbis0a \
+    libvorbisenc2 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ffmpeg-lgpl-builder /opt/ffmpeg-lgpl /opt/ffmpeg-lgpl
+ENV PATH="/opt/ffmpeg-lgpl/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/opt/ffmpeg-lgpl/lib"
+ENV FFMPEG_PATH="/opt/ffmpeg-lgpl/bin/ffmpeg"
+ENV FFPROBE_PATH="/opt/ffmpeg-lgpl/bin/ffprobe"
+ENV MEDIA_REQUIRE_LGPL="true"
+ENV MEDIA_ALLOW_GPL_CODECS="false"
+ENV MEDIA_VIDEO_CODEC="libvpx-vp9"
+ENV MEDIA_AUDIO_CODEC="libopus"
+
+WORKDIR /app
+COPY apps/api/requirements.txt ./apps/api/requirements.txt
+RUN pip install --no-cache-dir -r apps/api/requirements.txt
+
+COPY . .
+
+# Verify LGPL build posture at image build time before startup
+RUN python -c "from engines.rendering.utils.ffmpeg_base import detect_media_runtime_capabilities, MediaRuntimeConfig; caps = detect_media_runtime_capabilities(MediaRuntimeConfig(require_lgpl=True)); assert caps.lgpl_compatible and not caps.gpl_enabled"
+
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--app-dir", "apps/api", "--host", "127.0.0.1", "--port", "8000"]

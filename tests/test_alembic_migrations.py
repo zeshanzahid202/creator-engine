@@ -54,13 +54,25 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
             "workflow_runs",
             "batch_jobs",
             "batch_items",
+            "social_accounts",
+            "publishing_posts",
         }
         assert expected_tables.issubset(tables)
-        assert len(tables) == 39  # 27 baseline + 8 creative + 3 workflow/batch + alembic_version
+        assert len(tables) == 41  # 27 baseline + 8 creative + 3 workflow/batch + 2 publishing + alembic_version
     finally:
         conn.close()
 
-    # 2. Step-down to 0002 creative production
+    # 2. Step-down to 0003 workflow/batch
+    command.downgrade(cfg, "0003_workflow_batch_automation")
+    conn = sqlite3.connect(db_file)
+    try:
+        tables_0003 = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        assert "publishing_posts" not in tables_0003
+        assert len(tables_0003) == 39
+    finally:
+        conn.close()
+
+    # 3. Step-down to 0002 creative production
     command.downgrade(cfg, "0002_creative_production")
     conn = sqlite3.connect(db_file)
     try:
@@ -103,6 +115,6 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
             row[0]
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        assert len(tables_reup) == 39
+        assert len(tables_reup) == 41
     finally:
         conn.close()

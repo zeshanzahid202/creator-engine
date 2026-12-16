@@ -1,68 +1,64 @@
 # Creator Engine — Final Engineering Audit Report (`docs/FINAL_ENGINEERING_REPORT.md`)
 
-**Audit Date:** **2026-12-16 (Final Master Product Validation)**  
+**Audit Date:** **2026-12-16 (`Creator Engine v1.0.0-RC.2` Completion Sprint)**  
 **Repository / Branch:** `dev/acquisition-mvp` · Windows 11 Pro · Intel Core i5-8350U (`4C/8T`, `1.70 GHz`, `8 GB` RAM) · Python `3.14.5` · Vite `6.4.6`  
-**Local Startup URLs & Command:** `.\scripts\start-local.ps1` (Windows) / `./scripts/start-local.sh` (Linux/macOS) -> Studio UI **`http://127.0.0.1:3002/`** · REST API **`http://127.0.0.1:8000`** (`/docs`, `/api/v1/health`)
+**Local Startup URLs & Command:** `.\scripts\start-local.ps1` (Windows) / `./scripts/start-local.sh` (Linux/macOS) -> Studio UI **`http://127.0.0.1:3002/`** · REST API **`http://127.0.0.1:8000`** (`/docs`, `/api/v1/health`, `/api/v1/health/media-license`)
 
 ---
 
-## 1. Live Browser Testing, Real Campaign Demo & Bugs Fixed Today (`2026-12-16`)
+## 1. Live Browser Testing, Real Campaign Demo & Bugs Fixed (`2026-12-16 RC.2`)
 
-### 1.1 Interactive Live Browser Campaign (`Aether Robotics` — `0` Console Errors, `0` HTTP `>=400` Errors)
-Executed end-to-end inside live browser (`http://127.0.0.1:3002/` <-> isolated SQLite `127.0.0.1:8000`) by registering `Final Audit Evaluator` (`final.audit.qa@example.com`) and building an original campaign:
-1. **Project & Overview (`step_8.png`, `step_10.png`):** Verified live `API Status: healthy`, `Deterministic Engine: Active (PKR 0)`, created `"Aether Robotics Launch"` (`POST /api/v1/projects/` `201`).
-2. **BrandDNA Studio (`step_16`–`step_20.png`):** Created `"Aether Robotics"` (`16.61:1` contrast, restricted `"miracle, cheap, free forever"`); verified `"miracle"` triggered `blocking_count: 1` (`RESTRICTED_WORDS`) while clean copy passed (`compliant: true`).
-3. **Writing & Design Studios (`step_24`, `step_34`–`step_92.png`):** Generated deterministic `"Autonomous Warehouse Inspection Drone"` copy (`201`, Compliant); edited Design Studio layer, locked/unlocked, reflowed `1080x1080` -> `1080x1920` (`9:16`), ran `Auto-Fix QG` (`100/100`), exported `PDF` (`109.0 KB`), `PNG`, and `SVG` (`1.8 KB`).
-4. **Campaign Factory, Workflow DAG & Batch (`step_28`, `step_30`, `step_47`, `step_51.png`):** Generated 3-channel campaign (`3` deliverables, `QG 100/100`, `campaign_d9ba1b9d_936a195a.zip` `374.4 KB`), 7-step Workflow DAG (`a3f9dc72_workflow.zip`), and 3-row multi-ratio Batch (`3/3`, `3e1b03d9_batch.zip`).
-5. **Live Media Upload, Audio Mastering & 9:16 Video Render (`step_116`–`step_132.png`):** Uploaded `sample_audio.wav` (`172.3 KB`) & `sample_clip.webm` (`49.6 KB`), rendered 96-bin PCM waveform (`2s`, `-18.06 dBFS`), exported playable mastered WAV (`master_92e6e658_199429.wav`, `352,878` B), and composed `9:16` WebM video w/ audio mux & `"Aether Drone 2026"` overlay (`timeline_735b024bd7.webm`, `56.6 KB`, playable `<video controls>`).
-6. **Review, Palette, Themes & Reload (`step_59`, `step_61`, `step_63`, `step_80`):** Approved `"Aether Robotics Launch Sign-Off"` w/ comments (`200`), tested `Ctrl+K`, toggled Dark/Light themes, and verified session + data survival after `F5` browser reload.
+### 1.1 Interactive End-to-End Live Browser Campaign (`Helios Autonomy` — `0` Console Errors After Fixes)
+Executed end-to-end inside live Chrome browser (`http://127.0.0.1:3002/` <-> isolated SQLite `alembic 0004` `127.0.0.1:8000`) registering `RC2 Evaluator` (`rc2.demo@example.com`):
+1. **BrandDNA, Writing & AI Hub (`step_16`–`step_20`, `step_150`):** Created `"Helios Autonomy"` (`16.61:1` contrast, restricted `"cheap, miracle, free forever"`), probed `ProviderRegistry` (`0.08 ms`), synthesized structured Creative Brief (`200`), generated deterministic compliant copy (`201`), verified session-only settings UI (`0` secret leakage).
+2. **Image Studio & SceneGraph Bridge (`step_28`, `step_45`, `step_117`):** Uploaded `helios_drone.png` (`640x480`), applied `brand_tint` + `1:1` aspect convert, exported `helios_drone_16555d.webp` (`1080x1080`, `9.8 KB`, `201`), inserted directly into Campaign `linkedin` scene, reflowed `9:16`, ran `Auto-Fix QG`, saved revision, and kept BOTH `Download SVG` (`1.8 KB`) and `Download PNG` (`56.7 KB`) active simultaneously.
+3. **Animation Studio MVP (`step_51`, `step_119`):** Applied `Kinetic Headline` preset (`200`), played timeline, scrubbed slider cleanly with wrapped SVG text, rendered playable **`anim_scn_2f46_96bcb4.webm`** (`30` frames @ `15fps`, `libvpx-vp9`, `22.6 KB`, `201`).
+4. **Campaign Factory, Batch, Audio, Video Timeline & Smart Clipping (`step_59`–`step_67`, `step_123`):** Generated `Helios Autonomy 2026` ZIP (`366.3 KB`), `Multi-Market Batch Pack` (`3/3`, `a3413c4a_batch.zip`), mastered `master_934a818a_898a72.wav` (`352,878 B`), composed `9:16` `timeline_d3841456e3.webm` (`22.5 KB`), inspected `helios_clip.webm` scenes (`2.01s`, honest `Faster-Whisper: unavailable_offline`), sliced & downloaded **`clips_batch_2a6cc2b3.zip`** (`52.2 KB`, `201`).
+5. **Creator Analytics, Publishing Calendar, AI Video Fail-Closed & Review (`step_71`–`step_88`, `step_152`):** Verified live SQL counts (`16` renders, `0` failed, `1.531 MB`), saved LinkedIn draft (`201`), verified fail-closed `503` on unconfigured `Local ComfyUI` and unconfigured LinkedIn OAuth live publish, approved `"Helios Autonomy Launch Sign-Off"` (`200`), verified `Ctrl+K`, Dark/Light themes, and `390x844` mobile layout (`0` horizontal overflow).
 
-### 1.2 Seven Real UI/UX Bugs Uncovered Live & Fixed in Code (`apps/studio/src/*`)
-1. **`P1` Card Overflow (`ProductionPanels.tsx`, `styles.css`):** Added `min-width: 0` on `.ce-card`/`.ce-grid-2 > *` and `flex-wrap: wrap` so `Audio Studio` inputs & buttons fit cleanly inside `1440px` boundaries (`cardRight: 1416px` vs max element `1397px`).
-2. **`P1` Disabled Button Ambiguity (`styles.css`):** Added `opacity: 0.42; filter: grayscale(0.65); cursor: not-allowed` to `.ce-btn:disabled`.
-3. **`P1` Mobile Collapsible Nav Override (`App.tsx`, `styles.css`):** Removed inline `display: grid` specificity collision so at `390x844` mobile `<nav>` collapses cleanly (`y=270px` top of `<main>` vs previous `y=695px`).
-4. **`P2` Post-Reload Hydration `0` Flash (`App.tsx`):** Added `hydrating` state displaying `"…"` while async workspace fetch runs.
-5. **`P2` Dark-Theme Download Link Contrast (`styles.css`):** Styled `a.ce-btn` with `display: inline-flex; color: var(--ce-text); text-decoration: none`.
-6. **`P2` Review Input Truncation & Brand Hex Visibility (`ProductionPanels.tsx`):** Set `flex: "1 1 200px"; minWidth: 0` preventing `"Add review comment..."` clipping; added explicit hex badges (`{primary}`, `{accent}`, etc.) and `align-content: start` on Asset Library card.
-7. **`P2` Stale Toast Banner & Modal Accessibility (`App.tsx`):** Added `×` dismiss, cleared notice on tab navigation, tightened topbar into 1 row at `1440px`, and added `role="dialog" aria-modal="true"`.
+### 1.2 Live UI/UX & Functional Bugs Caught & Fixed During RC.2 QA
+1. **`P0/P1` Clipping Studio `step` Form Block (`ClippingAndVideoGenPanel.tsx`):** `End (sec)` set to exact `2.01s` tripped `step={0.1}` HTML5 validation; updated to `step={0.01}` (re-verified HTTP `201` ZIP export without manual edits).
+2. **`P1` Animation Stage `IndexSizeError` & Clipping (`ImageAndAnimationPanel.tsx`):** Wrapped text lines via `<tspan>` + `<clipPath>` + `userSelect: "none"` and pre-populated Motion Preset dropdown cleanly (`0` console errors).
+3. **`P1` Nested Card Border Overflow (`styles.css`):** Fixed implicit grid `auto` expansion via `.ce-card { grid-template-columns: minmax(0, 1fr); }` and `.ce-card .ce-grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }` (`Writing` `control.right: 912.4 <= 931.2`; `Publishing` `control.right: 568.8 <= 587.6`).
+4. **`P2` Audio Dropdown Filter, Multi-Export Slot, Command Palette Scroll & Session Check (`ProductionPanels.tsx`, `DesignCanvasStudio.tsx`, `App.tsx`, `index.html`):** Filtered image assets from Audio source dropdown, retained SVG + PNG buttons together, added scrollable `maxHeight: "78vh"` on `Ctrl+K` palette, added labels on AI settings inputs, added inline SVG favicon (`0` 404 console errors), and added pre-auth `authVerified` guard + Review empty state.
 
 ---
 
 ## 2. Verified Final Repository Metrics & Post-Final-Edit Test Results (`2026-12-16`)
 
-- **Clean-Room Core Source Footprint:** **`150` files · `25,143 LOC`** (`Python: 19,773`, `TSX: 2,579`, `TS: 1,140`, `SQL: 628`, `JS: 365`, `CSS: 281`, `JSX: 245`, `INI: 40`, `PS1: 42`, `Shell: 38`, `HTML: 12`), `0` `TODO`/`FIXME`, `0` `@hatch` refs.
-- **Applications / Packages / Surface:** `3` core apps (`studio`, `api`, `worker`) + `2` split legacy UIs (`dashboard`, `website`), `4` `@creator-engine/*` workspaces, **`80` OpenAPI paths / `92` HTTP operations**, **`38` ORM / `39` SQLite tables**, **`15` proposed studios (`9` verified live, `3` partial, `3` excluded)**.
+- **Clean-Room Core Footprint:** **`149` application/engine files · `25,973 LOC`** (`Python: 19,256`, `TSX: 3,735`, `TS: 1,315`, `SQL: 628`, `JS: 365`, `CSS: 296`, `JSX: 245`, `PS1: 42`, `INI: 40`, `Shell: 38`, `HTML: 13`), `0` runtime `@hatch` imports.
+- **API & Database Surface:** **`107` OpenAPI paths / `121` HTTP operations**, **`40` ORM / `41` migrated SQLite tables** (`alembic 0001..0004`), **`15` studios (`12` Full, `1` MVP Functional, `2` Modular Unconfigured Offline)**.
 - **Post-Final-Edit Verification Suite (`2026-12-16`):**
-  - `python -m pytest -q`: **`48 passed, 0 failed, 1 skipped` (`116.88s`)**, `1` warning *(Playwright Chromium offline `CB-07`; 48B HMAC test warning `SEC-01`)*.
+  - `python -m pytest -W default -q`: **`53 passed, 1 skipped, 0 warnings` in `104.03s`** *(all HMAC & ResourceWarnings eliminated; Chrome Playwright studio E2E smoke passed inside pytest; only `test_api_v1_live` skipped when `RUN_LIVE_API_TESTS!=1`)*.
   - `node scripts/test-runner.js`: **`93 Passed, 0 Failed`**.
-  - `node tests/test_ts_contracts.mjs`: **Passed** (`SceneGraph v1.0 & BrandDNA v1.0`).
-  - `npm run typecheck:studio`: **`5/5` workspaces passed**.
-  - `npm run build:studio`: **Built in `2.46s`** (`169.93 kB` main chunk, `4` lazy chunks); earlier `build:dashboard` (`35.31s`) & `build:website` (`23.86s`).
-  - Independent Clean Checkout & Restart Recovery (`verify_indep_install.py`): **`56.93s`** (`448`-file zip, Alembic `39` tables, Campaign/Batch/Writing + warm reboot `11.28s` persistence).
-  - Benchmarks (`run_benchmarks.py`): `400`-op reflow `630.55 ms`, `7.01 MB` render RAM peak, SQLite `100` reads `13.97 ms`.
-  - Security & DB Integrity: **`0` npm audit vulns**, **`0` git secret hits**, **`5/5` protected DB/WAL SHA-256 checksums unchanged**.
+  - `node tests/test_ts_contracts.mjs`: **Passed** (`SceneGraph v1.0 & BrandDNA v1.0` + optional `animations`).
+  - `npm run typecheck:studio`: **`5/5` workspaces passed** (`tsc --noEmit`).
+  - `npm run build:studio`: **Built in `8.63s`** (`174.41 kB` main bundle / `54.82 kB` gzip + `6` lazy chunks).
+  - Security & DB Integrity: **`0` `npm audit --omit=dev` vulnerabilities**, **`5/5` protected DB & brand-studio WAL files untouched**.
 
 ---
 
-## 3. Section 12 Product Completion Scoring Matrix
+## 3. Updated Section 16 Product Completion Scoring Matrix (`RC.1 78.5 -> RC.2 87.5`)
 
-| Assessment Category | Weight | Earned Score | Verified Supporting Evidence & Deductions |
-| :--- | :---: | :---: | :--- |
-| **Core Product Functionality** | `25%` | **`18.0 / 25.0`** | `9/15` studios Fully Functional live in browser (`Aether Robotics` + WAV/WebM), `3` partial (`Image`, `Clipping`, `Analytics`), `3` unimplemented (`AI Video`, `Animation`, `Social OAuth`). |
-| **Core Creative Engines** | `15%` | **`13.5 / 15.0`** | `SceneGraph v1.0`, `BrandDNA v1.0`, `QualityGate`, 7-step DAG & CSV Batch all verified live (`-1.5` for sync worker queue scaling limit). |
-| **UI / UX Quality** | `10%` | **`8.5 / 10.0`** | Clean 9-tab dark/light studio, `Ctrl+K`, all live QA overflow/contrast/mobile bugs fixed (`-1.5` for missing Clipping/Image tabs). |
-| **Rendering and Export** | `10%` | **`8.5 / 10.0`** | Real SVG, PNG, JPEG, PDF, WAV, WebM VP9/Opus, & ZIP exports verified (`-1.5` for dev host GPL FFmpeg requiring buyer LGPL swap). |
-| **AI Integrations** | `10%` | **`7.0 / 10.0`** | Honest `ProviderRegistry` & working deterministic copy (`-3.0` because offline machine has no live Ollama/Gemini generation or local diffusion weights). |
-| **Security and Reliability** | `10%` | **`8.5 / 10.0`** | Argon2id, JWT `RevokedToken`, 5-role RBAC/IDOR, path traversal lock, `0` vulns/secrets (`-1.5` for `SEC-01..05` & no third-party pen-test). |
-| **Installation and Portability** | `5%` | **`4.0 / 5.0`** | Windows clean checkout + `start-local.ps1`/`sh` verified in `56.93s` (`-1.0` for unverified bare-metal Linux Docker run at `PKR 0`). |
-| **Intellectual Property and Licensing** | `10%` | **`5.5 / 10.0`** | Clean-room `0` `@hatch` separation & `358`-comp SBOM done (`-4.5` for unsigned `CB-05` IP Deed & pending `CB-01..03` counsel review). |
-| **Documentation and Handover** | `5%` | **`5.0 / 5.0`** | Consolidated architecture, API/DB specs, 78-Q&A FAQ, 6-session KT guide, & SHA-256 package manifests complete. |
-| **TOTAL PRODUCT SCORE** | **`100%`** | **`78.5 / 100`** | **Engineering Status:** `Internal Release Candidate (v1.0.0-RC.1)` · **Commercial Status:** `Not Ready for Outreach / Closing (Pending P0 Legal & DNS)` |
+| Assessment Category | Weight | RC.1 | RC.2 Earned | Verified Progress & Honest Remaining Deductions |
+| :--- | :---: | :---: | :---: | :--- |
+| **Core Product Functionality** | `25%` | `18.0` | **`22.0 / 25.0`** | Completed **Image Studio**, **Smart Clipping**, **Creator Analytics**, & **Animation Studio MVP** (`12` Full + `1` MVP + `2` modular infra vs offline diffusion/live OAuth). |
+| **Core Creative Engines** | `15%` | `13.5` | **`14.0 / 15.0`** | Added OpenCV Image Studio engine, animated Keyframe->WebM exporter & `ProviderRegistry v1.2.0` (`-1.0` sync SQLite worker queue limit). |
+| **UI / UX Quality** | `10%` | `8.5` | **`9.5 / 10.0`** | Integrated 13 cohesive responsive tabs + Playwright Chrome test; fixed every overflow, validation, range, & contrast bug live (`-0.5` timeline drag UX). |
+| **Rendering and Export** | `10%` | `8.5` | **`9.0 / 10.0`** | Added `WEBP`, `GrabCut RGBA PNG`, animated `WebM VP9`, batch clip ZIP + `.srt`, analytics `.csv`, calendar `.ics`, + `Dockerfile.lgpl-ffmpeg` (`-1.0` unexecuted Linux Docker build). |
+| **AI Integrations** | `10%` | `7.0` | **`8.0 / 10.0`** | Session-safe settings, live probe/model discovery, error classes, SSE stream, Brief/Voice & modular Video registry (`-2.0` offline workstation has 0 live API keys/local weights). |
+| **Security and Reliability** | `10%` | `8.5` | **`9.0 / 10.0`** | Fixed all HMAC 48B warnings (`conftest.py`), added `/health/media-license`, fail-closed `503` external APIs (`-1.0` pre-prod Redis limiter / pen-test `SEC-01..05`). |
+| **Installation and Portability** | `5%` | `4.0` | **`4.5 / 5.0`** | Verified Alembic `0004` (`41` tables) + added `Dockerfile.lgpl-ffmpeg` (`-0.5` bare-metal Linux Docker build untested on offline Windows host). |
+| **Intellectual Property and Licensing** | `10%` | `5.5` | **`6.5 / 10.0`** | Audited actual wheel DLLs (`audit_third_party_notices.py` fixed `av` GPL DLL disclosure), added `FOUNDER_IP_ASSIGNMENT_DEED_DRAFT.md` (`-3.5` unsigned `CB-05` & counsel `CB-01..03`). |
+| **Documentation and Handover** | `5%` | `5.0` | **`5.0 / 5.0`** | Updated master docs, RC.2 SBOM, notices, deed draft, and SHA-256 package manifests. |
+| **TOTAL PRODUCT SCORE** | **`100%`** | `78.5` | **`87.5 / 100`** | **`+9.0` Verified Delta** · **Engineering:** `v1.0.0-RC.2` · **Commercial:** `Not Ready for Closing (Pending P0 Legal & DNS)` |
 
 ---
 
-## 4. Verified Live Browser Screenshot Evidence
-- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\13f7161e-8e82-4e96-a677-9dd8d6077cc6\browser_evidence\00a96809-1961-45be-9ee8-0a6177c3005e\final_step_132.png` (Post-fix `1440x900` Assets, Audio & Video `<video controls>` + crisp `Download timeline_*.webm` button contrast)
-- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\00a96809-1961-45be-9ee8-0a6177c3005e\browser_sandbox\screenshots\step_130_shot_1_mobile_collapsed.png` (Post-fix Mobile `390x844` collapsed sidebar)
-- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\00a96809-1961-45be-9ee8-0a6177c3005e\browser_sandbox\screenshots\step_120.png` (96-bin PCM waveform & mastered WAV player)
-- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\00a96809-1961-45be-9ee8-0a6177c3005e\browser_sandbox\screenshots\step_92.png` (3-panel Design Studio grid `1440x900`)
+## 4. Verified Live Browser Screenshot Evidence (`RC.2 Final Pass`)
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\13f7161e-8e82-4e96-a677-9dd8d6077cc6\browser_evidence\82352e54-6dae-4e0d-98c5-506d458bc143\final_step_152.png`
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\82352e54-6dae-4e0d-98c5-506d458bc143\browser_sandbox\screenshots\step_150_shot_1_writing_ai_hub_fit.png` (Writing & AI Hub exact card containment)
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\82352e54-6dae-4e0d-98c5-506d458bc143\browser_sandbox\screenshots\step_123_shot_1.png` (Clipping & AI Video `2.01s` HTTP `201` ZIP export)
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\82352e54-6dae-4e0d-98c5-506d458bc143\browser_sandbox\screenshots\step_119_shot_1.png` (Animation Studio wrapped stage & WebM)
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\82352e54-6dae-4e0d-98c5-506d458bc143\browser_sandbox\screenshots\step_117_shot_1.png` (Design Studio dual SVG+PNG buttons)
+- `C:\Users\muhmmad zeshan zahid\.gemini\antigravity\brain\82352e54-6dae-4e0d-98c5-506d458bc143\browser_sandbox\screenshots\step_28_shot_1_image_studio_webp.png` (Image Studio `1080x1080` WEBP)

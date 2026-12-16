@@ -58,3 +58,27 @@
 | **`transaction/12-transition-support/`** | [`docs/TRANSITION_SUPPORT_OPTIONS.md`](../docs/TRANSITION_SUPPORT_OPTIONS.md) | `v1.0` (`2026-12-16`) | **`Confidential Due Diligence`** |
 | **`transaction/13-closing-checklist/`** | [`docs/OWNERSHIP_TRANSFER_CHECKLIST.md`](../docs/OWNERSHIP_TRANSFER_CHECKLIST.md), [`docs/TRANSACTION_CLOSING_CHECKLIST.md`](../docs/TRANSACTION_CLOSING_CHECKLIST.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
 | **`transaction/14-contingency-planning/`** | [`docs/DEAL_CONTINGENCY_PLAN.md`](../docs/DEAL_CONTINGENCY_PLAN.md), [`docs/FINAL_VALUATION_REVIEW.md`](../docs/FINAL_VALUATION_REVIEW.md), [`docs/DAY_13_TRANSACTION_READINESS_REPORT.md`](../docs/DAY_13_TRANSACTION_READINESS_REPORT.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
+
+---
+
+## Day 14 Final Master Documentation & Program Closure (`docs/*`)
+
+| Canonical File | Day 14 Consolidation Role | Disclosure Classification |
+| :--- | :--- | :---: |
+| [`docs/CREATOR_ENGINE_MASTER_DOCUMENT.md`](../docs/CREATOR_ENGINE_MASTER_DOCUMENT.md) | Authoritative single product master spec (capabilities vs planned) | **`Qualified Buyer`** |
+| [`docs/DAY_14_FINAL_ENGINEERING_REPORT.md`](../docs/DAY_14_FINAL_ENGINEERING_REPORT.md) | Master 40-Gate verification & 4 final status classifications | **`Internal Only`** |
+| [`docs/14_DAY_IMPLEMENTATION_SUMMARY.md`](../docs/14_DAY_IMPLEMENTATION_SUMMARY.md) | Day 1–14 master progress register (`VERIFIED`/`PARTIAL`/`BLOCKED`) | **`Internal Only`** |
+| [`docs/FINAL_FUNCTIONALITY_MATRIX.md`](../docs/FINAL_FUNCTIONALITY_MATRIX.md) | Reconciled 15-studio operational verification matrix | **`Qualified Buyer`** |
+| [`docs/FINAL_TEST_REPORT.md`](../docs/FINAL_TEST_REPORT.md) | Post-build pytest, JS runner, TS contracts, demo, & clean checkout results | **`Confidential Due Diligence`** |
+| [`docs/FINAL_SECURITY_REPORT.md`](../docs/FINAL_SECURITY_REPORT.md) | Consolidated resolved vulnerabilities vs `SEC-01..05` hardening register | **`Confidential Due Diligence`** |
+| [`docs/FINAL_IP_REGISTER.md`](../docs/FINAL_IP_REGISTER.md) | Transferable proprietary code vs OSS, Hatch quarantine & Schedule B | **`Confidential Due Diligence`** |
+| [`docs/FINAL_RELEASE_READINESS.md`](../docs/FINAL_RELEASE_READINESS.md) | `Internal Release Candidate` classification & `Creator-Engine-Final` audit | **`Confidential Due Diligence`** |
+| [`docs/FINAL_ACQUISITION_READINESS.md`](../docs/FINAL_ACQUISITION_READINESS.md) | 16-domain Master Readiness Dashboard (`PASS`/`PARTIAL`/`BLOCKED`) | **`Internal Only`** |
+| [`docs/FINAL_VALUATION_REPORT.md`](../docs/FINAL_VALUATION_REPORT.md) | Reconciled conservative/base/strategic scenarios & owner pricing floors | **`Internal Only`** |
+| [`docs/FINAL_BUYER_PIPELINE.md`](../docs/FINAL_BUYER_PIPELINE.md) | Honest pipeline ledger (`124` researched, `109` qualified, `0` sent/replies) | **`Internal Only`** |
+| [`docs/FINAL_TECHNICAL_HANDOVER.md`](../docs/FINAL_TECHNICAL_HANDOVER.md) | Full architecture handover & buyer-controlled infrastructure runbook | **`Confidential Due Diligence`** |
+| [`docs/KNOWLEDGE_TRANSFER_GUIDE.md`](../docs/KNOWLEDGE_TRANSFER_GUIDE.md) | Structured 6-session onboarding walkthrough & exercises | **`Confidential Due Diligence`** |
+| [`docs/FINAL_TRANSACTION_CHECKLIST.md`](../docs/FINAL_TRANSACTION_CHECKLIST.md) | 15-gate Transaction Authorization & Closing prerequisite verification | **`Internal Only`** |
+| [`docs/POST_ACQUISITION_SUPPORT.md`](../docs/POST_ACQUISITION_SUPPORT.md) | Separated Tier 1/2/3 transition support caps & SOW rates | **`Confidential Due Diligence`** |
+| [`docs/REMAINING_BLOCKERS.md`](../docs/REMAINING_BLOCKERS.md) | Consolidated P0/P1/P2 blocker matrix (`CB-01..07`, `GAP-01..08`, `SEC-01..05`) | **`Confidential Due Diligence`** |
+| [`docs/NEXT_ACTION_PLAN.md`](../docs/NEXT_ACTION_PLAN.md) | Concrete immediate owner steps & contingency paths (program close) | **`Internal Only`** |

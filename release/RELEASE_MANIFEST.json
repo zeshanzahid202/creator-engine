@@ -2,12 +2,12 @@
   "product": "Creator Engine",
   "version": "v1.0.0-RC.1",
   "classification": "INTERNAL EVALUATION ONLY (CB-01..05 OPEN \u2014 NOT FOR EXTERNAL DISTRIBUTION)",
-  "git_head": "0bfd40b2cc1110db6592dbf6512d861eaa361bc3",
-  "generated_at_utc": "2026-12-16T06:48:04.777252+00:00",
+  "git_head": "6ae663fef9dbf5e4b973b2e654a3a4e046ee3c70",
+  "generated_at_utc": "2026-12-16T09:26:29.748827+00:00",
   "archive_file": "creator-engine-v1.0.0-RC.1.zip",
-  "archive_size_bytes": 6987034,
-  "archive_sha256": "bb6643dab57e613beaefcf28c8e7d159c5e9098f8ce9d557c2f9816bd4c5932e",
-  "included_file_count": 448,
+  "archive_size_bytes": 7032453,
+  "archive_sha256": "7e540f0b298c2f83df4312d9d2e5e5850681611550602e75dae71a6f52b23631",
+  "included_file_count": 464,
   "excluded_tracked_count": 79,
   "excluded_rules": [
     "apps/brand-studio/",
@@ -312,7 +312,7 @@
     {
       "path": "SBOM_RELEASE_RC1.cdx.json",
       "size_bytes": 351489,
-      "sha256": "aa32b35050bf3b72ef43305d6dc4cf709c2cdfb18f896ac63ac4b04b41c688da"
+      "sha256": "4d26b8e3b4a4d73122720998165b8a5412834630c972559daa32883519fa581f"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -691,8 +691,8 @@
     },
     {
       "path": "acquisition/MASTER_INDEX.md",
-      "size_bytes": 14114,
-      "sha256": "acab8d2c4c9c0e8df2ff1695e4a4eee6022e0bea3002bb302fe0c26f202c1dd4"
+      "size_bytes": 17258,
+      "sha256": "0007fda7aaeaf28025837302ba3301e90c535012290d2e49f6acfd33b157cb82"
     },
     {
       "path": "acquisition/README.md",
@@ -1430,6 +1430,11 @@
       "sha256": "21dcf06c07014859520c8567a80158b9febf4e9cec1bbb5d9bfc1b2722ec2051"
     },
     {
+      "path": "docs/14_DAY_IMPLEMENTATION_SUMMARY.md",
+      "size_bytes": 5656,
+      "sha256": "aa7eda0f2137b04893690f7ba312468cbf5d83fa06be11f65a70687d87478f14"
+    },
+    {
       "path": "docs/ACQUISITION_ASSET_INVENTORY.md",
       "size_bytes": 3835,
       "sha256": "d9bf3200e3e75b24106eb4536484a2598f50c4a88a19c97d03900c576298b69f"
@@ -1520,6 +1525,11 @@
       "sha256": "570f3aec5e94b0a1d606b4c0513656fc37cee3ac07ed90df29960814ff1e7c96"
     },
     {
+      "path": "docs/CREATOR_ENGINE_MASTER_DOCUMENT.md",
+      "size_bytes": 7157,
+      "sha256": "c930c24b50da52f503e49bed9e88e87b350194910604267c35b35bd7bfe5cc1f"
+    },
+    {
       "path": "docs/DATABASE-ERD.md",
       "size_bytes": 4981,
       "sha256": "4a0563f8712198b9de48a30dbbdb3b3d64186fc995b6d3a18e3dc862d5ac78ec"
@@ -1575,6 +1585,11 @@
       "sha256": "20e39da6117c3b56a43e110b61205f1628ccfbe7169df2f61c3277ee1c9a31f1"
     },
     {
+      "path": "docs/DAY_14_FINAL_ENGINEERING_REPORT.md",
+      "size_bytes": 13905,
+      "sha256": "c1ce4c1cb048c0364408ecdb6267f6b0fb9aac1d1f0fa737782865d1b287ebfa"
+    },
+    {
       "path": "docs/DEAL_CONTINGENCY_PLAN.md",
       "size_bytes": 3826,
       "sha256": "908369c8134d5c8edfbfae8e0c3a74d02039196be4adb9099e9461e36f3b3fdb"
@@ -1595,9 +1610,29 @@
       "sha256": "25187f0a9669d9c9b6e2cfe860302cbe25813995c683ffec8fcf5ef384b8c78c"
     },
     {
+      "path": "docs/FINAL_ACQUISITION_READINESS.md",
+      "size_bytes": 4237,
+      "sha256": "27039ff40a6c00c4dcbf9aa8687610adba277f0216fc509de1d7b54d8671cb2c"
+    },
+    {
       "path": "docs/FINAL_ACQUISITION_SCOPE.md",
       "size_bytes": 5620,
       "sha256": "5e275d54e505fcf878482730607afa618b52a3e5b24cfef57899250fb8007d78"
+    },
+    {
+      "path": "docs/FINAL_BUYER_PIPELINE.md",
+      "size_bytes": 2895,
+      "sha256": "b0f32aae8840a6bdac2f0168f2126eb002ba83af74bacc497e7cbeedc2d9c05b"
+    },
+    {
+      "path": "docs/FINAL_FUNCTIONALITY_MATRIX.md",
+      "size_bytes": 7475,
+      "sha256": "561c5e855afa322229c40b1db7d0ff0eda16e7ee6c6a33995196c114b5497b5a"
+    },
+    {
+      "path": "docs/FINAL_IP_REGISTER.md",
+      "size_bytes": 3891,
+      "sha256": "4e4f72d16c9039cd97757dba5fe7596dd2c12466ca9e84f2ec5ef900a4c35483"
     },
     {
       "path": "docs/FINAL_LICENSE_DISCLOSURES.md",
@@ -1615,14 +1650,39 @@
       "sha256": "c2068ff1e0eaffb1795a5306eae947100a3a1791b893f4c31110b1eff1570fbf"
     },
     {
+      "path": "docs/FINAL_RELEASE_READINESS.md",
+      "size_bytes": 2557,
+      "sha256": "c8da9e72de2407bcc7f2b69b611600452b497d4a2bee69ad77899fe26e5a21c7"
+    },
+    {
+      "path": "docs/FINAL_SECURITY_REPORT.md",
+      "size_bytes": 4252,
+      "sha256": "95730dd41dc083f1b9b7e2549abaea7234228f9a4c91a25247d10bb0afa766d3"
+    },
+    {
       "path": "docs/FINAL_TECHNICAL_ACCEPTANCE.md",
       "size_bytes": 5059,
       "sha256": "ac4c45996bc7c4cb2b86b5d7d4f1419d0f7ba58d7a3484b25dfc77f53729122c"
     },
     {
+      "path": "docs/FINAL_TECHNICAL_HANDOVER.md",
+      "size_bytes": 6159,
+      "sha256": "324c731194a60b1a4c397504e62348d1c43f92450aae6a50221b71668f0eeec2"
+    },
+    {
       "path": "docs/FINAL_TEST_REPORT.md",
-      "size_bytes": 4447,
-      "sha256": "748f319fb3f6963d5d0f9506f5e0354ccb6fcdee3f5a8a7b2bdf7ed2eed61f0f"
+      "size_bytes": 5087,
+      "sha256": "7153219b736d7ddecd9e13c8f82c9b2240de588f6bac83d1f6b2dbf1849b81e2"
+    },
+    {
+      "path": "docs/FINAL_TRANSACTION_CHECKLIST.md",
+      "size_bytes": 3684,
+      "sha256": "d1993bc9fb8ef7d61879f5ed8a2386fb83dc3ffe60d5b762c177be461a4131d4"
+    },
+    {
+      "path": "docs/FINAL_VALUATION_REPORT.md",
+      "size_bytes": 2989,
+      "sha256": "4cd11f39c072dadde8564a4bcf664b56960910106419d7fa36f0923d31168877"
     },
     {
       "path": "docs/FINAL_VALUATION_REVIEW.md",
@@ -1650,6 +1710,11 @@
       "sha256": "fb62ce63008954fa7a83d76c65afae48e3bc5815e8787d9a68066bed90dbd1ee"
     },
     {
+      "path": "docs/KNOWLEDGE_TRANSFER_GUIDE.md",
+      "size_bytes": 4367,
+      "sha256": "6375817a54b0d4490c6baeb37956206291c03dfb94628574cb3c1b3d09087337"
+    },
+    {
       "path": "docs/MASTER_ACQUISITION_READINESS_REPORT.md",
       "size_bytes": 6573,
       "sha256": "f4622d75f13d6233fe8f40f31a95f299663742f9872fd09d6ab911dca6e93a58"
@@ -1663,6 +1728,11 @@
       "path": "docs/MEDIA-STORAGE.md",
       "size_bytes": 2819,
       "sha256": "527bdc5ddc8a930bfdf47f158ebfe13aeee0855770c6556ac3bc2e98f4f62b4f"
+    },
+    {
+      "path": "docs/NEXT_ACTION_PLAN.md",
+      "size_bytes": 3683,
+      "sha256": "083aa80293ea1cb96e60e5ea9ebd24bf6ddaa0ca7ea11556b0e7e55349ca106e"
     },
     {
       "path": "docs/OPEN-SOURCE-AUDIT.md",
@@ -1705,6 +1775,11 @@
       "sha256": "654e8d53ced6f6a364213207bf8e0bda6b6a48f070de24df1d70be46488a2167"
     },
     {
+      "path": "docs/POST_ACQUISITION_SUPPORT.md",
+      "size_bytes": 2525,
+      "sha256": "d774408c903d8eec9f849a9077df563eccc84553158b3e68f6a5941ae49caaed"
+    },
+    {
       "path": "docs/PROCESSING-API.md",
       "size_bytes": 3128,
       "sha256": "a4db817a1d64bf26f8e981c949700e744bb8bced2582fa181ff51ff24d8bcf2d"
@@ -1718,6 +1793,11 @@
       "path": "docs/RELEASE_READINESS_REPORT.md",
       "size_bytes": 2652,
       "sha256": "1ebd304bc5c58e89bee957da844422a55104a0f533cec94a23cbaaf2775b070c"
+    },
+    {
+      "path": "docs/REMAINING_BLOCKERS.md",
+      "size_bytes": 4901,
+      "sha256": "5ef55e1858bad635ef9f3e26349d0504151a4234b7c7d7271450fe14efdacd72"
     },
     {
       "path": "docs/SECURITY-ARCHITECTURE.md",
@@ -2182,17 +2262,17 @@
     {
       "path": "release/CHECKSUMS.sha256",
       "size_bytes": 1465,
-      "sha256": "60b8c48c314732b99ad54fcca8e36de0bb757fa291fa91628daa9637a5559a47"
+      "sha256": "d859c9f1d3eed4c1d87b3bb8b1e90fcf2a7a16e4c36f8cd93284770d0ecc3757"
     },
     {
       "path": "release/RELEASE_MANIFEST.json",
-      "size_bytes": 84070,
-      "sha256": "cca5f1e6787058c09201a6fc616863c22802127064b79581601a46d2dc74afde"
+      "size_bytes": 84224,
+      "sha256": "fd5433109de2c46f896e6364b131464a5f4c1460ca71b4a195ae109ca0a36a39"
     },
     {
       "path": "scripts/assemble_acquisition_package.py",
-      "size_bytes": 10477,
-      "sha256": "3b093329ff00d05a99323f76a1d55b1c5c4fa2344f3cc867139b1834b311a5d9"
+      "size_bytes": 11625,
+      "sha256": "361da5b822d97ef79bcf4954837c807802b503a8f7242b3953cbf47dc228347c"
     },
     {
       "path": "scripts/build_release_rc.py",

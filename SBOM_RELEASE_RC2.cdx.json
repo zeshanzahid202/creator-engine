@@ -4,7 +4,7 @@
   "serialNumber": "urn:uuid:b515389e-e93b-5aa2-b587-084e2c80c2fa",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-16T12:03:15.101663+00:00",
+    "timestamp": "2026-12-16T12:03:22.767909+00:00",
     "component": {
       "type": "application",
       "bom-ref": "creator-engine-v1.0.0-RC.2",

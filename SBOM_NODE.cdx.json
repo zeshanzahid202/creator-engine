@@ -4,7 +4,7 @@
   "serialNumber": "urn:uuid:9b7f52c1-e78d-406d-8e47-980218e3d6d8",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-07T19:44:50+00:00",
+    "timestamp": "2026-12-16T17:04:37.168286+00:00",
     "component": {
       "type": "application",
       "bom-ref": "creator-engine-node-ecosystems",
@@ -14,7 +14,7 @@
     "properties": [
       {
         "name": "root-workspace-packages",
-        "value": "265"
+        "value": "268"
       },
       {
         "name": "isolated-brand-studio-packages",
@@ -25053,6 +25053,105 @@
         {
           "name": "creator-engine:raw-license-metadata",
           "value": "NOASSERTION"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo:konva@10.14.0",
+      "name": "konva",
+      "version": "10.14.0",
+      "purl": "pkg:npm/konva@10.14.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "apps/studio/node_modules/konva"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo:wavesurfer.js@8.1.2",
+      "name": "wavesurfer.js",
+      "version": "8.1.2",
+      "purl": "pkg:npm/wavesurfer.js@8.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "apps/studio/node_modules/wavesurfer.js"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "BSD-3-Clause"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "root-monorepo:marked@18.4.2",
+      "name": "marked",
+      "version": "18.4.2",
+      "purl": "pkg:npm/marked@18.4.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "creator-engine:lockfile-scope",
+          "value": "root-monorepo"
+        },
+        {
+          "name": "creator-engine:lock-path",
+          "value": "apps/studio/node_modules/marked"
+        },
+        {
+          "name": "creator-engine:dev-dependency",
+          "value": "false"
+        },
+        {
+          "name": "creator-engine:raw-license-metadata",
+          "value": "MIT"
         }
       ]
     }

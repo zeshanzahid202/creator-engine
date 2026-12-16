@@ -40,6 +40,9 @@ const ClippingAndVideoGenPanel = lazy(() =>
 const AnalyticsAndPublishingPanel = lazy(() =>
   import("./components/AnalyticsAndPublishingPanel").then((m) => ({ default: m.AnalyticsAndPublishingPanel }))
 );
+const AssistantDrawer = lazy(() =>
+  import("./components/AssistantDrawer").then((m) => ({ default: m.AssistantDrawer }))
+);
 
 type StudioTab =
   | "overview"
@@ -93,6 +96,7 @@ export function App(): React.ReactElement {
   const [hydrating, setHydrating] = useState(Boolean(token));
   const [authVerified, setAuthVerified] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const selectTab = (nextTab: StudioTab) => {
     setTab(nextTab);
@@ -373,6 +377,9 @@ export function App(): React.ReactElement {
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="ce-btn ce-btn-primary" onClick={() => setAssistantOpen((v) => !v)}>
+              AI Assistant
+            </button>
             <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
               Command (Ctrl+K)
             </button>
@@ -670,6 +677,26 @@ export function App(): React.ReactElement {
               </div>
             </div>
           )}
+
+          <Suspense fallback={null}>
+            <AssistantDrawer
+              open={assistantOpen}
+              onClose={() => setAssistantOpen(false)}
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              brandVersionId={activeBrandId}
+              targetSceneId={targetSceneId}
+              onActionCompleted={async (tabHint, newSceneId) => {
+                await hydrateWorkspaceData(activeWorkspaceId);
+                if (newSceneId) setTargetSceneId(newSceneId);
+                if (tabHint === "campaigns" || tabHint === "writing" || tabHint === "design") {
+                  selectTab(tabHint);
+                }
+              }}
+              onNotify={notify}
+            />
+          </Suspense>
         </main>
       </div>
     </div>

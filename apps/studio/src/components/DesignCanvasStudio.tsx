@@ -3,6 +3,7 @@ import type { CreatorEngineClient } from "@creator-engine/sdk";
 import { validateSceneGraph, type SceneGraphV1, type SceneLayer } from "@creator-engine/scene-engine";
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
+import { KonvaSceneStage } from "./KonvaSceneStage";
 
 interface Props {
   client: CreatorEngineClient;
@@ -86,6 +87,12 @@ export function DesignCanvasStudio({
   const [qualityGate, setQualityGate] = useState<Record<string, unknown> | null>(null);
   const [revisions, setRevisions] = useState<Array<{ version_no: number; change_summary: string; content_hash: string }>>([]);
   const [exportsList, setExportsList] = useState<Array<{ export_id: string; format: string; file_name: string; file_size_bytes: number; download_url: string }>>([]);
+  const [stageMode, setStageMode] = useState<"konva" | "svg">("konva");
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [snapGrid, setSnapGrid] = useState(false);
+  const [canvasZoom, setCanvasZoom] = useState(1);
+  const [customW, setCustomW] = useState(1080);
+  const [customH, setCustomH] = useState(1080);
   const [busy, setBusy] = useState(false);
 
   const loadList = async () => {
@@ -124,6 +131,8 @@ export function DesignCanvasStudio({
         client.listSceneRevisions(sid),
       ]);
       setDraft(detRes.data.scene);
+      setCustomW(detRes.data.scene.canvas.width);
+      setCustomH(detRes.data.scene.canvas.height);
       setQualityGate(detRes.data.quality_gate);
       setRevisions(revRes.data || []);
       setUndoStack([]);
@@ -153,6 +162,25 @@ export function DesignCanvasStudio({
     setUndoStack((s) => [...s.slice(-24), prevSnapshot]);
     setRedoStack([]);
     setDraft(nextSnapshot);
+  };
+
+  const handleCommitGeometry = (layerId: string, geometry: SceneLayer["geometry"]) => {
+    mutateDraft((scn) => {
+      const target = scn.layers.find((l) => l.id === layerId);
+      if (target) target.geometry = geometry;
+      return scn;
+    });
+  };
+
+  const handleApplyCustomDimensions = () => {
+    const w = Math.max(200, Math.min(4096, Math.round(customW || 1080)));
+    const h = Math.max(200, Math.min(4096, Math.round(customH || 1080)));
+    mutateDraft((scn) => {
+      scn.canvas.width = w;
+      scn.canvas.height = h;
+      return scn;
+    });
+    onNotify(`Updated custom canvas dimensions to ${w}x${h} (click Save to persist).`);
   };
 
   const handleUndo = () => {
@@ -521,7 +549,7 @@ export function DesignCanvasStudio({
             </div>
           </div>
 
-          {/* Center: Live SVG Scene Canvas + Cross-Format Reflow + Exports */}
+          {/* Center: Interactive Konva / SVG Scene Canvas + Cross-Format Reflow + Exports */}
           <div className="ce-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -533,18 +561,70 @@ export function DesignCanvasStudio({
                     Reflow {ratio}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className={stageMode === "konva" ? "ce-btn ce-btn-primary" : "ce-btn"}
+                  style={{ padding: "4px 9px", fontSize: 11 }}
+                  onClick={() => setStageMode(stageMode === "konva" ? "svg" : "konva")}
+                >
+                  {stageMode === "konva" ? "Stage: Konva (Interactive)" : "Stage: SVG"}
+                </button>
               </div>
-              <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
-                <input type="checkbox" checked={showSafeZones} onChange={(e) => setShowSafeZones(e.target.checked)} />
-                Safe-zone guides
-              </label>
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                  <input type="checkbox" checked={showSafeZones} onChange={(e) => setShowSafeZones(e.target.checked)} />
+                  Safe-zones
+                </label>
+                {stageMode === "konva" && (
+                  <>
+                    <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                      <input type="checkbox" checked={snapEnabled} onChange={(e) => setSnapEnabled(e.target.checked)} />
+                      Snap
+                    </label>
+                    <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                      <input type="checkbox" checked={snapGrid} onChange={(e) => setSnapGrid(e.target.checked)} />
+                      Grid
+                    </label>
+                    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))}>-</button>
+                      <span style={{ fontSize: 11, minWidth: 34, textAlign: "center" }}>{Math.round(canvasZoom * 100)}%</span>
+                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(2))))}>+</button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
-            <div style={{ background: "#090a0e", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center" }}>
-              <svg
-                viewBox={`0 0 ${draft.canvas.width} ${draft.canvas.height}`}
-                style={{ maxHeight: 460, maxWidth: "100%", border: "1px solid var(--ce-border)", borderRadius: 6 }}
-              >
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 11 }}>
+              <span style={{ color: "var(--ce-muted)" }}>Custom Size:</span>
+              <input className="ce-input" type="number" min={200} max={4096} style={{ width: 82, padding: "4px 6px", fontSize: 11 }} value={customW} onChange={(e) => setCustomW(Number(e.target.value))} />
+              <span>×</span>
+              <input className="ce-input" type="number" min={200} max={4096} style={{ width: 82, padding: "4px 6px", fontSize: 11 }} value={customH} onChange={(e) => setCustomH(Number(e.target.value))} />
+              <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} onClick={handleApplyCustomDimensions}>
+                Apply Size
+              </button>
+            </div>
+
+            <div style={{ background: "#090a0e", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto" }}>
+              {stageMode === "konva" ? (
+                <KonvaSceneStage
+                  draft={draft}
+                  activeBrandDna={activeBrandDna}
+                  selectedLayerId={selectedLayerId}
+                  showSafeZones={showSafeZones}
+                  safeInsets={safeInsets}
+                  snapEnabled={snapEnabled}
+                  snapGrid={snapGrid}
+                  zoom={canvasZoom}
+                  resolveColor={resolveColor}
+                  onSelectLayer={setSelectedLayerId}
+                  onCommitGeometry={handleCommitGeometry}
+                />
+              ) : (
+                <svg
+                  viewBox={`0 0 ${draft.canvas.width} ${draft.canvas.height}`}
+                  style={{ maxHeight: 460, maxWidth: "100%", border: "1px solid var(--ce-border)", borderRadius: 6 }}
+                >
                 <rect
                   x={0}
                   y={0}
@@ -638,6 +718,7 @@ export function DesignCanvasStudio({
                   />
                 )}
               </svg>
+              )}
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>

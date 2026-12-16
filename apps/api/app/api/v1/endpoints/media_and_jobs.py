@@ -373,6 +373,7 @@ class ComposeTimelineClip(BaseModel):
     media_asset_id: str
     start_sec: float = Field(default=0.0, ge=0.0)
     end_sec: Optional[float] = None
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
 class ComposeTimelineRequest(BaseModel):
@@ -386,6 +387,7 @@ class ComposeTimelineRequest(BaseModel):
     audio_asset_id: Optional[str] = None
     audio_volume: float = Field(default=0.85, ge=0.0, le=3.0)
     transition_sec: float = Field(default=0.0, ge=0.0, le=3.0)
+    transition_style: str = "fade"
 
 
 @media_router.post("/compose-timeline", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Render Multi-Clip Video Timeline with Aspect Reframe & Overlays")
@@ -414,7 +416,7 @@ async def compose_video_timeline_endpoint(
         if not asset:
             raise HTTPException(status_code=404, detail=f"Video clip asset '{c.media_asset_id}' not found in workspace.")
         src_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
-        resolved_clips.append({"path": src_path, "start_sec": c.start_sec, "end_sec": c.end_sec})
+        resolved_clips.append({"path": src_path, "start_sec": c.start_sec, "end_sec": c.end_sec, "speed": c.speed})
 
     ov_img_path: Optional[str] = None
     if req.overlay_image_asset_id:
@@ -460,6 +462,7 @@ async def compose_video_timeline_endpoint(
             audio_path=aud_path,
             audio_volume=req.audio_volume,
             transition_sec=req.transition_sec,
+            transition_style=req.transition_style,
         )
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Timeline compose failed: {exc}") from exc

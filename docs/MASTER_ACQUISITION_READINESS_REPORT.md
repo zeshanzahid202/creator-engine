@@ -1,7 +1,7 @@
 # Creator Engine — Master Acquisition Readiness & Buyer Simulation Report (`docs/MASTER_ACQUISITION_READINESS_REPORT.md`)
 
 **Evaluation Date:** 2026-12-16  
-**Product Evaluated:** `Creator Engine v1.0.0-RC.1` Clean-Room Edition (`dev/acquisition-mvp`)  
+**Product Evaluated:** `Creator Engine v1.1.0-RC.3` Clean-Room Edition (`dev/acquisition-mvp`)  
 **Final Readiness Determination:** **`READY FOR CONTROLLED PRODUCT EVALUATION`**  
 *(Transition to `READY FOR CONFIDENTIAL DUE DILIGENCE` / `CONDITIONAL TRANSACTION DISCUSSIONS` requires closing `P0` legal gates `GAP-01 / CB-05`, `GAP-02 / CB-01..02`, and `GAP-03 / CB-03` plus outbound DNS approval.)*
 
@@ -9,10 +9,10 @@
 
 ## 1. Twelve-Domain Acquisition Readiness Scorecard (Section 29)
 
-| Domain | Rating (`2026-12-16`) | Verified Evidence & Rationale |
+| Domain | Rating (`2026-12-16 RC.3`) | Verified Evidence & Rationale |
 | :--- | :---: | :--- |
-| **1. Product Completeness** | **Strong Core (`9/15` Full)** | Design, Brand, Campaign, Writing, Audio, Video (WebM), Assets, Workflow DAG/Batch, and Review studios verified live (`apps/studio`); 3 partial + 3 unimplemented features cleanly excluded. |
-| **2. Technical Maturity** | **Solid Single-Node RC** | `148` clean-room files (`24,740 LOC`), `80` API paths / `92` HTTP ops, `38` ORM / `39` SQLite tables, `48 passed, 1 skipped` pytest, `93/93` JS runner, strict TypeScript clean. Sync batch/render needs Celery/Redis for high concurrency. |
+| **1. Product Completeness** | **Strong Core (`12` Full / `1` MVP / `2` Modular Infra)** | Enhanced with interactive `konva` canvas + OpenReel smart snapping, `wavesurfer.js` region/mic editor, multi-clip speed/transitions, `marked` Markdown editor, & Creative AI Assistant; offline diffusion/live OAuth remain fail-closed (`503`). |
+| **2. Technical Maturity** | **Solid Single-Node RC (`89.5/100`)** | `146` clean-room deliverable files (`27,303 LOC`), `109` OpenAPI paths / `123` HTTP ops, `40` ORM / `41` migrated SQLite tables, **`55 passed, 1 skipped`** pytest, `93/93` JS runner, `5/5` strict TypeScript clean. |
 | **3. Architecture Quality** | **High** | Strict domain engine separation (`engines/reflow`, `quality`, `campaign`, `intelligence`, `rendering`), Python/TS contract parity, clean Alembic `0001..0003` migrations. |
 | **4. Security Readiness** | **Hardened Baseline** | RFC-9106 Argon2id, HS256/512 JWT + `RevokedToken`, 5-role workspace RBAC, IDOR guards, `realpath` traversal lock, `0` npm vulns, `0` git secret hits. Minor multi-node hardening items logged (`SEC-01..05`). |
 | **5. Intellectual Property Ownership** | **Clean-Room w/ `P0` Action** | `0` `@hatch` refs in deliverable clean-room core (`apps/brand-studio` quarantined); `0` UniEraX sister-product code dependencies. Formal **Founder IP Assignment Deed (`CB-05`)** still pending execution. |

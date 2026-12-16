@@ -25,7 +25,7 @@ from typing import Dict, List, Tuple
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG_ROOT = ROOT / "dist_rc" / "Creator-Engine-Final"
-PKG_ZIP = ROOT / "dist_rc" / "Creator-Engine-Final-v1.0.0-RC.2-INTERNAL-EVAL.zip"
+PKG_ZIP = ROOT / "dist_rc" / "Creator-Engine-Final-v1.1.0-RC.3-INTERNAL-EVAL.zip"
 
 SKIP_DIRS = {"node_modules", "__pycache__", ".pytest_cache", ".git", ".venv", "venv", "_backups"}
 SKIP_EXTS = {".db", ".db-shm", ".db-wal", ".sqlite", ".sqlite3", ".pyc", ".pyo", ".log", ".key", ".pem", ".p12"}
@@ -76,7 +76,7 @@ FOLDER_MAP: List[Tuple[str, List[str]]] = [
     ]),
     ("12-Licenses-and-SBOM", [
         "THIRD_PARTY_NOTICES.md", "docs/THIRD_PARTY_NOTICES.md", "docs/FINAL_LICENSE_DISCLOSURES.md",
-        "docs/COMMERCIAL_LICENSE_REVIEW.md", "scripts/audit_third_party_notices.py", "SBOM_RELEASE_RC2.cdx.json",
+        "docs/COMMERCIAL_LICENSE_REVIEW.md", "scripts/audit_third_party_notices.py", "SBOM_RELEASE_RC3.cdx.json",
         "SBOM_PYTHON.cdx.json", "SBOM_NODE.cdx.json", "SBOM_MEDIA_RUNTIME.cdx.json",
     ]),
     ("13-Product-Demonstration", [
@@ -198,7 +198,7 @@ def main() -> None:
 
     manifest = {
         "product": "Creator Engine",
-        "version": "v1.0.0-RC.2",
+        "version": "v1.1.0-RC.3",
         "release_classification": "Internal Release Candidate",
         "distribution_label": "INTERNAL EVALUATION ONLY (DO NOT DISTRIBUTE EXTERNALLY)",
         "source_git_head": head_sha,

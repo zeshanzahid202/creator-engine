@@ -29,6 +29,7 @@ from engines.intelligence.provider_registry import (
     stream_structured_copy,
     test_provider_connection,
 )
+from engines.intelligence.creative_assistant import interpret_and_execute_assistant_command
 from engines.quality.brand_dna import find_restricted_terms, validate_brand_dna
 
 router = APIRouter()
@@ -395,3 +396,49 @@ async def stream_copy_endpoint(
             yield f"data: {json.dumps({'event': 'error', 'error_class': exc.error_class, 'detail': str(exc)})}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+class CreativeAssistantRequest(BaseModel):
+    workspace_id: str
+    prompt: str = Field(..., min_length=2, max_length=1500)
+    project_id: Optional[str] = None
+    brand_version_id: Optional[str] = None
+    scene_id: Optional[str] = None
+    confirmed: bool = False
+
+
+@router.post("/assistant", summary="Centralized Rule-Bounded Creative AI Assistant & Orchestrator")
+async def creative_assistant_endpoint(
+    req: CreativeAssistantRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor", "reviewer", "viewer"):
+        raise HTTPException(status_code=403, detail="Insufficient workspace permissions.")
+
+    mutating_hint = req.confirmed and role not in ("owner", "admin", "editor")
+    if mutating_hint:
+        raise HTTPException(status_code=403, detail="Editor role or higher required to confirm assistant mutations.")
+
+    result = await interpret_and_execute_assistant_command(
+        workspace_id=req.workspace_id,
+        prompt=req.prompt,
+        project_id=req.project_id,
+        brand_version_id=req.brand_version_id,
+        scene_id=req.scene_id,
+        confirmed=req.confirmed,
+        db=db,
+        user_id=user.user_id,
+    )
+    db.add(
+        UsageEvent(
+            id=str(uuid.uuid4()),
+            workspace_id=req.workspace_id,
+            event_type="creative_assistant_command",
+            quantity=1.0,
+            unit=result.get("intent", "help"),
+        )
+    )
+    await db.commit()
+    return APIResponse(data=result, message=result.get("summary", "Assistant processed."))

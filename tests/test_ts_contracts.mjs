@@ -65,7 +65,39 @@ try {
   badHexBrand.deterministicRules.palette.accent = "not-a-hex";
   assert.throws(() => mod.validateBrandDNA(badHexBrand), mod.BrandDNAValidationError);
 
-  console.log("TS Contract Verification Passed: SceneGraph v1.0 & BrandDNA v1.0");
+  // RC.3 OpenReel MIT Snapping & Timeline utilities
+  const snapped = mod.calculateSceneSnap(
+    { x: 46, y: 100, width: 100, height: 100 },
+    [],
+    1080,
+    1080,
+    { snapToObjects: true, snapToGrid: false, threshold: 12 }
+  );
+  assert.equal(snapped.x, 46); // no edge within 12px of 0 or 540
+  const snapCenter = mod.calculateSceneSnap(
+    { x: 484, y: 100, width: 100, height: 100 },
+    [],
+    1080,
+    1080,
+    { snapToObjects: true, threshold: 12 }
+  );
+  assert.equal(snapCenter.x, 490); // 484 + 50 = 534 snaps to center 540 -> x=490
+  assert.ok(snapCenter.guides.length >= 1);
+
+  assert.equal(mod.timelineIntervalsOverlap(0, 2, 1.5, 2), true);
+  assert.equal(mod.timelineIntervalsOverlap(0, 2, 2.0, 2), false);
+
+  const splitClips = mod.splitClipAtPlayhead(
+    [{ id: "c1", media_asset_id: "m1", label: "Clip 1", start_sec: 0, end_sec: 4, speed: 1.0 }],
+    "c1",
+    2.0
+  );
+  assert.equal(splitClips.length, 2);
+  assert.equal(mod.computeTimelineDurationSec(splitClips), 4.0);
+  const fastClips = splitClips.map((c) => ({ ...c, speed: 2.0 }));
+  assert.equal(mod.computeTimelineDurationSec(fastClips), 2.0);
+
+  console.log("TS Contract Verification Passed: SceneGraph v1.0, BrandDNA v1.0 & OpenReel Snapping/Timeline");
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

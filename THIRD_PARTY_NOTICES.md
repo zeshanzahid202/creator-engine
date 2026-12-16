@@ -4,7 +4,7 @@
 **Machine-Readable Companions:** [`SBOM_PYTHON.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_PYTHON.cdx.json), [`SBOM_NODE.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_NODE.cdx.json), [`SBOM_MEDIA_RUNTIME.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_MEDIA_RUNTIME.cdx.json)
 
 > [!NOTE]
-> Notices below reflect verified package metadata across `81` installed Python distributions, `251` root monorepo npm entries, `346` isolated `apps/brand-studio` npm entries, and `12` media/codec/native binary entries. Any component without clear SPDX or license metadata is explicitly marked **`NOASSERTION`** rather than guessed. Notice corrections supersede inaccurate legacy claims in `licenses/ATTRIBUTION.md` (which previously listed uninstalled packages `MediaPipe`, `WaveSurfer.js`, `Motion`, and `Fabric.js`).
+> Notices below reflect verified package metadata across `81` installed Python distributions, monorepo npm entries (`package-lock.json`, including clean-room MIT/BSD OSS dependencies `konva@10.14.0`, `wavesurfer.js@8.1.2`, `marked@18.4.2`, plus MIT-attributed utilities adapted from `Augani/openreel-video`), `346` isolated `apps/brand-studio` npm entries (excluded from deliverables), and `12` media/codec/native binary entries. Any component without clear SPDX or license metadata is explicitly marked **`NOASSERTION`** rather than guessed. Notice corrections supersede inaccurate legacy claims in `licenses/ATTRIBUTION.md` (`MediaPipe` and `Fabric.js` are NOT bundled).
 
 ---
 
@@ -35,8 +35,12 @@
 
 ## 2. Node.js / Frontend Workspaces (`SBOM_NODE.cdx.json` — 597 Entries)
 
-### 2.1 Root Monorepo (`package-lock.json` — 251 Entries)
+### 2.1 Root Monorepo (`package-lock.json`)
 - **React (`18.3.1`)**, **React DOM (`18.3.1`)**, **React Router / React Router DOM (`7.18.7`)**, **Recharts**, **Zustand (`5.0.2`)**, **Vite (`6.4.6`)**, **Tailwind CSS (`3.4.17`)**, **PostCSS**, **Autoprefixer**, **Concurrently**, **@vitejs/plugin-react** — **MIT**
+- **Konva (`10.14.0`, `konvajs/konva`)** — **MIT** *(Original work Copyright (C) 2011 - 2013 by Eric Rowell (KineticJS); Modified work Copyright (C) 2014 - present by Anton Lavrenov (Konva). Used for interactive HTML5 Canvas layer drag/resize/rotation stage in `apps/studio`.)*
+- **Marked (`18.4.2`, `markedjs/marked`)** — **MIT** *(Copyright (c) 2018+, MarkedJS; Copyright (c) 2011-2018, Christopher Jeffrey (chjj). Used for Rich-Text Markdown live preview and HTML export in `WritingStudioPanel`.)*
+- **OpenReel Video Snapping & Timeline Utilities (`Augani/openreel-video`, commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`)** — **MIT** *(Copyright (c) 2024-2026 Augustus Otu and Contributors. Adapted into `packages/scene-engine/src/snappingAndTimeline.ts` for object/grid smart snap guides and multi-clip interval split/overlap logic.)*
+- **WaveSurfer.js (`8.1.2`, `katspaugh/wavesurfer.js`)** — **BSD-3-Clause** *(Copyright (c) 2012-2023, katspaugh and contributors. Used with included `regions` plugin for interactive audio waveform playback and trim region editing in `apps/studio`.)*
 - **Lucide React (`0.469.0`)** — **ISC**
 - Workspace internal modules lacking standalone package `"license"` fields — **`NOASSERTION`** (covered under Creator Engine project IP)
 

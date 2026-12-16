@@ -576,6 +576,29 @@ export class CreatorEngineClient {
     });
   }
 
+  // RC.3: Centralized Creative AI Assistant
+  askAssistant(payload: {
+    workspace_id: string;
+    prompt: string;
+    project_id?: string;
+    brand_version_id?: string;
+    scene_id?: string;
+    confirmed?: boolean;
+  }) {
+    return this.request<{
+      intent: string;
+      status: string;
+      requires_confirmation: boolean;
+      summary: string;
+      pending_action?: Record<string, unknown> | null;
+      result?: Record<string, unknown>;
+      warnings?: string[];
+    }>("/writing/assistant", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {
     return {
       sdkVersion: "1.0.0",

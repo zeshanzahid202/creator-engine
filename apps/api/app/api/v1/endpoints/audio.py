@@ -271,3 +271,34 @@ async def get_audio_waveform(
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"Waveform analysis failed: {exc}") from exc
     return APIResponse(data={"media_asset_id": asset.id, "file_name": asset.file_name, **peaks})
+
+
+@router.get("/stream/{media_asset_id}", summary="Stream Authenticated Workspace Audio/Media for WaveSurfer Playback")
+async def stream_media_asset_for_audio(
+    media_asset_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from fastapi.responses import Response
+    import tempfile
+
+    asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == media_asset_id))).scalar_one_or_none()
+    if not asset:
+        raise HTTPException(status_code=404, detail="Media asset not found.")
+    await get_user_workspace_role(asset.workspace_id, user, db)
+    src_path = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+    if not os.path.isfile(src_path):
+        raise HTTPException(status_code=404, detail="Media file missing on disk.")
+
+    if src_path.lower().endswith((".wav", ".mp3", ".ogg")):
+        return FileResponse(src_path, media_type=asset.mime_type or "application/octet-stream", filename=asset.file_name)
+
+    with tempfile.TemporaryDirectory(prefix="ce_ws_") as tmp_dir:
+        tmp_wav = os.path.join(tmp_dir, "stream.wav")
+        try:
+            await extract_audio_wav(src_path, tmp_wav, sample_rate=22050, channels=1)
+            with open(tmp_wav, "rb") as fh:
+                data = fh.read()
+            return Response(content=data, media_type="audio/wav")
+        except Exception:
+            return FileResponse(src_path, media_type=asset.mime_type or "application/octet-stream", filename=asset.file_name)

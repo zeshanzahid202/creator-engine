@@ -1,6 +1,28 @@
 import React, { useEffect, useState } from "react";
+import { marked } from "marked";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
+import { computeTimelineDurationSec, splitClipAtPlayhead, type TimelineClipItem } from "@creator-engine/scene-engine";
+import { WaveSurferPanel } from "./WaveSurferPanel";
+
+function renderSafeMarkdownHtml(markdownText: string): string {
+  const rawHtml = marked.parse(markdownText || "", { async: false }) as string;
+  return rawHtml
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<(iframe|object|embed|style)[\s\S]*?>[\s\S]*?<\/\1>/gi, "")
+    .replace(/\son\w+="[^"]*"/gi, "")
+    .replace(/\son\w+='[^']*'/gi, "");
+}
+
+function downloadTextArtifact(filename: string, content: string, mime: string): void {
+  const blob = new Blob([content], { type: mime });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(href);
+}
 
 interface BrandPanelProps {
   client: CreatorEngineClient;
@@ -202,6 +224,8 @@ export function WritingStudioPanel({
   const [byokKey, setByokKey] = useState("");
   const [testResult, setTestResult] = useState<string>("");
   const [briefOut, setBriefOut] = useState<Record<string, unknown> | null>(null);
+  const [editorMarkdown, setEditorMarkdown] = useState("# Launch Narrative\n\n## Core Value\nAutomate every channel with **BrandDNA governance**.\n\n- Zero manual re-formatting\n- Verified PNG / SVG / PDF / WebM outputs");
+  const [editorTab, setEditorTab] = useState<"split" | "preview">("split");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -267,6 +291,7 @@ export function WritingStudioPanel({
         allow_deterministic_fallback: true,
       });
       setBriefOut(r.data);
+      setEditorMarkdown(`# ${r.data.campaign_name}\n\n**Offer:** ${r.data.offer}\n\n**Objective:** ${r.data.objective}\n\n## Key Messages\n${(r.data.key_messages || []).map((m: string) => `- ${m}`).join("\n")}`);
       onNotify(`Creative brief synthesized (${r.data.generation_mode}).`);
     } catch (err) {
       onNotify((err as Error).message, true);
@@ -290,6 +315,10 @@ export function WritingStudioPanel({
         persist: true,
       });
       await load();
+      const firstDoc = res.data as unknown as { title?: string; body?: string; generation_mode: string };
+      if (firstDoc.body) {
+        setEditorMarkdown(`# ${firstDoc.title || topic}\n\n${firstDoc.body}`);
+      }
       onNotify(`Saved copy document (${res.data.generation_mode}).`);
     } catch (err) {
       onNotify((err as Error).message, true);
@@ -310,6 +339,8 @@ export function WritingStudioPanel({
               <option value="ad_copy">Advertising Copy</option>
               <option value="email">Email Sequence</option>
               <option value="script">Short Video Script</option>
+              <option value="blog_post">Blog Post (Markdown)</option>
+              <option value="article">Long-Form Article (Markdown)</option>
             </select>
           </div>
           <div>
@@ -358,11 +389,101 @@ export function WritingStudioPanel({
                   <span className="ce-badge">{d.generation_mode}</span>
                 </div>
                 <p style={{ margin: "6px 0", whiteSpace: "pre-wrap" }}>{d.body}</p>
-                <div style={{ fontSize: 11, color: d.compliance?.compliant === false ? "var(--ce-danger)" : "var(--ce-ok)" }}>
-                  Brand Check: {d.compliance?.brand_checked ? (d.compliance?.compliant ? "Compliant" : "Violations Found") : "No Brand Attached"}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <div style={{ fontSize: 11, color: d.compliance?.compliant === false ? "var(--ce-danger)" : "var(--ce-ok)" }}>
+                    Brand Check: {d.compliance?.brand_checked ? (d.compliance?.compliant ? "Compliant" : "Violations Found") : "No Brand Attached"}
+                  </div>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "2px 6px", fontSize: 10 }}
+                      onClick={() => setEditorMarkdown(`# ${d.title}\n\n${d.body}`)}
+                    >
+                      Open in Editor
+                    </button>
+                    <button
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "2px 6px", fontSize: 10 }}
+                      onClick={() => downloadTextArtifact(`${d.doc_type}_${d.id.slice(0, 6)}.md`, `# ${d.title}\n\n${d.body}\n`, "text/markdown")}
+                    >
+                      .MD
+                    </button>
+                    <button
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "2px 6px", fontSize: 10 }}
+                      onClick={() => downloadTextArtifact(`${d.doc_type}_${d.id.slice(0, 6)}.txt`, `${d.title}\n\n${d.body}\n`, "text/plain")}
+                    >
+                      .TXT
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <strong style={{ fontSize: 13 }}>Rich-Text Markdown Editor & Live Preview (`marked`)</strong>
+              <div style={{ display: "flex", gap: 4 }}>
+                <button type="button" className="ce-btn" style={{ padding: "2px 7px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n\n## Key Section`)}>+ H2</button>
+                <button type="button" className="ce-btn" style={{ padding: "2px 7px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n**Highlight:** `)}>+ Bold</button>
+                <button type="button" className="ce-btn" style={{ padding: "2px 7px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n- Action point`)}>+ List</button>
+                <button type="button" className="ce-btn" style={{ padding: "2px 7px", fontSize: 11 }} onClick={() => setEditorTab(editorTab === "split" ? "preview" : "split")}>
+                  {editorTab === "split" ? "Preview Only" : "Split View"}
+                </button>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: editorTab === "split" ? "1fr 1fr" : "1fr", gap: 8 }}>
+              {editorTab === "split" && (
+                <textarea
+                  className="ce-textarea"
+                  rows={7}
+                  aria-label="Markdown Source Editor"
+                  value={editorMarkdown}
+                  onChange={(e) => setEditorMarkdown(e.target.value)}
+                />
+              )}
+              <div
+                data-testid="markdown-live-preview"
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: "var(--ce-elevated)",
+                  border: "1px solid var(--ce-border)",
+                  fontSize: 12,
+                  maxHeight: 190,
+                  overflowY: "auto",
+                }}
+                dangerouslySetInnerHTML={{ __html: renderSafeMarkdownHtml(editorMarkdown) }}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="ce-btn"
+                style={{ fontSize: 11 }}
+                onClick={() => downloadTextArtifact("creator_document.md", editorMarkdown, "text/markdown")}
+              >
+                Export Document (.MD)
+              </button>
+              <button
+                type="button"
+                className="ce-btn"
+                style={{ fontSize: 11 }}
+                onClick={() =>
+                  downloadTextArtifact(
+                    "creator_document.html",
+                    `<!doctype html><html><body style="font-family:system-ui;max-width:740px;margin:40px auto;">${renderSafeMarkdownHtml(editorMarkdown)}</body></html>`,
+                    "text/html"
+                  )
+                }
+              >
+                Export Rendered HTML (.HTML)
+              </button>
+            </div>
           </div>
 
           <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
@@ -575,9 +696,27 @@ export function AssetsAudioVideoPanel({
   const [videoOverlayImageAssetId, setVideoOverlayImageAssetId] = useState("");
   const [videoAudioAssetId, setVideoAudioAssetId] = useState("");
   const [videoContainer, setVideoContainer] = useState("webm");
+  const [transitionStyle, setTransitionStyle] = useState("fade");
+  const [timelineClips, setTimelineClips] = useState<TimelineClipItem[]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
   const [videoOutputName, setVideoOutputName] = useState<string>("");
   const [busy, setBusy] = useState(false);
+
+  const selectedAssetObj = assets.find((a) => a.id === selectedAssetId);
+
+  const addClipToTimeline = () => {
+    if (!selectedAssetId) return;
+    const item: TimelineClipItem = {
+      id: `clip_${Math.random().toString(36).slice(2, 7)}`,
+      media_asset_id: selectedAssetId,
+      label: selectedAssetObj?.file_name || "Clip",
+      start_sec: videoTrimStart,
+      end_sec: Math.max(videoTrimStart + 0.5, videoTrimEnd),
+      speed: 1.0,
+    };
+    setTimelineClips((prev) => [...prev, item]);
+    onNotify(`Added "${item.label}" to multi-clip timeline.`);
+  };
 
   const handleLoadWaveform = async () => {
     if (!selectedAssetId) return;
@@ -595,21 +734,34 @@ export function AssetsAudioVideoPanel({
   };
 
   const handleComposeVideo = async () => {
-    if (!selectedAssetId) return;
+    const activeClips =
+      timelineClips.length > 0
+        ? timelineClips.map((c) => ({
+            media_asset_id: c.media_asset_id,
+            start_sec: c.start_sec,
+            end_sec: c.end_sec,
+            speed: c.speed,
+          }))
+        : selectedAssetId
+        ? [
+            {
+              media_asset_id: selectedAssetId,
+              start_sec: videoTrimStart,
+              end_sec: videoTrimEnd > videoTrimStart ? videoTrimEnd : undefined,
+              speed: 1.0,
+            },
+          ]
+        : [];
+    if (activeClips.length === 0) return;
     setBusy(true);
     try {
       const res = await client.composeVideoTimeline({
         workspace_id: workspaceId,
         project_id: projectId || undefined,
-        clips: [
-          {
-            media_asset_id: selectedAssetId,
-            start_sec: videoTrimStart,
-            end_sec: videoTrimEnd > videoTrimStart ? videoTrimEnd : undefined,
-          },
-        ],
+        clips: activeClips,
         aspect_ratio: videoAspectRatio,
         container: videoContainer,
+        transition_style: transitionStyle,
         overlay_text: videoOverlayText || undefined,
         overlay_image_asset_id: videoOverlayImageAssetId || undefined,
         audio_asset_id: videoAudioAssetId || undefined,
@@ -765,9 +917,89 @@ export function AssetsAudioVideoPanel({
         )}
         {audioPreviewUrl && <audio controls src={audioPreviewUrl} style={{ width: "100%" }} />}
 
+        <WaveSurferPanel
+          client={client}
+          workspaceId={workspaceId}
+          projectId={projectId}
+          assetId={selectedAssetId}
+          assetName={selectedAssetObj?.file_name}
+          trimStart={videoTrimStart}
+          trimEnd={videoTrimEnd}
+          onRegionChange={(s, e) => {
+            setVideoTrimStart(s);
+            setVideoTrimEnd(e);
+          }}
+          onUploadedVoiceAsset={async (newId) => {
+            await onRefreshAssets();
+            setSelectedAssetId(newId);
+            setVideoAudioAssetId(newId);
+          }}
+          onNotify={onNotify}
+        />
+
         <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12, display: "grid", gap: 10 }}>
-          <h3 style={{ margin: 0, fontSize: 15 }}>Video Timeline Studio (Aspect Reframe + Overlay)</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+            <h3 style={{ margin: 0, fontSize: 15 }}>Multi-Clip Video Timeline Studio</h3>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button type="button" className="ce-btn" style={{ padding: "4px 9px", fontSize: 11 }} disabled={!selectedAssetId} onClick={addClipToTimeline}>
+                + Add Clip to Timeline
+              </button>
+              {timelineClips.length > 0 && (
+                <button type="button" className="ce-btn" style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => setTimelineClips([])}>
+                  Clear ({computeTimelineDurationSec(timelineClips)}s)
+                </button>
+              )}
+            </div>
+          </div>
+
+          {timelineClips.length > 0 && (
+            <div style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)" }}>
+              <div style={{ fontSize: 11, color: "var(--ce-muted)", display: "flex", justifyContent: "space-between" }}>
+                <span>Timeline Track ({timelineClips.length} clip(s))</span>
+                <span>Estimated Output: {computeTimelineDurationSec(timelineClips)}s</span>
+              </div>
+              {timelineClips.map((c, idx) => (
+                <div key={c.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 11, flexWrap: "wrap" }}>
+                  <span className="ce-badge">#{idx + 1}</span>
+                  <strong style={{ minWidth: 90 }}>{c.label}</strong>
+                  <span>{c.start_sec}s–{c.end_sec}s</span>
+                  <select
+                    className="ce-select"
+                    style={{ width: 80, padding: "2px 6px", fontSize: 11 }}
+                    value={c.speed}
+                    onChange={(e) =>
+                      setTimelineClips((prev) =>
+                        prev.map((item) => (item.id === c.id ? { ...item, speed: Number(e.target.value) } : item))
+                      )
+                    }
+                  >
+                    <option value={0.5}>0.5x</option>
+                    <option value={1}>1.0x</option>
+                    <option value={1.5}>1.5x</option>
+                    <option value={2}>2.0x</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ padding: "2px 6px", fontSize: 10 }}
+                    onClick={() => setTimelineClips((prev) => splitClipAtPlayhead(prev, c.id, (c.start_sec + c.end_sec) / 2))}
+                  >
+                    Split
+                  </button>
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ padding: "2px 6px", fontSize: 10 }}
+                    onClick={() => setTimelineClips((prev) => prev.filter((item) => item.id !== c.id))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
             <div>
               <label className="ce-label">Aspect Ratio</label>
               <select className="ce-select" value={videoAspectRatio} onChange={(e) => setVideoAspectRatio(e.target.value)}>
@@ -782,6 +1014,15 @@ export function AssetsAudioVideoPanel({
               <select className="ce-select" value={videoContainer} onChange={(e) => setVideoContainer(e.target.value)}>
                 <option value="webm">WebM (VP9, Royalty-Free)</option>
                 <option value="mp4">MP4 (Configured Codec)</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Clip Transition</label>
+              <select className="ce-select" value={transitionStyle} onChange={(e) => setTransitionStyle(e.target.value)}>
+                <option value="fade">Crossfade</option>
+                <option value="wipeleft">Wipe Left</option>
+                <option value="wiperight">Wipe Right</option>
+                <option value="slideleft">Slide Left</option>
               </select>
             </div>
             <div>
@@ -821,7 +1062,7 @@ export function AssetsAudioVideoPanel({
               </select>
             </div>
           </div>
-          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleComposeVideo}>
+          <button className="ce-btn ce-btn-primary" type="button" disabled={busy || (!selectedAssetId && timelineClips.length === 0)} onClick={handleComposeVideo}>
             Render Video Timeline Export
           </button>
           {videoPreviewUrl && (

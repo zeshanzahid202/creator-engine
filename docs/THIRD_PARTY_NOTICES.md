@@ -7,7 +7,7 @@
 - [`SBOM_NODE.cdx.json`](../SBOM_NODE.cdx.json) (`611` monorepo + isolated legacy Node entries)  
 - [`SBOM_MEDIA_RUNTIME.cdx.json`](../SBOM_MEDIA_RUNTIME.cdx.json) (`12` media/codec runtime entries)
 
-> **Integrity Notice:** Package metadata below reflects verified workstation and lockfile versions (`2026-12-16`), explicitly preserving upstream notices and removing inaccurate legacy claims (`MediaPipe`, `WaveSurfer.js`, `Motion`, `Fabric.js` are not installed or bundled).
+> **Integrity Notice:** Package metadata below reflects verified workstation and lockfile versions (`2026-12-16`), explicitly preserving upstream notices and removing inaccurate legacy claims (`MediaPipe`, `Fabric.js`, and `Motion` are not installed or bundled; `konva@10.14.0` [MIT], `wavesurfer.js@8.1.2` [BSD-3-Clause], `marked@18.4.2` [MIT], and MIT utilities from `Augani/openreel-video` are integrated and attributed in RC.3).
 
 ---
 
@@ -28,7 +28,8 @@
 ## 2. Node.js / Frontend Workspaces (`SBOM_NODE.cdx.json`)
 
 ### Clean-Room Deliverable & Root Workspaces
-- **MIT:** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router` / `react-router-dom` (`7.18.7`), `recharts`, `zustand` (`5.0.2`), `vite` (`6.0.7` / `6.4.6`), `tailwindcss` (`3.4.17`), `postcss` (`8.4.49`), `autoprefixer` (`10.4.20`), `concurrently` (`10.0.7`), `@vitejs/plugin-react` (`4.3.4`), `typescript` (`5.9.3`).
+- **MIT:** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router` / `react-router-dom` (`7.18.7`), `recharts`, `zustand` (`5.0.2`), `vite` (`6.0.7` / `6.4.6`), `tailwindcss` (`3.4.17`), `postcss` (`8.4.49`), `autoprefixer` (`10.4.20`), `concurrently` (`10.0.7`), `@vitejs/plugin-react` (`4.3.4`), `typescript` (`5.9.3`), `konva` (`10.14.0` — Anton Lavrenov / Eric Rowell), `marked` (`18.4.2` — MarkedJS / Christopher Jeffrey), plus MIT snapping/timeline utilities adapted from `Augani/openreel-video` (`d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright 2024-2026 Augustus Otu and Contributors).
+- **BSD-3-Clause:** `wavesurfer.js` (`8.1.2` — Copyright 2012-2023 katspaugh and contributors).
 - **ISC:** `lucide-react` (`0.469.0`).
 - **MIT (Explicit Election from Dual `(MIT OR GPL-3.0-or-later)`):** `jszip` (`3.10.1` / `3.10.2` in legacy dashboard).
 - **Proprietary Clean-Room Packages:** `@creator-engine/{studio,shared-contracts,scene-engine,brand-engine,sdk}` (`1.0.0`, UniEraX).

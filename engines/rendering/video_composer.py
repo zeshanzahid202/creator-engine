@@ -73,6 +73,7 @@ async def compose_video_timeline(
     audio_path: Optional[str] = None,
     audio_volume: float = 0.85,
     transition_sec: float = 0.0,
+    transition_style: str = "fade",
     video_codec: Optional[str] = None,
     audio_codec: Optional[str] = None,
 ) -> Dict[str, Any]:
@@ -108,21 +109,25 @@ async def compose_video_timeline(
                 raise FileNotFoundError(f"Timeline clip not found: {src}")
             start_s = max(0.0, float(clip.get("start_sec") or 0.0))
             end_s = clip.get("end_sec")
+            speed = max(0.5, min(2.0, float(clip.get("speed") or 1.0)))
             if start_s > 0:
                 cmd.extend(["-ss", f"{start_s:.3f}"])
             if end_s is not None and float(end_s) > start_s:
                 cmd.extend(["-to", f"{float(end_s):.3f}"])
-                clip_durations.append(float(end_s) - start_s)
+                raw_dur = float(end_s) - start_s
             else:
                 probe = await probe_media_file(src)
                 dur = float(probe.get("format", {}).get("duration") or 3.0)
-                clip_durations.append(max(0.5, dur - start_s))
+                raw_dur = max(0.5, dur - start_s)
+            clip_durations.append(max(0.2, raw_dur / speed))
             cmd.extend(["-i", src])
+            pts_filter = f"setpts=PTS/{speed:.3f}," if abs(speed - 1.0) > 0.01 else ""
             filter_parts.append(
-                f"[{idx}:v]fps=30,scale={target_w}:{target_h}:force_original_aspect_ratio=increase,"
+                f"[{idx}:v]{pts_filter}fps=30,scale={target_w}:{target_h}:force_original_aspect_ratio=increase,"
                 f"crop={target_w}:{target_h},setsar=1,format=yuv420p[v{idx}]"
             )
 
+        valid_xfade = transition_style if transition_style in ("fade", "wipeleft", "wiperight", "slideleft", "circleopen") else "fade"
         if len(clips) == 1:
             video_label = "[v0]"
         elif transition_sec > 0.05 and all(d > transition_sec + 0.2 for d in clip_durations):
@@ -131,7 +136,7 @@ async def compose_video_timeline(
             for idx in range(1, len(clips)):
                 out_lbl = f"[vx{idx}]"
                 filter_parts.append(
-                    f"{prev_label}[v{idx}]xfade=transition=fade:duration={transition_sec:.2f}:offset={max(0.1, offset_acc):.2f}{out_lbl}"
+                    f"{prev_label}[v{idx}]xfade=transition={valid_xfade}:duration={transition_sec:.2f}:offset={max(0.1, offset_acc):.2f}{out_lbl}"
                 )
                 prev_label = out_lbl
                 offset_acc += clip_durations[idx] - transition_sec

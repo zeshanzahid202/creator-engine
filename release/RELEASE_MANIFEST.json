@@ -2,12 +2,12 @@
   "product": "Creator Engine",
   "version": "v1.0.0-RC.1",
   "classification": "INTERNAL EVALUATION ONLY (CB-01..05 OPEN \u2014 NOT FOR EXTERNAL DISTRIBUTION)",
-  "git_head": "a1f242ab8d1ef06522a12fba0eff2731cbc1edf3",
-  "generated_at_utc": "2026-12-16T06:32:28.574506+00:00",
+  "git_head": "0bfd40b2cc1110db6592dbf6512d861eaa361bc3",
+  "generated_at_utc": "2026-12-16T06:48:04.777252+00:00",
   "archive_file": "creator-engine-v1.0.0-RC.1.zip",
-  "archive_size_bytes": 6900242,
-  "archive_sha256": "c88b7b537c1844cdb8b2ae3051773e4185ccecf31498d2266d228ab5f99932e0",
-  "included_file_count": 411,
+  "archive_size_bytes": 6987034,
+  "archive_sha256": "bb6643dab57e613beaefcf28c8e7d159c5e9098f8ce9d557c2f9816bd4c5932e",
+  "included_file_count": 448,
   "excluded_tracked_count": 79,
   "excluded_rules": [
     "apps/brand-studio/",
@@ -312,7 +312,7 @@
     {
       "path": "SBOM_RELEASE_RC1.cdx.json",
       "size_bytes": 351489,
-      "sha256": "28f87f4419a459661585fed5cf81c78ac23d87b3517b5294ee6b089482f66540"
+      "sha256": "aa32b35050bf3b72ef43305d6dc4cf709c2cdfb18f896ac63ac4b04b41c688da"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -691,13 +691,83 @@
     },
     {
       "path": "acquisition/MASTER_INDEX.md",
-      "size_bytes": 10829,
-      "sha256": "357e0f0f99268b320bba2e0055a28be1fcece1a9b4f6c9a73fa5286fb2a69e39"
+      "size_bytes": 14114,
+      "sha256": "acab8d2c4c9c0e8df2ff1695e4a4eee6022e0bea3002bb302fe0c26f202c1dd4"
     },
     {
       "path": "acquisition/README.md",
       "size_bytes": 16039,
       "sha256": "522f091b061aa96ba7be24e9dd4e2b95baf4f9356987bd3a17a78658e7113b19"
+    },
+    {
+      "path": "acquisition/transaction/01-approved-asset-scope/README.md",
+      "size_bytes": 388,
+      "sha256": "bcb770817880716a44b3aa3cec5d57bea2cde61c8b5978ed91cc1258141c5c22"
+    },
+    {
+      "path": "acquisition/transaction/02-offer-evaluation/README.md",
+      "size_bytes": 360,
+      "sha256": "3d66d5971052f058548f3435c6e98d27334a008ff0c5fc19e3755c0362e7438e"
+    },
+    {
+      "path": "acquisition/transaction/03-term-sheet/README.md",
+      "size_bytes": 398,
+      "sha256": "f88f551eb987743328f87f76e79310197187d182707d78f4df50439c5368c110"
+    },
+    {
+      "path": "acquisition/transaction/04-agreement-drafts/README.md",
+      "size_bytes": 398,
+      "sha256": "786f916d1fd9e53596cd49dc1118f6656691ac1b7fe165f01f9647443f8201ac"
+    },
+    {
+      "path": "acquisition/transaction/05-ip-assignment/README.md",
+      "size_bytes": 375,
+      "sha256": "7bb0ed1711f93e502fe3970ed442310a00361992b61d016040f85f7079e36f27"
+    },
+    {
+      "path": "acquisition/transaction/06-licensing-disclosures/README.md",
+      "size_bytes": 375,
+      "sha256": "5553c8e2667fb461f44ff08a7f7b3768507b900bdb04336b546a5b26c62737ff"
+    },
+    {
+      "path": "acquisition/transaction/07-payment-research/README.md",
+      "size_bytes": 375,
+      "sha256": "b0ec0999e387f4827362ad3af9aaa5efdf76cf8b0cf8853897cdd3f36b9cd5b6"
+    },
+    {
+      "path": "acquisition/transaction/08-tax-and-regulatory-review/README.md",
+      "size_bytes": 375,
+      "sha256": "cce1a71c24f35e42948599c8154e9c56130ed467a01e3dfa6400eb9a4cc0dd4a"
+    },
+    {
+      "path": "acquisition/transaction/09-buyer-verification/README.md",
+      "size_bytes": 365,
+      "sha256": "15f36f4fbe00dfc637cd24aceb692fde2fa99c2af8a6bdf47daebfaf2a84848a"
+    },
+    {
+      "path": "acquisition/transaction/10-technical-acceptance/README.md",
+      "size_bytes": 389,
+      "sha256": "2d0b4870af1be52aca93fb7b9bee0fd78a7de7e27036f125cb4b662b12ccb0db"
+    },
+    {
+      "path": "acquisition/transaction/11-delivery-package/README.md",
+      "size_bytes": 363,
+      "sha256": "9da186c1459116c9f5281fb0f999f35771aecaac67a0eb3eaee2672a3bf0e29b"
+    },
+    {
+      "path": "acquisition/transaction/12-transition-support/README.md",
+      "size_bytes": 374,
+      "sha256": "3b260999b5152c6d705853e46ac6841aa840a2e349c0cee8347811fb61cd7975"
+    },
+    {
+      "path": "acquisition/transaction/13-closing-checklist/README.md",
+      "size_bytes": 356,
+      "sha256": "60dfcf9572ee9e7da7f354271a0f7f9966e62eb950a8d551296984d7ef954192"
+    },
+    {
+      "path": "acquisition/transaction/14-contingency-planning/README.md",
+      "size_bytes": 343,
+      "sha256": "73ff706364e40b8e8f212585f86ca590ebdadeee0f9e11aee811a9f13cb2feca"
     },
     {
       "path": "apps/api/.env.example",
@@ -1370,14 +1440,29 @@
       "sha256": "214bd674d911a07620ec1146760f09d83582e05ac5f86ac7078ff629ebd8aec1"
     },
     {
+      "path": "docs/ACQUISITION_OFFER_EVALUATION.md",
+      "size_bytes": 3736,
+      "sha256": "8c52a0f7c82bfec6aac67590c60a157c4e0f1d6d33fc8fc2e2404e25c47e57ec"
+    },
+    {
       "path": "docs/ACQUISITION_RISK_REGISTER.md",
       "size_bytes": 5388,
       "sha256": "8d75d1ad8be388047aafc0970ac7fd1dd228d5f1440def8162f22d45ae73aceb"
     },
     {
+      "path": "docs/ACQUISITION_TERM_SHEET_DRAFT.md",
+      "size_bytes": 5501,
+      "sha256": "55fa8e37e75e2c8585968a1508f909c5ce2d1ce8390d519c27ab69c2464f698d"
+    },
+    {
       "path": "docs/API-REFERENCE.md",
       "size_bytes": 7014,
       "sha256": "2004be99ebeb6462e51f2e0d68e7e04ca46b19f05553d2ed08e85fdde37c5462"
+    },
+    {
+      "path": "docs/ASSET_PURCHASE_AGREEMENT_DRAFT.md",
+      "size_bytes": 6827,
+      "sha256": "43dd02a8ed9dce455216d3a906fa27f826a72b93c4480d0cbc66303bf359f231"
     },
     {
       "path": "docs/AUTHENTICATION.md",
@@ -1398,6 +1483,11 @@
       "path": "docs/BUYER_HANDOVER_GUIDE.md",
       "size_bytes": 5358,
       "sha256": "6376c4bf4fce04eda233f833d82cfa4b1906ac4c71fd839495098e7523d97c39"
+    },
+    {
+      "path": "docs/BUYER_VERIFICATION_REPORT.md",
+      "size_bytes": 2890,
+      "sha256": "0dcfa9b91584f717eb554863d9f2e4d7d6fe99cae32cd310a4b4c2f518e7480f"
     },
     {
       "path": "docs/COMMERCIAL_BLOCKERS.md",
@@ -1480,6 +1570,16 @@
       "sha256": "1e5398a09203748524130c41a2d852007b7831ae19c13cc7fc7ff0b7caa3b825"
     },
     {
+      "path": "docs/DAY_13_TRANSACTION_READINESS_REPORT.md",
+      "size_bytes": 10316,
+      "sha256": "20e39da6117c3b56a43e110b61205f1628ccfbe7169df2f61c3277ee1c9a31f1"
+    },
+    {
+      "path": "docs/DEAL_CONTINGENCY_PLAN.md",
+      "size_bytes": 3826,
+      "sha256": "908369c8134d5c8edfbfae8e0c3a74d02039196be4adb9099e9461e36f3b3fdb"
+    },
+    {
       "path": "docs/ENGINE-INTEGRATION.md",
       "size_bytes": 4222,
       "sha256": "1c65ce3513853bd527bbfb204d7cdb03f24d9b1d5c414e610b445fada002c2e7"
@@ -1495,14 +1595,39 @@
       "sha256": "25187f0a9669d9c9b6e2cfe860302cbe25813995c683ffec8fcf5ef384b8c78c"
     },
     {
+      "path": "docs/FINAL_ACQUISITION_SCOPE.md",
+      "size_bytes": 5620,
+      "sha256": "5e275d54e505fcf878482730607afa618b52a3e5b24cfef57899250fb8007d78"
+    },
+    {
+      "path": "docs/FINAL_LICENSE_DISCLOSURES.md",
+      "size_bytes": 5149,
+      "sha256": "aef41069c68a1a5040e8123c291d60187108fa2b9b072563151872cfa1d4d99f"
+    },
+    {
       "path": "docs/FINAL_PRODUCT_AUDIT.md",
       "size_bytes": 6689,
       "sha256": "7885bb2310e84e2e0fef8a8a86c1ba7e8e7ffecedd56b5b4c5c758261b4ad01a"
     },
     {
+      "path": "docs/FINAL_RELEASE_BASELINE.md",
+      "size_bytes": 3235,
+      "sha256": "c2068ff1e0eaffb1795a5306eae947100a3a1791b893f4c31110b1eff1570fbf"
+    },
+    {
+      "path": "docs/FINAL_TECHNICAL_ACCEPTANCE.md",
+      "size_bytes": 5059,
+      "sha256": "ac4c45996bc7c4cb2b86b5d7d4f1419d0f7ba58d7a3484b25dfc77f53729122c"
+    },
+    {
       "path": "docs/FINAL_TEST_REPORT.md",
       "size_bytes": 4447,
       "sha256": "748f319fb3f6963d5d0f9506f5e0354ccb6fcdee3f5a8a7b2bdf7ed2eed61f0f"
+    },
+    {
+      "path": "docs/FINAL_VALUATION_REVIEW.md",
+      "size_bytes": 3971,
+      "sha256": "e598a20160acb4d790f8e2e9dc4b17c1104f82c63fb7943a815ec36f2abeb62b"
     },
     {
       "path": "docs/INDEPENDENT_INSTALLATION_REPORT.md",
@@ -1513,6 +1638,16 @@
       "path": "docs/INTELLECTUAL_PROPERTY_REGISTER.md",
       "size_bytes": 7561,
       "sha256": "ab244c34448c33820561ff34ad7d42b66b66503f7b0cf03dcc6a85e5cf517c71"
+    },
+    {
+      "path": "docs/INTERNATIONAL_PAYMENT_RESEARCH.md",
+      "size_bytes": 5477,
+      "sha256": "77b804af8ccdcc6294d0db53ab5d4d5011b591b8da88a0f0b56c87a353adf6f3"
+    },
+    {
+      "path": "docs/IP_ASSIGNMENT_SCHEDULE.md",
+      "size_bytes": 5487,
+      "sha256": "fb62ce63008954fa7a83d76c65afae48e3bc5815e8787d9a68066bed90dbd1ee"
     },
     {
       "path": "docs/MASTER_ACQUISITION_READINESS_REPORT.md",
@@ -1538,6 +1673,11 @@
       "path": "docs/OPERATING_COST_ASSESSMENT.md",
       "size_bytes": 3143,
       "sha256": "fa4008a7f30c9a048b548eb39e0fbe41d1cbecbc08d039c65d5f36643237a277"
+    },
+    {
+      "path": "docs/OWNERSHIP_TRANSFER_CHECKLIST.md",
+      "size_bytes": 4020,
+      "sha256": "bbd51a3a17fdffc6d6e936efa6372f614954e96a79d198cf0f29e07d14f8b16b"
     },
     {
       "path": "docs/PERFORMANCE-BENCHMARKS.md",
@@ -1600,6 +1740,11 @@
       "sha256": "c72e16110015f7914ecc831477be080c3d1c457bf1ea7afccd03cac36b823522"
     },
     {
+      "path": "docs/TAX_AND_REGULATORY_REVIEW.md",
+      "size_bytes": 4500,
+      "sha256": "a2639349a3b301ef1b8c294fb13e2ca9cee531e41f8dbb839e34db92c8b4945b"
+    },
+    {
       "path": "docs/TECHNICAL_ACCEPTANCE_CRITERIA.md",
       "size_bytes": 4630,
       "sha256": "f88d10161de275e8f3cade3716e9590a4f36a4d41b1a0f1ab30fabd252b6e2cf"
@@ -1610,9 +1755,29 @@
       "sha256": "d651300e14bb3b28ca93b34a6b51477c6810848c23057721af63da83dd68650d"
     },
     {
+      "path": "docs/TRANSACTION_CLOSING_CHECKLIST.md",
+      "size_bytes": 3346,
+      "sha256": "7420780c33daef6da84c6b823289ed1398b51de173a36c4941b0e91a1c3c0870"
+    },
+    {
+      "path": "docs/TRANSACTION_FRAUD_PREVENTION.md",
+      "size_bytes": 4159,
+      "sha256": "d575bf5cdc4518cacbde120b0ac65ead0389497f2cbbd5226d36498d845d30ea"
+    },
+    {
       "path": "docs/TRANSACTION_SECURITY_PLAN.md",
       "size_bytes": 4856,
       "sha256": "ccae1ddc90a78446cb1dda70408f1a3887441129c5665546752d6769de6935f9"
+    },
+    {
+      "path": "docs/TRANSACTION_STRUCTURE_COMPARISON.md",
+      "size_bytes": 4381,
+      "sha256": "2ddb104de7e3051ca9ab8e95b55a9236dc967da394ceb56632746b512bd1b3f4"
+    },
+    {
+      "path": "docs/TRANSITION_SUPPORT_OPTIONS.md",
+      "size_bytes": 2610,
+      "sha256": "b7f56ff5f7723c9655dbf37de9f7fbc863e4c9fd91e72173ca96d698d3cd2626"
     },
     {
       "path": "docs/VERIFIED_PRODUCT_CAPABILITIES.md",
@@ -2008,6 +2173,26 @@
       "path": "packages/ui/package.json",
       "size_bytes": 111,
       "sha256": "720ce096437b9e5af5be0ac6fc20953408b3814b36782177e63e4a5802277148"
+    },
+    {
+      "path": "pytest.ini",
+      "size_bytes": 111,
+      "sha256": "bfce6430e1640fceb86bc77312d7df8557ffbcf2466fe17622d998adb0926c93"
+    },
+    {
+      "path": "release/CHECKSUMS.sha256",
+      "size_bytes": 1465,
+      "sha256": "60b8c48c314732b99ad54fcca8e36de0bb757fa291fa91628daa9637a5559a47"
+    },
+    {
+      "path": "release/RELEASE_MANIFEST.json",
+      "size_bytes": 84070,
+      "sha256": "cca5f1e6787058c09201a6fc616863c22802127064b79581601a46d2dc74afde"
+    },
+    {
+      "path": "scripts/assemble_acquisition_package.py",
+      "size_bytes": 10477,
+      "sha256": "3b093329ff00d05a99323f76a1d55b1c5c4fa2344f3cc867139b1834b311a5d9"
     },
     {
       "path": "scripts/build_release_rc.py",

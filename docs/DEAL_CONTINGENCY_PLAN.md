@@ -1,0 +1,19 @@
+# Creator Engine — Deal Failure & Recovery Contingency Strategy (`docs/DEAL_CONTINGENCY_PLAN.md`)
+
+**Core Rule:** **Do NOT liquidate Creator Engine below its engineering/IP floor (`< $50K` exclusive buyout) merely to hit an arbitrary timeline.** All `24,740 LOC` clean-room IP remains an intact, debt-free asset (`PKR 0` burn) that UniEraX can strengthen or monetize steadily if an initial deal stalls.
+
+---
+
+## Scenario-by-Scenario Recovery Playbook (All 9 Section 24 Contingencies)
+
+| # | Failure / Stall Scenario | Immediate Protective Action | Strategic Recovery Path |
+| :-: | :--- | :--- | :--- |
+| **1** | **Buyer Withdraws Mid-Diligence / Negotiation** | Immediately expire temporary Stage-3 access & demand written destruction attestation per MNDA; log exact withdrawal reason in CRM. | Pivot immediately to next Tier-1 prospects from `109` qualified candidates (`QUALIFIED_BUYERS.csv`); address any repeatable objection before Wave-2. |
+| **2** | **Failed Technical or Legal Due Diligence** | Isolate exact failed item (`GAP-01..11` or `CB-01..03`) without defensiveness; do not release unverified patches blindly. | Remediate root blocker (e.g., execute `CB-05` IP Deed, run Linux Docker LGPL-FFmpeg CI proof, or wire Celery/Redis queue) before re-pitching enterprise buyers. |
+| **3** | **Valuation Disagreement (`Offer < $50K Floor`)** | Decline lowball exclusive buyout cleanly without burning bridge (`NEGOTIATION_STRATEGY.md` Scenario A). | **Option A:** Pitch **Option E Non-Exclusive White-Label License (`$25K–$45K`)** if buyer stays capped; **Option B:** Retain IP, close `3–5` paying B2B agency pilots (`$500–$1,000/mo`) to unlock `Acquire.com` & `3x–4x ARR` valuation (`$150K–$275K+`). |
+| **4** | **Failed Payment / Escrow / Bank FX Verification** | **HARD HALT on asset/IP release.** Never deliver clean-room Git keys on promises or wire screenshots. | Switch settlement rail: swap `Escrow.com` <-> **International M&A Law Firm Trust / Direct Corporate SWIFT** after Pakistani bank FX desk pre-approves Form "R" / purpose codes. |
+| **5** | **Unresolved Third-Party Licensing Issue (`CB-01..03`)** | Switch delivery profile strictly to **Option B Core Engines + WebM VP9/Opus + source-only `pip` requirements** (no binary wheel container shipping). | Engage specialized OSS/patent counsel or restrict export modules to pure SVG/PNG/PDF + WebM (`0` H.264/AAC patent exposure). |
+| **6** | **Failed Technical Acceptance (`18-Pt Check`)** | Invoke contractual `[5]` business-day cure period; verify failure occurs on clean compliant hardware/LGPL runtime rather than buyer misconfiguration. | Deliver targeted patch + updated checksums (`CHECKSUMS.sha256`); if uncurable, refund escrowed closing funds cleanly under MNDA destruction terms. |
+| **7** | **Multi-Month Corporate Procurement Delays** | Enforce `14–21 day` Stage-3 & LOI calendar caps; revoke exclusive hold status once timer lapses (`NEGOTIATION_STRATEGY.md` Scenario B). | Keep prospect warm asynchronously while running non-exclusive outreach across Categories A/B/C/D simultaneously. |
+| **8** | **Buyer Demands Excluded UniEraX IP (`Schedule B`)** | Refuse cleanly (`Business OS`, `OneCity`, `Q-SAFE`, `AIX-500`, `UniEraX` parent brand are non-negotiable exclusions). | Re-affirm standalone transferability (`0` shared dependencies) and move on immediately if buyer insists on parent company/sibling IP. |
+| **9** | **Zero Qualified Offers After Full Wave-1 + Wave-2 Outreach** | Audit messaging & positioning feedback honestly; inspect whether `$0 ARR` is deterring target buyers. | Execute **30-Day Commercial Validation Pivot (`PKR 0`)**: onboard `2–5` real B2B marketing teams/agencies in free/low-cost beta -> log real usage & revenue -> re-launch strategic M&A + `Acquire.com` outreach with verified MRR traction. |

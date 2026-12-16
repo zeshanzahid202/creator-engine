@@ -37,3 +37,24 @@
 | **18** | **`18-transaction-security/`** | [`docs/TRANSACTION_SECURITY_PLAN.md`](../docs/TRANSACTION_SECURITY_PLAN.md), [`55-confidential-due-diligence/ACCESS_POLICY.md`](55-confidential-due-diligence/ACCESS_POLICY.md), [`56-buyer-verification/VERIFICATION_CHECKLIST.md`](56-buyer-verification/VERIFICATION_CHECKLIST.md), [`58-payment-and-handover/TRANSACTION_PLAN.md`](58-payment-and-handover/TRANSACTION_PLAN.md) | `v1.0` (`2026-12-16`) | Verified SBP/Escrow.com/PK rules | Security & Closing | **`Confidential DD`** (`Eval Policy`) / **`Internal Only`** (`Fraud/Wire`) |
 | **19** | **`19-risk-register/`** | [`10-commercial-blockers/`](10-commercial-blockers/COMMERCIAL_BLOCKERS_REGISTER.md), [`docs/COMMERCIAL_BLOCKERS.md`](../docs/COMMERCIAL_BLOCKERS.md), [`docs/ACQUISITION_RISK_REGISTER.md`](../docs/ACQUISITION_RISK_REGISTER.md), [`docs/COMMERCIAL_READINESS_DECISION.md`](../docs/COMMERCIAL_READINESS_DECISION.md) | `v2.0` (`2026-12-16`) | `GAP-01..11`, `CB-01..07` | Risk Governance | **`Confidential Due Diligence`** |
 | **20** | **`20-technical-handover/`** | [`docs/TECHNICAL_ACCEPTANCE_CRITERIA.md`](../docs/TECHNICAL_ACCEPTANCE_CRITERIA.md), [`docs/BUYER_HANDOVER_GUIDE.md`](../docs/BUYER_HANDOVER_GUIDE.md), [`release/RELEASE_MANIFEST.json`](../release/RELEASE_MANIFEST.json), [`release/CHECKSUMS.sha256`](../release/CHECKSUMS.sha256) | `v2.0` (`2026-12-16`) | Verified SHA-256 package manifest | Technical Transfer | **`Confidential Due Diligence`** (`Stage 3–4`) |
+
+---
+
+## Day 13 Transaction, Agreement & Closing Room (`acquisition/transaction/01–14`)
+
+| Subfolder | Canonical Single-Source Document | Version / Verified | Disclosure Classification |
+| :--- | :--- | :---: | :---: |
+| **`transaction/01-approved-asset-scope/`** | [`docs/FINAL_ACQUISITION_SCOPE.md`](../docs/FINAL_ACQUISITION_SCOPE.md) | `v1.0` (`2026-12-16`) | **`Confidential Due Diligence`** |
+| **`transaction/02-offer-evaluation/`** | [`docs/ACQUISITION_OFFER_EVALUATION.md`](../docs/ACQUISITION_OFFER_EVALUATION.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
+| **`transaction/03-term-sheet/`** | [`docs/ACQUISITION_TERM_SHEET_DRAFT.md`](../docs/ACQUISITION_TERM_SHEET_DRAFT.md) | `DRAFT` (`2026-12-16`) | **`Internal Only`** *(Draft — Not Executed)* |
+| **`transaction/04-agreement-drafts/`** | [`docs/ASSET_PURCHASE_AGREEMENT_DRAFT.md`](../docs/ASSET_PURCHASE_AGREEMENT_DRAFT.md) | `DRAFT` (`2026-12-16`) | **`Internal Only`** *(Draft — Requires Counsel)* |
+| **`transaction/05-ip-assignment/`** | [`docs/IP_ASSIGNMENT_SCHEDULE.md`](../docs/IP_ASSIGNMENT_SCHEDULE.md) | `v1.0` (`2026-12-16`) | **`Confidential Due Diligence`** (`Stage 3–4`) |
+| **`transaction/06-licensing-disclosures/`** | [`docs/FINAL_LICENSE_DISCLOSURES.md`](../docs/FINAL_LICENSE_DISCLOSURES.md) | `v1.0` (`2026-12-16`) | **`Confidential Due Diligence`** |
+| **`transaction/07-payment-research/`** | [`docs/INTERNATIONAL_PAYMENT_RESEARCH.md`](../docs/INTERNATIONAL_PAYMENT_RESEARCH.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
+| **`transaction/08-tax-and-regulatory-review/`** | [`docs/TAX_AND_REGULATORY_REVIEW.md`](../docs/TAX_AND_REGULATORY_REVIEW.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** *(Requires CA/Lawyer)* |
+| **`transaction/09-buyer-verification/`** | [`docs/BUYER_VERIFICATION_REPORT.md`](../docs/BUYER_VERIFICATION_REPORT.md), [`docs/TRANSACTION_FRAUD_PREVENTION.md`](../docs/TRANSACTION_FRAUD_PREVENTION.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
+| **`transaction/10-technical-acceptance/`** | [`docs/FINAL_TECHNICAL_ACCEPTANCE.md`](../docs/FINAL_TECHNICAL_ACCEPTANCE.md) | `DRAFT` (`2026-12-16`) | **`Confidential Due Diligence`** (`Stage 3–4`) |
+| **`transaction/11-delivery-package/`** | [`scripts/assemble_acquisition_package.py`](../scripts/assemble_acquisition_package.py), [`docs/FINAL_RELEASE_BASELINE.md`](../docs/FINAL_RELEASE_BASELINE.md), [`release/RELEASE_MANIFEST.json`](../release/RELEASE_MANIFEST.json) | `v1.0` (`2026-12-16`) | **`Internal Evaluation Only`** |
+| **`transaction/12-transition-support/`** | [`docs/TRANSITION_SUPPORT_OPTIONS.md`](../docs/TRANSITION_SUPPORT_OPTIONS.md) | `v1.0` (`2026-12-16`) | **`Confidential Due Diligence`** |
+| **`transaction/13-closing-checklist/`** | [`docs/OWNERSHIP_TRANSFER_CHECKLIST.md`](../docs/OWNERSHIP_TRANSFER_CHECKLIST.md), [`docs/TRANSACTION_CLOSING_CHECKLIST.md`](../docs/TRANSACTION_CLOSING_CHECKLIST.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |
+| **`transaction/14-contingency-planning/`** | [`docs/DEAL_CONTINGENCY_PLAN.md`](../docs/DEAL_CONTINGENCY_PLAN.md), [`docs/FINAL_VALUATION_REVIEW.md`](../docs/FINAL_VALUATION_REVIEW.md), [`docs/DAY_13_TRANSACTION_READINESS_REPORT.md`](../docs/DAY_13_TRANSACTION_READINESS_REPORT.md) | `v1.0` (`2026-12-16`) | **`Internal Only`** |

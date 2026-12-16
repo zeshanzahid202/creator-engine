@@ -34,6 +34,40 @@ EXCLUDED_PREFIXES = (
     "AUDIT_OUTPUT/",
     ".git/",
     "node_modules/",
+    # Internal-Only M&A pricing, negotiation, CRM & buyer-pipeline folders (never in eval archive)
+    "acquisition/14-",
+    "acquisition/15-",
+    "acquisition/18-",
+    "acquisition/19-",
+    "acquisition/27-",
+    "acquisition/28-",
+    "acquisition/29-",
+    "acquisition/30-",
+    "acquisition/31-",
+    "acquisition/33-",
+    "acquisition/34-",
+    "acquisition/35-",
+    "acquisition/36-",
+    "acquisition/37-",
+    "acquisition/38-",
+    "acquisition/39-",
+    "acquisition/40-",
+    "acquisition/41-",
+    "acquisition/42-",
+    "acquisition/43-",
+    "acquisition/44-",
+    "acquisition/45-",
+    "acquisition/46-",
+    "acquisition/47-",
+    "acquisition/48-",
+    "acquisition/49-",
+    "acquisition/51-",
+    "acquisition/52-",
+    "acquisition/53-",
+    "acquisition/54-",
+    "acquisition/56-",
+    "acquisition/57-",
+    "acquisition/58-",
 )
 
 EXCLUDED_PARTS = {
@@ -171,7 +205,7 @@ def build_release_candidate(
     manifest = {
         "product": "Creator Engine",
         "version": version,
-        "classification": "Internal Release Candidate",
+        "classification": "INTERNAL EVALUATION ONLY (CB-01..05 OPEN — NOT FOR EXTERNAL DISTRIBUTION)",
         "git_head": head_sha,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "archive_file": zip_path.name,
@@ -188,6 +222,7 @@ def build_release_candidate(
         "files": included,
     }
     manifest_path = Path(manifest_out).resolve() if manifest_out else (REPO_ROOT / f"RELEASE_MANIFEST_{version}.json")
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return {
         "version": version,

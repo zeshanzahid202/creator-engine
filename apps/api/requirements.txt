@@ -1,3 +1,4 @@
+# Core API, Auth & Database
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.10.0
@@ -7,3 +8,16 @@ alembic>=1.14.0
 pyjwt>=2.10.0
 cryptography>=44.0.0
 python-multipart>=0.0.17
+
+# Engine Runtime & Rendering Dependencies (Verified Imported by engines/)
+httpx>=0.28.1
+numpy>=2.0.0
+opencv-python>=4.10.0
+
+# Optional AI / Media Analysis (Enable only where Whisper / SceneDetect workflows are used)
+# scenedetect>=0.6.4
+# faster-whisper>=1.1.0
+# av>=14.0.0
+
+# Verification & Testing
+pytest>=8.0.0

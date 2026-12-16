@@ -1,0 +1,49 @@
+# Creator Engine — Third-Party Software & Dependency Notices (`docs/THIRD_PARTY_NOTICES.md`)
+
+**Synchronized Date:** 2026-12-16 (`Creator Engine v1.0.0-RC.1`, Day 12 Audit)  
+**Authoritative Root Mirror:** Mirrors [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) and verified CycloneDX 1.5 inventories:  
+- [`SBOM_RELEASE_RC1.cdx.json`](../SBOM_RELEASE_RC1.cdx.json) (`358` clean-room deliverable components)  
+- [`SBOM_PYTHON.cdx.json`](../SBOM_PYTHON.cdx.json) (`81` Python distributions)  
+- [`SBOM_NODE.cdx.json`](../SBOM_NODE.cdx.json) (`611` monorepo + isolated legacy Node entries)  
+- [`SBOM_MEDIA_RUNTIME.cdx.json`](../SBOM_MEDIA_RUNTIME.cdx.json) (`12` media/codec runtime entries)
+
+> **Integrity Notice:** Package metadata below reflects verified workstation and lockfile versions (`2026-12-16`), explicitly preserving upstream notices and removing inaccurate legacy claims (`MediaPipe`, `WaveSurfer.js`, `Motion`, `Fabric.js` are not installed or bundled).
+
+---
+
+## 1. Python Backend, Database & Engine Libraries (`SBOM_PYTHON.cdx.json` + Day 12 Manifest Sync)
+
+- **Web, Schema & Database (`MIT` / `BSD-3-Clause` / `Apache-2.0`):** `fastapi` (`0.163.1`, MIT), `pydantic` (`2.14.3`, MIT), `sqlalchemy` (`2.1.9`, MIT), `aiosqlite` (`0.22.1`, MIT), `alembic` (`1.20.1`, MIT), `PyJWT` (`2.15.1`, MIT), `pytest` (`9.2.0`, MIT), `anyio` (`4.16.0`, MIT), `uvicorn` (`0.54.0`, BSD-3-Clause), `starlette` (`1.10.0`, BSD-3-Clause), `httpx` (`0.28.1`, BSD-3-Clause), `python-multipart` (`0.0.34`, Apache-2.0). *(All core runtime dependencies verified synced in `apps/api/requirements.txt` as of Day 12.)*
+- **Security & Certificates:** `cryptography` (`50.0.2`, `Apache-2.0 OR BSD-3-Clause` — RFC-9106 Argon2id & cryptographic primitives), `certifi` (`2026.10.23`, `MPL-2.0`).
+- **Rendering, Numerics & Optional Media Analysis:**
+  - `numpy` (`2.5.5`, BSD-3-Clause)
+  - `opencv-python` (`5.1.0.95` / `cv2 5.1.0`, Apache-2.0 wrapper + bundled `opencv_videoio_ffmpeg*.dll` governed by `cv2/LICENSE-3RD-PARTY.txt`)
+  - `av` / `PyAV` (`19.0.2`, BSD-3-Clause wrapper + LGPLv2.1+ bundled FFmpeg shared libs `libvpx`/`libopus`/`libsvtav1`/`libdav1d`, absent `x264`/`x265`)
+  - `scenedetect` (`0.7.3`, BSD-3-Clause)
+  - `faster-whisper` (`1.2.1`, MIT) + `ctranslate2` (`4.9.0`, MIT — transitive optional `cudnn64_9.dll` / `libiomp5md.dll` vendor EULAs apply if GPU/Windows binaries redistributed)
+  - `playwright` (`1.60.0`, Apache-2.0), `huggingface_hub` (`2.4.0`, Apache-2.0), `tokenizers` (`0.23.3`, Apache-2.0), `tqdm` (`4.70.1`, `MPL-2.0 AND MIT`).
+
+---
+
+## 2. Node.js / Frontend Workspaces (`SBOM_NODE.cdx.json`)
+
+### Clean-Room Deliverable & Root Workspaces
+- **MIT:** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router` / `react-router-dom` (`7.18.7`), `recharts`, `zustand` (`5.0.2`), `vite` (`6.0.7` / `6.4.6`), `tailwindcss` (`3.4.17`), `postcss` (`8.4.49`), `autoprefixer` (`10.4.20`), `concurrently` (`10.0.7`), `@vitejs/plugin-react` (`4.3.4`), `typescript` (`5.9.3`).
+- **ISC:** `lucide-react` (`0.469.0`).
+- **MIT (Explicit Election from Dual `(MIT OR GPL-3.0-or-later)`):** `jszip` (`3.10.1` / `3.10.2` in legacy dashboard).
+- **Proprietary Clean-Room Packages:** `@creator-engine/{studio,shared-contracts,scene-engine,brand-engine,sdk}` (`1.0.0`, UniEraX).
+
+### Quarantined Legacy Reference (`apps/brand-studio` — Excluded from `SBOM_RELEASE_RC1.cdx.json` & Release Archive)
+- Excluded dependencies (`drizzle-orm`, `express`, `helmet`, `zod`, `@tanstack/react-query`, `lightningcss` MPL-2.0, `@hatch/space-sdk` shim) are **not** included in clean-room distributions.
+
+---
+
+## 3. External Media Binaries & Codecs (`SBOM_MEDIA_RUNTIME.cdx.json`)
+- **Host Dev `ffmpeg` / `ffprobe` (`N-128227-g4811625b5f-20261031`):** `GPL-3.0-or-later` (`BtbN.FFmpeg.GPL`). **Excluded from distribution ZIP.** Buyers must supply an LGPLv2.1+ (`--disable-gpl --disable-nonfree`) FFmpeg runtime (`MEDIA_REQUIRE_LGPL=true`).
+- **Royalty-Free Codecs:** `libvpx-vp9` / `libvpx`, `libopus`, `libvorbis` (`BSD-3-Clause`), `libsvtav1` / `libaom` (`BSD-2-Clause / AOM-1.0`).
+- **Restricted / Patent-Reviewed Optional Codecs:** `libx264` / `libx265` (`GPL-2.0-or-later`, disabled via `MEDIA_ALLOW_GPL_CODECS=false`), `libopenh264` (`BSD-2-Clause` source / Cisco binary terms), `aac` (LGPL FFmpeg implementation; Via LA patent review advisory).
+
+---
+
+## 4. Typography & Media Assets
+- **Zero external stock image hotlinks** and **zero external Google Fonts links** ship in deliverable frontends; local assets use procedural SVGs and system typography stacks.

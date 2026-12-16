@@ -55,7 +55,7 @@
 | **`27-buyer-personalization/`** | Top 10 one-page briefs & Top 25 integration hypotheses | **INTERNAL ONLY** | [`TOP_10_BUYER_BRIEFS.md`](27-buyer-personalization/TOP_10_BUYER_BRIEFS.md) |
 | **`28-email-outreach/`** | Role-tailored CEO/CTO/CorpDev/Product/Agency email sequences | **INTERNAL ONLY** | [`EMAIL_TEMPLATES.md`](28-email-outreach/EMAIL_TEMPLATES.md) |
 | **`29-linkedin-outreach/`** | Executive LinkedIn connection & message scripts (manual use only) | **INTERNAL ONLY** | [`LINKEDIN_TEMPLATES.md`](29-linkedin-outreach/LINKEDIN_TEMPLATES.md) |
-| **`30-buyer-crm/`** | 68-row CSV pipeline tracker (`Outreach Prepared` / `Researched`) | **INTERNAL ONLY** | [`BUYER_PIPELINE.csv`](30-buyer-crm/BUYER_PIPELINE.csv), [`README.md`](30-buyer-crm/README.md) |
+| **`30-buyer-crm/`** | `124`-row Day 11 synced CRM tracker (`Qualified` / `Researched` / `Rejected`, `0` contacted) | **INTERNAL ONLY** | [`BUYER_PIPELINE.csv`](30-buyer-crm/BUYER_PIPELINE.csv), [`README.md`](30-buyer-crm/README.md) |
 | **`31-negotiation-preparation/`** | Qualification rubric, discovery Qs & confidential objection playbook | **INTERNAL ONLY** | [`NEGOTIATION_PLAYBOOK.md`](31-negotiation-preparation/NEGOTIATION_PLAYBOOK.md) |
 | **`32-legal-drafts/`** | Non-binding MNDA, DD, APA Schedules A/B & LOI checklists | Confidential DD | [`DUE_DILIGENCE_CHECKLIST.md`](32-legal-drafts/DUE_DILIGENCE_CHECKLIST.md) |
 | **`33-disclosure-review/`** | Verified facts register & master disclosure security index | **INTERNAL ONLY** | [`DISCLOSURE_REGISTER.md`](33-disclosure-review/DISCLOSURE_REGISTER.md), [`VERIFIED_FACTS_REGISTER.md`](33-disclosure-review/VERIFIED_FACTS_REGISTER.md) |
@@ -82,3 +82,24 @@
 | **`46-campaign-management/`** | Rolling 30-day Week 1–4 outreach roadmap (gated on `CB-01..05`) | **INTERNAL ONLY** | [`30_DAY_CAMPAIGN.md`](46-campaign-management/30_DAY_CAMPAIGN.md) |
 | **`docs/COMMERCIAL_READINESS_DECISION.md`** | Pre-outreach readiness gate determination & blocker list | **INTERNAL ONLY** | [`docs/COMMERCIAL_READINESS_DECISION.md`](../docs/COMMERCIAL_READINESS_DECISION.md) |
 | **`docs/DAY_10_SALES_EXECUTION_REPORT.md`** | Master Day 10 execution audit & 25 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_10_SALES_EXECUTION_REPORT.md`](../docs/DAY_10_SALES_EXECUTION_REPORT.md) |
+
+---
+
+## 5. Buyer Qualification, Demonstrations, Negotiation & Closing Room (`47–58`)
+
+| Room Folder | Contents | Confidentiality | Canonical Files |
+| :--- | :--- | :---: | :--- |
+| **`docs/PRODUCT_DEMONSTRATION_READINESS.md`** | 15-studio reconciliation, signature engine demos & Campaign Factory E2E status | Stage 2 Safe | [`docs/PRODUCT_DEMONSTRATION_READINESS.md`](../docs/PRODUCT_DEMONSTRATION_READINESS.md) |
+| **`47-buyer-qualification/`** | Deterministic 100-pt scoring rubric (`<=70/100` pre-outreach), scorer & `124`-row CSV | **INTERNAL ONLY** | [`QUALIFICATION_FRAMEWORK.md`](47-buyer-qualification/QUALIFICATION_FRAMEWORK.md), [`QUALIFIED_BUYERS.csv`](47-buyer-qualification/QUALIFIED_BUYERS.csv), [`qualify_buyers.py`](47-buyer-qualification/qualify_buyers.py) |
+| **`48-buyer-response-analysis/`** | Honest `0` sent / `0` response audit (`Gate 7 BLOCKED`) & 10-bucket triage SLA | **INTERNAL ONLY** | [`RESPONSE_REPORT.md`](48-buyer-response-analysis/RESPONSE_REPORT.md) |
+| **`49-custom-demonstrations/`** | 5-archetype demo tracks, Discovery/Demo/Tech-Eval scripts & call notes template | **INTERNAL ONLY** | [`DEMO_PLAYBOOK.md`](49-custom-demonstrations/DEMO_PLAYBOOK.md) |
+| **`50-integration-proposals/`** | 8 buyer technical integration architectures (API boundaries, S3/OIDC, OSS impact) | Stage 2–3 Safe | [`INTEGRATION_HYPOTHESES.md`](50-integration-proposals/INTEGRATION_HYPOTHESES.md) |
+| **`51-build-versus-buy/`** | Conservative engineering rebuild-cost comparison (`1,320–1,690 hrs`) & honesty limits | **INTERNAL ONLY** | [`ENGINEERING_VALUE_REPORT.md`](51-build-versus-buy/ENGINEERING_VALUE_REPORT.md) |
+| **`52-valuation-review/`** | Day 11 reconciliation (`$10K–$25K` raw / `$35K–$140K` post-clearance / `$125K` ask / `$50K` floor) | **INTERNAL ONLY** | [`UPDATED_VALUATION.md`](52-valuation-review/UPDATED_VALUATION.md) |
+| **`53-negotiation-playbook/`** | Concession rules, red lines, exclusivity cap & Scenarios A–F response scripts | **INTERNAL ONLY** | [`NEGOTIATION_STRATEGY.md`](53-negotiation-playbook/NEGOTIATION_STRATEGY.md) |
+| **`54-transaction-structures/`** | Options A–E deal structures + mandatory Schedule B UniEraX IP firewall | **INTERNAL ONLY** | [`DEAL_OPTIONS.md`](54-transaction-structures/DEAL_OPTIONS.md) |
+| **`55-confidential-due-diligence/`** | IP protection rules & Levels 1–4 staged due-diligence access control policy | **INTERNAL ONLY** | [`ACCESS_POLICY.md`](55-confidential-due-diligence/ACCESS_POLICY.md) |
+| **`56-buyer-verification/`** | Domain/registry/POF/sanctions/fraud screening checklist (`Gates V1–V3`) | **INTERNAL ONLY** | [`VERIFICATION_CHECKLIST.md`](56-buyer-verification/VERIFICATION_CHECKLIST.md) |
+| **`57-legal-preparation/`** | 12 non-binding M&A draft checklists (MNDA, LOI, APA, IP Deed, TSA, Schedules A/B) | **INTERNAL ONLY** | [`LEGAL_REVIEW_CHECKLIST.md`](57-legal-preparation/LEGAL_REVIEW_CHECKLIST.md) |
+| **`58-payment-and-handover/`** | Verified Pakistan SWIFT/SBP Form "R"/e-PRC, Sec. 154A caveat, Escrow.com rules & closing choreography | **INTERNAL ONLY** | [`TRANSACTION_PLAN.md`](58-payment-and-handover/TRANSACTION_PLAN.md) |
+| **`docs/DAY_11_ACQUISITION_REPORT.md`** | Master Day 11 synthesis, previous-day classification & 25 acceptance gates | **INTERNAL ONLY** | [`docs/DAY_11_ACQUISITION_REPORT.md`](../docs/DAY_11_ACQUISITION_REPORT.md) |

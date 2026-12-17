@@ -1,8 +1,34 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import {
+  BarChart3,
+  Bot,
+  CheckSquare,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  FolderKanban,
+  Image as ImageIcon,
+  Layers,
+  LayoutGrid,
+  Palette,
+  PenTool,
+  Rocket,
+  Scissors,
+  Sparkles,
+  SunMoon,
+  Workflow,
+} from "lucide-react";
 import { DEFAULT_WHITE_LABEL_CONFIG } from "@creator-engine/shared-contracts";
 import { SCENE_ENGINE_SCHEMA_VERSION } from "@creator-engine/scene-engine";
 import { BRAND_ENGINE_SCHEMA_VERSION, type BrandDNAV1 } from "@creator-engine/brand-engine";
 import { CreatorEngineClient } from "@creator-engine/sdk";
+import { getDesktopBridge } from "./desktopBridge";
+import { GlobalCommandPalette } from "./components/GlobalCommandPalette";
+import { RenderQueueDrawer, type RenderQueueEntry } from "./components/RenderQueueDrawer";
+
+const ProjectLauncherHome = lazy(() =>
+  import("./components/ProjectLauncherHome").then((m) => ({ default: m.ProjectLauncherHome }))
+);
 
 const DesignCanvasStudio = lazy(() =>
   import("./components/DesignCanvasStudio").then((m) => ({ default: m.DesignCanvasStudio }))
@@ -59,7 +85,11 @@ type StudioTab =
   | "analytics"
   | "reviews";
 
+const _desktopApiParam =
+  typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("apiBase") : null;
+
 const API_BASE =
+  _desktopApiParam ||
   (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL) ||
   "http://127.0.0.1:8000/api/v1";
 
@@ -91,12 +121,118 @@ export function App(): React.ReactElement {
   const [assets, setAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; status: string }>>([]);
   const [targetSceneId, setTargetSceneId] = useState<string>("");
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [paletteQuery, setPaletteQuery] = useState("");
   const [projectSearch, setProjectSearch] = useState("");
   const [hydrating, setHydrating] = useState(Boolean(token));
   const [authVerified, setAuthVerified] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [renderQueueOpen, setRenderQueueOpen] = useState(false);
+  const [renderQueue, setRenderQueue] = useState<RenderQueueEntry[]>([]);
+  const [desktopExportDir, setDesktopExportDir] = useState("");
+  const desktopBridge = useMemo(() => getDesktopBridge(), []);
+
+  const recordExport = (entry: { label: string; format: string; sizeBytes: number; downloadUrl: string }) => {
+    setRenderQueue((prev) => [
+      {
+        id: `rq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        label: entry.label,
+        format: entry.format,
+        status: "completed",
+        sizeBytes: entry.sizeBytes,
+        downloadUrl: entry.downloadUrl,
+        createdAt: new Date().toLocaleTimeString(),
+      },
+      ...prev.slice(0, 24),
+    ]);
+  };
+
+  const handleDesktopOpenProject = async () => {
+    if (!desktopBridge) return;
+    try {
+      const res = await desktopBridge.selectOpenProject();
+      if (res.canceled || !res.data) return;
+      if (typeof res.data.activeProjectId === "string") setActiveProjectId(res.data.activeProjectId);
+      if (typeof res.data.activeBrandId === "string") setActiveBrandId(res.data.activeBrandId);
+      if (typeof res.data.tab === "string") selectTab(res.data.tab as StudioTab);
+      notify(`Loaded project snapshot from ${res.filePath || "disk"}.`);
+    } catch (err) {
+      notify((err as Error).message, true);
+    }
+  };
+
+  const handleDesktopSaveProject = async (saveAs = false) => {
+    if (!desktopBridge) return;
+    const payload = {
+      schema: "creator-engine-desktop-snapshot-v1",
+      savedAt: new Date().toISOString(),
+      workspaceId: activeWorkspaceId,
+      activeProjectId,
+      activeBrandId,
+      targetSceneId,
+      tab,
+    };
+    try {
+      if (saveAs) {
+        const res = await desktopBridge.saveProjectAs(payload);
+        if (!res.canceled) notify(`Saved snapshot to ${res.filePath}.`);
+      } else {
+        await desktopBridge.writeRecoverySnapshot(payload);
+        notify("Workspace recovery snapshot saved locally.");
+      }
+    } catch (err) {
+      notify((err as Error).message, true);
+    }
+  };
+
+  const handleSelectExportFolder = async () => {
+    if (!desktopBridge) return;
+    const res = await desktopBridge.selectExportDirectory();
+    if (!res.canceled && res.exportDirectory) {
+      setDesktopExportDir(res.exportDirectory);
+      notify(`Desktop export directory set to ${res.exportDirectory}`);
+    }
+  };
+
+  useEffect(() => {
+    if (!desktopBridge) return;
+    desktopBridge.getDesktopInfo().then((info) => {
+      if (info.exportDirectory) setDesktopExportDir(info.exportDirectory);
+    }).catch(() => {});
+    const unsub = desktopBridge.onMenuAction((action) => {
+      if (action === "toggle-theme") setTheme((t) => (t === "dark" ? "light" : "dark"));
+      else if (action === "command-palette") { setPaletteOpen(true); }
+      else if (action === "toggle-assistant") setAssistantOpen((v) => !v);
+      else if (action === "new-project") selectTab("overview");
+      else if (action === "open-project") handleDesktopOpenProject();
+      else if (action === "save-project") handleDesktopSaveProject(false);
+      else if (action === "save-project-as") handleDesktopSaveProject(true);
+      else if (action === "select-export-folder") handleSelectExportFolder();
+      else if (action.startsWith("tab:")) selectTab(action.slice(4) as StudioTab);
+    });
+    return unsub;
+  }, [desktopBridge, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab]);
+
+  useEffect(() => {
+    if (!desktopBridge || !authVerified || !activeWorkspaceId) return;
+    desktopBridge.readRecoverySnapshot().then((snap) => {
+      if (!snap || snap.workspaceId !== activeWorkspaceId) return;
+      if (typeof snap.activeProjectId === "string" && snap.activeProjectId) setActiveProjectId(snap.activeProjectId);
+      if (typeof snap.activeBrandId === "string" && snap.activeBrandId) setActiveBrandId(snap.activeBrandId);
+      if (typeof snap.targetSceneId === "string" && snap.targetSceneId) setTargetSceneId(snap.targetSceneId);
+    }).catch(() => {});
+  }, [desktopBridge, authVerified, activeWorkspaceId]);
+
+  useEffect(() => {
+    if (!desktopBridge || !authVerified || !activeWorkspaceId) return;
+    desktopBridge.writeRecoverySnapshot({
+      workspaceId: activeWorkspaceId,
+      activeProjectId,
+      activeBrandId,
+      targetSceneId,
+      tab,
+    }).catch(() => {});
+  }, [desktopBridge, authVerified, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab]);
 
   const selectTab = (nextTab: StudioTab) => {
     setTab(nextTab);
@@ -109,9 +245,10 @@ export function App(): React.ReactElement {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
-        setPaletteQuery("");
       } else if (e.key === "Escape") {
         setPaletteOpen(false);
+        setRenderQueueOpen(false);
+        setAssistantOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -138,21 +275,23 @@ export function App(): React.ReactElement {
     if (!wsId) return;
     setHydrating(true);
     try {
-      const [pRes, bRes, aRes, aiRes] = await Promise.all([
+      const [pRes, bRes, aRes] = await Promise.all([
         client.listProjects(wsId),
         client.listBrands(wsId),
         client.listMedia(wsId),
-        client.getAiProviderStatus(),
       ]);
       setProjects(pRes.data || []);
       setBrands(bRes.data || []);
       setAssets(aRes.data || []);
-      setAiStatus(aiRes.data || null);
       if (!activeProjectId && pRes.data?.length) setActiveProjectId(pRes.data[0].id);
       if (!activeBrandId && bRes.data?.length) setActiveBrandId(bRes.data[0].id);
     } finally {
       setHydrating(false);
     }
+    client
+      .getAiProviderStatus()
+      .then((aiRes) => setAiStatus(aiRes.data || null))
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -286,57 +425,87 @@ export function App(): React.ReactElement {
   }
 
   return (
-    <div className="ce-shell">
+    <div className={`ce-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <aside className="ce-sidebar">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <div>
-            <strong style={{ fontSize: 16 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
-            <div style={{ fontSize: 11, color: "var(--ce-muted)", marginTop: 2 }}>
-              SceneGraph {SCENE_ENGINE_SCHEMA_VERSION} · BrandDNA {BRAND_ENGINE_SCHEMA_VERSION}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+          {!sidebarCollapsed && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#0057FF" />
+                <path d="M9 11h14v3.2H12.4v3.6H21v3.1h-8.6v3.1H9V11z" fill="#FFFFFF" />
+                <circle cx="22.5" cy="21.5" r="2.8" fill="#00C8E8" />
+              </svg>
+              <div>
+                <strong style={{ fontSize: 14.5 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
+                <div style={{ fontSize: 10, color: "var(--ce-muted)" }}>
+                  SG {SCENE_ENGINE_SCHEMA_VERSION} · BD {BRAND_ENGINE_SCHEMA_VERSION}
+                </div>
+              </div>
             </div>
+          )}
+          <div style={{ display: "flex", gap: 4 }}>
+            <button
+              type="button"
+              className="ce-btn"
+              style={{ padding: "4px 7px" }}
+              title={sidebarCollapsed ? "Expand Studio Rail" : "Collapse Studio Rail"}
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label="Toggle studio sidebar"
+            >
+              {sidebarCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+            </button>
+            <button
+              type="button"
+              className="ce-btn ce-mobile-toggle"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+            >
+              {mobileMenuOpen ? "Close" : "Studios"}
+            </button>
           </div>
-          <button
-            type="button"
-            className="ce-btn ce-mobile-toggle"
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((v) => !v)}
-          >
-            {mobileMenuOpen ? "Close" : "Studios"}
-          </button>
         </div>
 
         <nav className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`}>
           {(
             [
-              ["overview", "Workspace Overview"],
-              ["brands", "BrandDNA Studio"],
-              ["images", "Image Studio"],
-              ["design", "Design Studio"],
-              ["animation", "Animation Studio"],
-              ["campaigns", "Campaign Factory"],
-              ["workflows", "Workflow DAG"],
-              ["batch", "Batch Automation"],
-              ["writing", "Writing & AI Hub"],
-              ["assets", "Assets, Audio & Video"],
-              ["clipping", "Clipping & AI Video"],
-              ["analytics", "Analytics & Publishing"],
-              ["reviews", "Review & Approvals"],
+              ["overview", "Workspace Overview", <LayoutGrid size={15} />],
+              ["brands", "BrandDNA Studio", <Palette size={15} />],
+              ["images", "Image Studio", <ImageIcon size={15} />],
+              ["design", "Design Studio", <PenTool size={15} />],
+              ["animation", "Animation Studio", <Sparkles size={15} />],
+              ["campaigns", "Campaign Factory", <Rocket size={15} />],
+              ["workflows", "Workflow DAG", <Workflow size={15} />],
+              ["batch", "Batch Automation", <FolderKanban size={15} />],
+              ["writing", "Writing & AI Hub", <Bot size={15} />],
+              ["assets", "Assets, Audio & Video", <Film size={15} />],
+              ["clipping", "Clipping & AI Video", <Scissors size={15} />],
+              ["analytics", "Analytics & Publishing", <BarChart3 size={15} />],
+              ["reviews", "Review & Approvals", <CheckSquare size={15} />],
             ] as const
-          ).map(([id, label]) => (
+          ).map(([id, label, icon]) => (
             <button
               key={id}
               type="button"
               className={`ce-nav-btn ${tab === id ? "active" : ""}`}
+              title={label}
               onClick={() => selectTab(id)}
             >
-              <span>{label}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {icon}
+                {!sidebarCollapsed && <span>{label}</span>}
+              </span>
             </button>
           ))}
         </nav>
 
-        <div className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`} style={{ marginTop: "auto", fontSize: 11, color: "var(--ce-muted)", borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
-          <div>Account: {userEmail}</div>
-          <div style={{ marginTop: 6 }}>API Status: {health ? String(health.status) : "offline"}</div>
+        <div className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`} style={{ marginTop: "auto", fontSize: 11, color: "var(--ce-muted)", borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
+          {!sidebarCollapsed && (
+            <>
+              <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Account: {userEmail}</div>
+              <div style={{ marginTop: 4 }}>API: {health ? String(health.status) : "offline"}</div>
+              {desktopBridge && <div style={{ marginTop: 4, color: "var(--ce-teal)" }}>Desktop Sidecar Managed</div>}
+            </>
+          )}
         </div>
       </aside>
 
@@ -345,7 +514,7 @@ export function App(): React.ReactElement {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", minWidth: 0 }}>
             <select
               className="ce-select"
-              style={{ width: "clamp(160px, 18vw, 225px)" }}
+              style={{ width: "clamp(150px, 16vw, 215px)" }}
               aria-label="Active Workspace"
               value={activeWorkspaceId}
               onChange={(e) => {
@@ -362,7 +531,7 @@ export function App(): React.ReactElement {
 
             <select
               className="ce-select"
-              style={{ width: "clamp(160px, 18vw, 225px)" }}
+              style={{ width: "clamp(150px, 16vw, 215px)" }}
               aria-label="Active Project"
               value={activeProjectId}
               onChange={(e) => setActiveProjectId(e.target.value)}
@@ -376,15 +545,40 @@ export function App(): React.ReactElement {
             </select>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="ce-btn ce-btn-primary" onClick={() => setAssistantOpen((v) => !v)}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button
+              type="button"
+              className="ce-btn ce-btn-primary"
+              onClick={() => {
+                setAssistantOpen((v) => {
+                  const next = !v;
+                  if (next) setRenderQueueOpen(false);
+                  return next;
+                });
+              }}
+              style={{ gap: 7 }}
+            >
+              <span className="ce-ai-orb" style={{ width: 18, height: 18, fontSize: 9 }}>AI</span>
               AI Assistant
+            </button>
+            <button
+              type="button"
+              className="ce-btn"
+              onClick={() => {
+                setRenderQueueOpen((v) => {
+                  const next = !v;
+                  if (next) setAssistantOpen(false);
+                  return next;
+                });
+              }}
+            >
+              <Layers size={14} /> Queue ({renderQueue.length})
             </button>
             <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
               Command (Ctrl+K)
             </button>
             <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
-              {theme === "dark" ? "Light Theme" : "Dark Theme"}
+              <SunMoon size={14} /> {theme === "dark" ? "Light Theme" : "Dark Theme"}
             </button>
             <button type="button" className="ce-btn" onClick={handleLogout}>
               Logout
@@ -404,84 +598,28 @@ export function App(): React.ReactElement {
           <Suspense fallback={<div className="ce-card">Loading studio workspace module...</div>}>
 
           {tab === "overview" && (
-            <div style={{ display: "grid", gap: 16 }}>
-              <div className="ce-grid-3">
-                <div className="ce-card">
-                  <div className="ce-label">Persisted Projects</div>
-                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : projects.length}</strong>
-                </div>
-                <div className="ce-card">
-                  <div className="ce-label">BrandDNA Profiles</div>
-                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : brands.length}</strong>
-                </div>
-                <div className="ce-card">
-                  <div className="ce-label">Verified Media Assets</div>
-                  <strong style={{ fontSize: 24 }}>{hydrating ? "…" : assets.length}</strong>
-                </div>
-              </div>
-
-              <div className="ce-grid-2">
-                <form className="ce-card" onSubmit={handleCreateProject} style={{ display: "grid", gap: 10 }}>
-                  <h2 style={{ margin: 0, fontSize: 16 }}>Create & Search Projects</h2>
-                  <input
-                    className="ce-input"
-                    placeholder="New project title (e.g. Q2 Product Launch)"
-                    value={newProjectTitle}
-                    onChange={(e) => setNewProjectTitle(e.target.value)}
-                    required
-                  />
-                  <button className="ce-btn ce-btn-primary" type="submit">
-                    + Create Project
-                  </button>
-                  <input
-                    className="ce-input"
-                    placeholder="Filter workspace projects..."
-                    value={projectSearch}
-                    onChange={(e) => setProjectSearch(e.target.value)}
-                  />
-                  <div style={{ display: "grid", gap: 6, maxHeight: 150, overflowY: "auto" }}>
-                    {projects
-                      .filter((p) => p.title.toLowerCase().includes(projectSearch.toLowerCase()))
-                      .map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          className={`ce-nav-btn ${activeProjectId === p.id ? "active" : ""}`}
-                          onClick={() => setActiveProjectId(p.id)}
-                        >
-                          <span>{p.title}</span>
-                          <span style={{ fontSize: 11 }}>{p.status}</span>
-                        </button>
-                      ))}
-                  </div>
-                </form>
-
-                <div className="ce-card" style={{ display: "grid", gap: 8 }}>
-                  <h2 style={{ margin: 0, fontSize: 16 }}>AI & Media Runtime Transparency</h2>
-                  <div style={{ fontSize: 12 }}>
-                    Deterministic Engine: <span className="ce-badge ce-badge-ok">Active (PKR 0)</span>
-                  </div>
-                  <div style={{ fontSize: 12 }}>
-                    Ollama Local:{" "}
-                    <span className={`ce-badge ${aiStatus?.ollama_local?.available ? "ce-badge-ok" : "ce-badge-warn"}`}>
-                      {aiStatus?.ollama_local?.available ? "Online" : "Offline / Not Pulled"}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12 }}>
-                    Google Gemini:{" "}
-                    <span className={`ce-badge ${aiStatus?.gemini?.configured ? "ce-badge-ok" : "ce-badge-warn"}`}>
-                      {aiStatus?.gemini?.configured ? `Configured (${String(aiStatus?.gemini?.model)})` : "Unconfigured (GEMINI_API_KEY)"}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12 }}>
-                    Media Runtime:{" "}
-                    <span className="ce-badge">
-                      {String((health?.media_runtime as Record<string, unknown> | undefined)?.license_posture || "checking")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ProjectLauncherHome
+              hydrating={hydrating}
+              userEmail={userEmail}
+              workspaceName={workspaces.find((w) => w.id === activeWorkspaceId)?.name || "Creative Workspace"}
+              projects={projects}
+              activeProjectId={activeProjectId}
+              onSelectProject={setActiveProjectId}
+              newProjectTitle={newProjectTitle}
+              onNewProjectTitleChange={setNewProjectTitle}
+              onCreateProject={handleCreateProject}
+              projectSearch={projectSearch}
+              onProjectSearchChange={setProjectSearch}
+              brands={brands}
+              assetsCount={assets.length}
+              aiStatus={aiStatus}
+              health={health}
+              hasDesktopBridge={Boolean(desktopBridge)}
+              onOpenProjectFile={handleDesktopOpenProject}
+              onSaveProjectSnapshot={() => handleDesktopSaveProject(true)}
+              onLaunchTab={(t) => selectTab(t as StudioTab)}
+              onOpenAssistant={() => setAssistantOpen(true)}
+            />
           )}
 
           {tab === "brands" && (
@@ -506,6 +644,7 @@ export function App(): React.ReactElement {
               initialSceneId={targetSceneId}
               assets={assets}
               onNotify={notify}
+              onRecordExport={recordExport}
             />
           )}
 
@@ -614,69 +753,22 @@ export function App(): React.ReactElement {
           )}
           </Suspense>
 
-          {paletteOpen && (
-            <div
-              style={{
-                position: "fixed",
-                inset: 0,
-                background: "rgba(0,0,0,0.55)",
-                display: "grid",
-                placeItems: "start center",
-                paddingTop: 90,
-                zIndex: 50,
-              }}
-              onClick={() => setPaletteOpen(false)}
-            >
-              <div
-                className="ce-card"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Studio Command Palette"
-                style={{ width: "min(520px, 92vw)", maxHeight: "78vh", overflowY: "auto", paddingBottom: 20, display: "grid", gap: 10 }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  className="ce-input"
-                  autoFocus
-                  placeholder="Jump to Studio tab or command..."
-                  value={paletteQuery}
-                  onChange={(e) => setPaletteQuery(e.target.value)}
-                />
-                {(
-                  [
-                    ["overview", "Workspace Overview"],
-                    ["brands", "BrandDNA Studio"],
-                    ["images", "Image Studio"],
-                    ["design", "Design Studio (SceneGraph v1.0)"],
-                    ["animation", "Animation Studio (Motion WebM)"],
-                    ["campaigns", "One-Click Campaign Factory"],
-                    ["workflows", "Production Workflow DAG"],
-                    ["batch", "Batch CSV/JSON Automation"],
-                    ["writing", "Writing Studio & AI Providers"],
-                    ["assets", "Assets, Audio Waveform & Video Timeline"],
-                    ["clipping", "Smart Clipping & AI Video Registry"],
-                    ["analytics", "Creator Analytics & Social Publishing"],
-                    ["reviews", "Review & Approvals"],
-                  ] as const
-                )
-                  .filter(([, label]) => label.toLowerCase().includes(paletteQuery.toLowerCase()))
-                  .map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="ce-nav-btn"
-                      onClick={() => {
-                        selectTab(id);
-                        setPaletteOpen(false);
-                      }}
-                    >
-                      <span>{label}</span>
-                      <span style={{ fontSize: 11, color: "var(--ce-muted)" }}>Switch</span>
-                    </button>
-                  ))}
-              </div>
-            </div>
-          )}
+          <GlobalCommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onSelectTab={(t) => selectTab(t as StudioTab)}
+            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            onToggleAssistant={() => setAssistantOpen((v) => !v)}
+            onOpenRenderQueue={() => setRenderQueueOpen(true)}
+          />
+
+          <RenderQueueDrawer
+            open={renderQueueOpen}
+            onClose={() => setRenderQueueOpen(false)}
+            items={renderQueue}
+            exportFolder={desktopExportDir}
+            onSelectExportFolder={desktopBridge ? handleSelectExportFolder : undefined}
+          />
 
           <Suspense fallback={null}>
             <AssistantDrawer

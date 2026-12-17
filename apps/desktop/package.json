@@ -1,0 +1,100 @@
+{
+  "name": "@creator-engine/desktop",
+  "version": "1.1.0-RC.3",
+  "private": true,
+  "author": "UniEraX",
+  "description": "Creator Engine — Offline-Capable Creative OS Windows Desktop Application (Electron Wrapper + Managed FastAPI Sidecar)",
+  "license": "PROPRIETARY",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack:dir": "electron-builder --win dir",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^40.10.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.unierax.creatorengine.desktop",
+    "productName": "Creator Engine",
+    "copyright": "Copyright (c) 2026 UniEraX",
+    "directories": {
+      "output": "../../dist_rc/desktop-win",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../studio/dist",
+        "to": "studio-dist",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../api",
+        "to": "backend/apps/api",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc",
+          "!tests/**"
+        ]
+      },
+      {
+        "from": "../worker",
+        "to": "backend/apps/worker",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../../engines",
+        "to": "backend/engines",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../../database",
+        "to": "backend/database",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc",
+          "!**/*.db",
+          "!**/*.db-*",
+          "!**/*.sqlite*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "${productName}-v${version}-${os}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "uninstallDisplayName": "Creator Engine"
+    }
+  }
+}

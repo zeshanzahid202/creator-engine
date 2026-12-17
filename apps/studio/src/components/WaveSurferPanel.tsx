@@ -55,9 +55,9 @@ export function WaveSurferPanel({
     const regions = RegionsPlugin.create();
     const ws = WaveSurfer.create({
       container: el,
-      waveColor: "#7650D7",
-      progressColor: "#49D5DF",
-      cursorColor: "#F0F0F6",
+      waveColor: "#0057FF",
+      progressColor: "#00C8E8",
+      cursorColor: "#F7F9FC",
       height: 76,
       barWidth: 2,
       barGap: 1,

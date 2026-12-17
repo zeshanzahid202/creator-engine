@@ -72,10 +72,10 @@ export function KonvaSceneStage({
     const transformer = new Konva.Transformer({
       rotateEnabled: true,
       keepRatio: false,
-      borderStroke: "#2dd4bf",
+      borderStroke: "#00C8E8",
       borderStrokeWidth: 2,
-      anchorStroke: "#2dd4bf",
-      anchorFill: "#101116",
+      anchorStroke: "#00C8E8",
+      anchorFill: "#0B1220",
       anchorSize: 9,
       boundBoxFunc: (oldBox, newBox) => (newBox.width < 20 || newBox.height < 16 ? oldBox : newBox),
     });
@@ -130,7 +130,7 @@ export function KonvaSceneStage({
 
     for (const lyr of visibleLayers) {
       const g = lyr.geometry;
-      const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#7650D7");
+      const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#0057FF");
       const otherLayers = visibleLayers.filter((o) => o.id !== lyr.id);
 
       let node: Konva.Group | Konva.Shape;

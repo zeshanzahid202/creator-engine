@@ -44,10 +44,10 @@ export function BrandStudioPanel({
   onNotify,
 }: BrandPanelProps): React.ReactElement {
   const [brandName, setBrandName] = useState("Apex Studio Brand");
-  const [primary, setPrimary] = useState("#7650D7");
-  const [accent, setAccent] = useState("#49D5DF");
-  const [bgHex, setBgHex] = useState("#101116");
-  const [textHex, setTextHex] = useState("#F0F0F6");
+  const [primary, setPrimary] = useState("#0057FF");
+  const [accent, setAccent] = useState("#00C8E8");
+  const [bgHex, setBgHex] = useState("#0B1220");
+  const [textHex, setTextHex] = useState("#F7F9FC");
   const [restrictedCsv, setRestrictedCsv] = useState("guaranteed, miracle, free forever");
   const [maxWords, setMaxWords] = useState(12);
   const [voiceTone, setVoiceTone] = useState("authoritative");

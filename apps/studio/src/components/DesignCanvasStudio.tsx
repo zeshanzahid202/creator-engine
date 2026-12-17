@@ -4,6 +4,7 @@ import { validateSceneGraph, type SceneGraphV1, type SceneLayer } from "@creator
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
 import { KonvaSceneStage } from "./KonvaSceneStage";
+import { StudioThreeColumnDock } from "./StudioThreeColumnDock";
 
 interface Props {
   client: CreatorEngineClient;
@@ -14,6 +15,7 @@ interface Props {
   initialSceneId?: string;
   assets: Array<{ id: string; file_name: string; mime_type: string }>;
   onNotify: (msg: string, isError?: boolean) => void;
+  onRecordExport?: (entry: { label: string; format: string; sizeBytes: number; downloadUrl: string }) => void;
 }
 
 interface SceneListItem {
@@ -24,7 +26,7 @@ interface SceneListItem {
   scene: SceneGraphV1;
 }
 
-function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#7650D7"): string {
+function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#0057FF"): string {
   if (!token) return fallback;
   if (token.startsWith("#")) return token;
   if (brand && token.startsWith("$dna.color.")) {
@@ -33,13 +35,13 @@ function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = 
     if (pal[role]) return pal[role];
   }
   const map: Record<string, string> = {
-    "$dna.color.primary": "#7650D7",
-    "$dna.color.secondary": "#20232E",
-    "$dna.color.accent": "#49D5DF",
-    "$dna.color.background": "#101116",
-    "$dna.color.surface": "#191B24",
-    "$dna.color.text_primary": "#F0F0F6",
-    "$dna.color.text_inverse": "#101116",
+    "$dna.color.primary": "#0057FF",
+    "$dna.color.secondary": "#151D2B",
+    "$dna.color.accent": "#00C8E8",
+    "$dna.color.background": "#0B1220",
+    "$dna.color.surface": "#151D2B",
+    "$dna.color.text_primary": "#F7F9FC",
+    "$dna.color.text_inverse": "#0B1220",
   };
   return map[token] || fallback;
 }
@@ -73,6 +75,7 @@ export function DesignCanvasStudio({
   initialSceneId,
   assets,
   onNotify,
+  onRecordExport,
 }: Props): React.ReactElement {
   const [scenes, setScenes] = useState<SceneListItem[]>([]);
   const [templates, setTemplates] = useState<Array<{ templateId: string; name: string }>>([]);
@@ -295,6 +298,16 @@ export function DesignCanvasStudio({
       const added = res.data.artifacts || [];
       const addedFormats = new Set(added.map((a) => a.format));
       setExportsList((prev) => [...prev.filter((p) => !addedFormats.has(p.format)), ...added]);
+      if (onRecordExport) {
+        added.forEach((a) =>
+          onRecordExport({
+            label: a.file_name,
+            format: a.format,
+            sizeBytes: a.file_size_bytes,
+            downloadUrl: a.download_url,
+          })
+        );
+      }
       onNotify(`Rendered ${res.data.artifacts.length} verified export artifact(s).`);
     } catch (e) {
       onNotify((e as Error).message, true);
@@ -486,8 +499,8 @@ export function DesignCanvasStudio({
       </div>
 
       {draft ? (
-        <div className="ce-canvas-layout">
-          {/* Left: Layer Hierarchy & Revisions */}
+        <StudioThreeColumnDock
+          left={(
           <div className="ce-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <strong style={{ fontSize: 13 }}>Layers ({draft.layers.length})</strong>
@@ -528,6 +541,17 @@ export function DesignCanvasStudio({
             </div>
 
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
+              <strong style={{ fontSize: 12 }}>Creative Asset Drawer ({assets.length})</strong>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, maxHeight: 110, overflowY: "auto" }}>
+                {assets.slice(0, 6).map((as) => (
+                  <div key={as.id} style={{ padding: 6, borderRadius: 6, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", fontSize: 10.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={as.file_name}>
+                    {as.file_name}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
               <strong style={{ fontSize: 12 }}>Saved Revisions ({revisions.length})</strong>
               <div style={{ display: "grid", gap: 6, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>
                 {revisions.map((r) => (
@@ -548,8 +572,8 @@ export function DesignCanvasStudio({
               </div>
             </div>
           </div>
-
-          {/* Center: Interactive Konva / SVG Scene Canvas + Cross-Format Reflow + Exports */}
+          )}
+          center={(
           <div className="ce-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -605,7 +629,7 @@ export function DesignCanvasStudio({
               </button>
             </div>
 
-            <div style={{ background: "#090a0e", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto" }}>
+            <div className="ce-artgrid" style={{ backgroundColor: "#0B1220", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto", border: "1px solid var(--ce-border)" }}>
               {stageMode === "konva" ? (
                 <KonvaSceneStage
                   draft={draft}
@@ -639,7 +663,7 @@ export function DesignCanvasStudio({
                     const g = lyr.geometry;
                     const cx = g.x + g.width / 2;
                     const cy = g.y + g.height / 2;
-                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#7650D7");
+                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#0057FF");
                     const isSel = lyr.id === selectedLayerId;
                     const strokeProps = isSel ? { stroke: "#2dd4bf", strokeWidth: 4, strokeDasharray: "10 6" } : {};
                     const rotTransform = g.rotation ? `rotate(${g.rotation} ${cx} ${cy})` : undefined;
@@ -751,8 +775,8 @@ export function DesignCanvasStudio({
               </div>
             )}
           </div>
-
-          {/* Right: Layer Inspector & QualityGate Report */}
+          )}
+          right={(
           <div className="ce-card" style={{ display: "grid", gap: 14 }}>
             <strong style={{ fontSize: 13 }}>Layer Inspector</strong>
             {selectedLayer ? (
@@ -886,6 +910,27 @@ export function DesignCanvasStudio({
               <p style={{ fontSize: 12, color: "var(--ce-muted)" }}>Select a layer to edit geometry, text, or visibility.</p>
             )}
 
+            {activeBrandDna && (
+              <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12, display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ fontSize: 12 }}>BrandDNA Inspector</strong>
+                  <span className="ce-badge ce-badge-cobalt">{activeBrandDna.brandName}</span>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {Object.entries(activeBrandDna.deterministicRules.palette)
+                    .slice(0, 5)
+                    .map(([role, hex]) => (
+                      <div key={role} style={{ flex: 1, textAlign: "center" }} title={`${role}: ${String(hex)}`}>
+                        <div style={{ height: 18, borderRadius: 4, background: String(hex), border: "1px solid var(--ce-border-strong)" }} />
+                        <div className="ce-mono" style={{ fontSize: 9, color: "var(--ce-muted)", marginTop: 2 }}>
+                          {String(hex).slice(0, 7)}
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>QualityGate v1.0</strong>
@@ -913,7 +958,8 @@ export function DesignCanvasStudio({
               </div>
             </div>
           </div>
-        </div>
+          )}
+        />
       ) : (
         <div className="ce-card">
           <p style={{ color: "var(--ce-muted)", fontSize: 13 }}>No scene selected. Create a scene from a template above to start designing.</p>

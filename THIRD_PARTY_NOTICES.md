@@ -1,10 +1,10 @@
 # CREATOR ENGINE — THIRD-PARTY SOFTWARE NOTICES
 
-**Generated:** December 8, 2026 (Week 1, Day 4)  
-**Machine-Readable Companions:** [`SBOM_PYTHON.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_PYTHON.cdx.json), [`SBOM_NODE.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_NODE.cdx.json), [`SBOM_MEDIA_RUNTIME.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_MEDIA_RUNTIME.cdx.json)
+**Generated:** December 17, 2026 (`v1.1.0-RC.3` Visual Reinvention + Electron Desktop Checkpoint)  
+**Machine-Readable Companions:** [`SBOM_PYTHON.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_PYTHON.cdx.json), [`SBOM_NODE.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_NODE.cdx.json), [`SBOM_MEDIA_RUNTIME.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_MEDIA_RUNTIME.cdx.json), [`SBOM_RELEASE_RC3.cdx.json`](file:///c:/Users/muhmmad%20zeshan%20zahid/OneDrive/Desktop/03-UniEraX-Creator-Engine/SBOM_RELEASE_RC3.cdx.json)
 
 > [!NOTE]
-> Notices below reflect verified package metadata across `81` installed Python distributions, monorepo npm entries (`package-lock.json`, including clean-room MIT/BSD OSS dependencies `konva@10.14.0`, `wavesurfer.js@8.1.2`, `marked@18.4.2`, plus MIT-attributed utilities adapted from `Augani/openreel-video`), `346` isolated `apps/brand-studio` npm entries (excluded from deliverables), and `12` media/codec/native binary entries. Any component without clear SPDX or license metadata is explicitly marked **`NOASSERTION`** rather than guessed. Notice corrections supersede inaccurate legacy claims in `licenses/ATTRIBUTION.md` (`MediaPipe` and `Fabric.js` are NOT bundled).
+> Notices below reflect verified package metadata across `81` installed Python distributions, monorepo + desktop npm entries (`package-lock.json` `294` entries + `apps/desktop/package-lock.json` `290` entries, including clean-room MIT/BSD/ISC OSS dependencies `konva@10.14.0`, `wavesurfer.js@8.1.2`, `marked@18.4.2`, `react-resizable-panels@4.27.4`, `cmdk@1.1.1`, `lucide-react@1.93.0`, `electron@40.10.2`, `electron-builder@26.18.0`, plus MIT-attributed utilities adapted from `Augani/openreel-video`), `346` isolated `apps/brand-studio` npm entries (excluded from deliverables), and `12` media/codec/native binary entries. Any component without clear SPDX or license metadata is explicitly marked **`NOASSERTION`** rather than guessed. Notice corrections supersede inaccurate legacy claims in `licenses/ATTRIBUTION.md` (`MediaPipe` and `Fabric.js` are NOT bundled).
 
 ---
 
@@ -33,15 +33,18 @@
 
 ---
 
-## 2. Node.js / Frontend Workspaces (`SBOM_NODE.cdx.json` — 597 Entries)
+## 2. Node.js / Frontend & Desktop Workspaces (`SBOM_NODE.cdx.json` — 930 Entries)
 
-### 2.1 Root Monorepo (`package-lock.json`)
+### 2.1 Root Monorepo (`package-lock.json` — 294 Entries) & Desktop Wrapper (`apps/desktop/package-lock.json` — 290 Entries)
 - **React (`18.3.1`)**, **React DOM (`18.3.1`)**, **React Router / React Router DOM (`7.18.7`)**, **Recharts**, **Zustand (`5.0.2`)**, **Vite (`6.4.6`)**, **Tailwind CSS (`3.4.17`)**, **PostCSS**, **Autoprefixer**, **Concurrently**, **@vitejs/plugin-react** — **MIT**
 - **Konva (`10.14.0`, `konvajs/konva`)** — **MIT** *(Original work Copyright (C) 2011 - 2013 by Eric Rowell (KineticJS); Modified work Copyright (C) 2014 - present by Anton Lavrenov (Konva). Used for interactive HTML5 Canvas layer drag/resize/rotation stage in `apps/studio`.)*
 - **Marked (`18.4.2`, `markedjs/marked`)** — **MIT** *(Copyright (c) 2018+, MarkedJS; Copyright (c) 2011-2018, Christopher Jeffrey (chjj). Used for Rich-Text Markdown live preview and HTML export in `WritingStudioPanel`.)*
 - **OpenReel Video Snapping & Timeline Utilities (`Augani/openreel-video`, commit `d6bbac4ff99ed810877aaaea314d58042a3733c8`)** — **MIT** *(Copyright (c) 2024-2026 Augustus Otu and Contributors. Adapted into `packages/scene-engine/src/snappingAndTimeline.ts` for object/grid smart snap guides and multi-clip interval split/overlap logic.)*
+- **React Resizable Panels (`4.27.4`)** — **MIT** *(Copyright (c) Brian Vaughn. Used for resizable 3-column studio dock panels in `apps/studio`.)*
+- **cmdk (`1.1.1`)** — **MIT** *(Copyright (c) Paco Coursey. Used for accessible `Ctrl+K` Global Command Palette in `apps/studio`.)*
+- **Electron (`40.10.2`)** & **electron-builder (`26.18.0`)** — **MIT** *(OpenJS Foundation / GitHub Inc. and electron-builder contributors. Used for native Windows Desktop packaging & sandboxed IPC shell in `apps/desktop`; Chromium/Electron bundled binary notices preserved inside packaged `LICENSES.chromium.html` & `LICENSE.electron.txt`.)*
 - **WaveSurfer.js (`8.1.2`, `katspaugh/wavesurfer.js`)** — **BSD-3-Clause** *(Copyright (c) 2012-2023, katspaugh and contributors. Used with included `regions` plugin for interactive audio waveform playback and trim region editing in `apps/studio`.)*
-- **Lucide React (`0.469.0`)** — **ISC**
+- **Lucide React (`1.93.0` in `apps/studio`, `0.469.0` in `apps/website`)** — **ISC**
 - Workspace internal modules lacking standalone package `"license"` fields — **`NOASSERTION`** (covered under Creator Engine project IP)
 
 ### 2.2 Isolated Legacy Sandbox (`apps/brand-studio/package-lock.json` — 346 Entries, Excluded from Deliverable)

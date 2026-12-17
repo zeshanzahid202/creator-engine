@@ -7,14 +7,64 @@
     border-color: theme('colors.obsidian.border');
   }
   .dark * {
-    border-color: #2B2E39;
+    border-color: #253147;
   }
   html:not(.dark) * {
-    border-color: #E2E1EA;
+    border-color: #D7E0EC;
+  }
+  html {
+    scroll-behavior: smooth;
   }
 }
 
-/* Custom Obsidian & Pearl Scrollbar */
+/* Creator Engine Visual Effects & Scroll Reveals */
+@keyframes ceWebRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ce-reveal {
+  animation: ceWebRise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ce-stagger-1 { animation-delay: 60ms; }
+.ce-stagger-2 { animation-delay: 120ms; }
+.ce-stagger-3 { animation-delay: 180ms; }
+
+.ce-magnetic-btn {
+  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.ce-magnetic-btn:hover {
+  transform: translateY(-1px);
+}
+.ce-magnetic-btn:active {
+  transform: translateY(0);
+}
+
+.ce-artgrid {
+  background-image: radial-gradient(rgba(140, 154, 175, 0.22) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ce-reveal,
+  .ce-magnetic-btn {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Custom Cobalt/Ink & Arctic Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -23,16 +73,16 @@
   background: transparent;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #20232E;
+  background: #1B2538;
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #2B2E39;
+  background: #253147;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb {
-  background: #E2E1EA;
+  background: #D7E0EC;
   border-radius: 4px;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: #CBC9D7;
+  background: #B9C6D8;
 }

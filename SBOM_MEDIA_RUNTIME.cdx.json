@@ -4,7 +4,7 @@
   "serialNumber": "urn:uuid:b27c7e2c-897b-4f64-bf23-89a8d2c5b1a8",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-16T10:17:02.005613+00:00",
+    "timestamp": "2026-12-17T10:41:56.190089+00:00",
     "component": {
       "type": "platform",
       "bom-ref": "creator-engine-media-runtime",

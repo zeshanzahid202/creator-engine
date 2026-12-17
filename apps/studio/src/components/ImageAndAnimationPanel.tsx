@@ -493,7 +493,7 @@ export function AnimationStudioPanel(props: {
                         ))}
                       </text>
                     ) : (
-                      <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#7650D7" : "#1F2937"} />
+                      <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#0057FF" : "#151D2B"} />
                     )}
                   </g>
                 );

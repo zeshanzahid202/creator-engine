@@ -3,13 +3,13 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Navbar } from "./components/Navbar.jsx";
 import { Footer } from "./components/Footer.jsx";
 
-// Pages
 import { Home } from "./pages/Home.jsx";
 import { Features } from "./pages/Features.jsx";
 import { Clipping } from "./pages/Clipping.jsx";
 import { Editor } from "./pages/Editor.jsx";
 import { CreatorSolutions } from "./pages/CreatorSolutions.jsx";
 import { AgencySolutions } from "./pages/AgencySolutions.jsx";
+import { DownloadCenter } from "./pages/DownloadCenter.jsx";
 import { Pricing } from "./pages/Pricing.jsx";
 import { About } from "./pages/About.jsx";
 import { Contact } from "./pages/Contact.jsx";
@@ -27,6 +27,7 @@ export default function App() {
             <Route path="/features" element={<Features />} />
             <Route path="/clipping" element={<Clipping />} />
             <Route path="/editor" element={<Editor />} />
+            <Route path="/download" element={<DownloadCenter />} />
             <Route path="/solutions/creators" element={<CreatorSolutions />} />
             <Route path="/solutions/agencies" element={<AgencySolutions />} />
             <Route path="/pricing" element={<Pricing />} />

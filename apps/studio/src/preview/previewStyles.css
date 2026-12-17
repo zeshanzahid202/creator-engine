@@ -1,0 +1,188 @@
+/* Creator Engine — Visual Reinvention Design System Tokens (Non-Destructive Preview Scope)
+ * Approved Brand Palette:
+ *   Electric Cobalt: #0057FF
+ *   Midnight Ink:    #0B1220
+ *   Arctic White:    #F7F9FC
+ *   Pure White:      #FFFFFF
+ *   Glacier Cyan:    #00C8E8
+ *   Titanium Gray:   #8C9AAF
+ *   Deep Graphite:   #151D2B
+ */
+
+.ce-pv-root {
+  --pv-cobalt: #0057ff;
+  --pv-cobalt-hover: #1a69ff;
+  --pv-cyan: #00c8e8;
+  --pv-titanium: #8c9aaf;
+  --pv-bg: #0b1220;
+  --pv-surface: #151d2b;
+  --pv-surface-2: #1b2538;
+  --pv-surface-3: #0e1728;
+  --pv-border: rgba(140, 154, 175, 0.2);
+  --pv-border-strong: rgba(140, 154, 175, 0.34);
+  --pv-text: #f7f9fc;
+  --pv-text-muted: #8c9aaf;
+  --pv-ok: #10b981;
+  --pv-warn: #f59e0b;
+  --pv-danger: #ef4444;
+  --pv-shadow: 0 18px 42px rgba(3, 8, 18, 0.45);
+  min-height: 100vh;
+  background: var(--pv-bg);
+  color: var(--pv-text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.ce-pv-root[data-pv-theme="light"] {
+  --pv-bg: #f7f9fc;
+  --pv-surface: #ffffff;
+  --pv-surface-2: #edf2f8;
+  --pv-surface-3: #e4ebf5;
+  --pv-border: #d7e0ec;
+  --pv-border-strong: #b9c6d8;
+  --pv-text: #0b1220;
+  --pv-text-muted: #526178;
+  --pv-shadow: 0 12px 28px rgba(11, 18, 32, 0.08);
+}
+
+.ce-pv-root * {
+  box-sizing: border-box;
+}
+
+.ce-pv-mono {
+  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+.ce-pv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 8px;
+  border: 1px solid var(--pv-border-strong);
+  background: var(--pv-surface-2);
+  color: var(--pv-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.ce-pv-btn:hover {
+  border-color: var(--pv-cobalt);
+  transform: translateY(-1px);
+}
+
+.ce-pv-btn-primary {
+  background: var(--pv-cobalt);
+  border-color: var(--pv-cobalt);
+  color: #ffffff;
+}
+
+.ce-pv-btn-primary:hover {
+  background: var(--pv-cobalt-hover);
+  border-color: var(--pv-cobalt-hover);
+}
+
+.ce-pv-btn-cyan {
+  background: rgba(0, 200, 232, 0.14);
+  border-color: rgba(0, 200, 232, 0.45);
+  color: var(--pv-cyan);
+}
+
+.ce-pv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--pv-border);
+  background: var(--pv-surface-2);
+  color: var(--pv-text-muted);
+}
+
+.ce-pv-badge-cobalt {
+  background: rgba(0, 87, 255, 0.14);
+  border-color: rgba(0, 87, 255, 0.42);
+  color: #5b94ff;
+}
+
+.ce-pv-root[data-pv-theme="light"] .ce-pv-badge-cobalt {
+  color: #0057ff;
+}
+
+.ce-pv-badge-cyan {
+  background: rgba(0, 200, 232, 0.12);
+  border-color: rgba(0, 200, 232, 0.4);
+  color: #00a8c6;
+}
+
+.ce-pv-badge-ok {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #10b981;
+}
+
+.ce-pv-panel {
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border);
+  border-radius: 12px;
+}
+
+.ce-pv-artgrid {
+  background-image: radial-gradient(rgba(140, 154, 175, 0.22) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes cePvRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cePvOrbPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 200, 232, 0.35), 0 0 18px rgba(0, 87, 255, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(0, 200, 232, 0), 0 0 24px rgba(0, 200, 232, 0.55);
+  }
+}
+
+.ce-pv-reveal {
+  animation: cePvRise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ce-pv-orb {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0057ff 0%, #00c8e8 100%);
+  animation: cePvOrbPulse 2.8s infinite;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-pv-reveal,
+  .ce-pv-orb,
+  .ce-pv-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}

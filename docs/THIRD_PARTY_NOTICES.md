@@ -1,13 +1,13 @@
 # Creator Engine — Third-Party Software & Dependency Notices (`docs/THIRD_PARTY_NOTICES.md`)
 
-**Synchronized Date:** 2026-12-16 (`Creator Engine v1.0.0-RC.1`, Day 12 Audit)  
+**Synchronized Date:** 2026-12-17 (`Creator Engine v1.1.0-RC.3`, Visual Reinvention + Electron Desktop Checkpoint)  
 **Authoritative Root Mirror:** Mirrors [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) and verified CycloneDX 1.5 inventories:  
-- [`SBOM_RELEASE_RC1.cdx.json`](../SBOM_RELEASE_RC1.cdx.json) (`358` clean-room deliverable components)  
+- [`SBOM_RELEASE_RC3.cdx.json`](../SBOM_RELEASE_RC3.cdx.json) (clean-room deliverable components excluding `apps/brand-studio`)  
 - [`SBOM_PYTHON.cdx.json`](../SBOM_PYTHON.cdx.json) (`81` Python distributions)  
-- [`SBOM_NODE.cdx.json`](../SBOM_NODE.cdx.json) (`611` monorepo + isolated legacy Node entries)  
+- [`SBOM_NODE.cdx.json`](../SBOM_NODE.cdx.json) (`930` root monorepo, desktop wrapper, + isolated legacy Node entries)  
 - [`SBOM_MEDIA_RUNTIME.cdx.json`](../SBOM_MEDIA_RUNTIME.cdx.json) (`12` media/codec runtime entries)
 
-> **Integrity Notice:** Package metadata below reflects verified workstation and lockfile versions (`2026-12-16`), explicitly preserving upstream notices and removing inaccurate legacy claims (`MediaPipe`, `Fabric.js`, and `Motion` are not installed or bundled; `konva@10.14.0` [MIT], `wavesurfer.js@8.1.2` [BSD-3-Clause], `marked@18.4.2` [MIT], and MIT utilities from `Augani/openreel-video` are integrated and attributed in RC.3).
+> **Integrity Notice:** Package metadata below reflects verified workstation and lockfile versions (`2026-12-17`), explicitly preserving upstream notices and removing inaccurate legacy claims (`MediaPipe`, `Fabric.js`, and `Motion` are not installed or bundled; `konva@10.14.0` [MIT], `wavesurfer.js@8.1.2` [BSD-3-Clause], `marked@18.4.2` [MIT], `react-resizable-panels@4.27.4` [MIT], `cmdk@1.1.1` [MIT], `lucide-react@1.93.0` [ISC], `electron@40.10.2` [MIT], `electron-builder@26.18.0` [MIT], and MIT utilities from `Augani/openreel-video` are integrated and attributed in `v1.1.0-RC.3`).
 
 ---
 
@@ -27,12 +27,12 @@
 
 ## 2. Node.js / Frontend Workspaces (`SBOM_NODE.cdx.json`)
 
-### Clean-Room Deliverable & Root Workspaces
-- **MIT:** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router` / `react-router-dom` (`7.18.7`), `recharts`, `zustand` (`5.0.2`), `vite` (`6.0.7` / `6.4.6`), `tailwindcss` (`3.4.17`), `postcss` (`8.4.49`), `autoprefixer` (`10.4.20`), `concurrently` (`10.0.7`), `@vitejs/plugin-react` (`4.3.4`), `typescript` (`5.9.3`), `konva` (`10.14.0` — Anton Lavrenov / Eric Rowell), `marked` (`18.4.2` — MarkedJS / Christopher Jeffrey), plus MIT snapping/timeline utilities adapted from `Augani/openreel-video` (`d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright 2024-2026 Augustus Otu and Contributors).
+### Clean-Room Deliverable, Root Workspaces & Desktop App (`apps/desktop`)
+- **MIT:** `react` (`18.3.1`), `react-dom` (`18.3.1`), `react-router` / `react-router-dom` (`7.18.7`), `recharts`, `zustand` (`5.0.2`), `vite` (`6.0.7` / `6.4.6`), `tailwindcss` (`3.4.17`), `postcss` (`8.4.49`), `autoprefixer` (`10.4.20`), `concurrently` (`10.0.7`), `@vitejs/plugin-react` (`4.3.4`), `typescript` (`5.9.3`), `konva` (`10.14.0` — Anton Lavrenov / Eric Rowell), `marked` (`18.4.2` — MarkedJS / Christopher Jeffrey), `react-resizable-panels` (`4.27.4` — Brian Vaughn), `cmdk` (`1.1.1` — Paco Coursey), `electron` (`40.10.2` — OpenJS Foundation / GitHub Inc., bundled Chromium notices shipped inside app directory), `electron-builder` (`26.18.0` — build toolchain), plus MIT snapping/timeline utilities adapted from `Augani/openreel-video` (`d6bbac4ff99ed810877aaaea314d58042a3733c8`, Copyright 2024-2026 Augustus Otu and Contributors).
 - **BSD-3-Clause:** `wavesurfer.js` (`8.1.2` — Copyright 2012-2023 katspaugh and contributors).
-- **ISC:** `lucide-react` (`0.469.0`).
+- **ISC:** `lucide-react` (`1.93.0` in `apps/studio`, `0.469.0` in `apps/website`).
 - **MIT (Explicit Election from Dual `(MIT OR GPL-3.0-or-later)`):** `jszip` (`3.10.1` / `3.10.2` in legacy dashboard).
-- **Proprietary Clean-Room Packages:** `@creator-engine/{studio,shared-contracts,scene-engine,brand-engine,sdk}` (`1.0.0`, UniEraX).
+- **Proprietary Clean-Room Packages:** `@creator-engine/{studio,shared-contracts,scene-engine,brand-engine,sdk}` (`1.0.0`, UniEraX), `@creator-engine/desktop` (`1.1.0-RC.3`, UniEraX).
 
 ### Quarantined Legacy Reference (`apps/brand-studio` — Excluded from `SBOM_RELEASE_RC1.cdx.json` & Release Archive)
 - Excluded dependencies (`drizzle-orm`, `express`, `helmet`, `zod`, `@tanstack/react-query`, `lightningcss` MPL-2.0, `@hatch/space-sdk` shim) are **not** included in clean-room distributions.

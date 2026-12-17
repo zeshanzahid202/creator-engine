@@ -124,9 +124,12 @@ export function AssistantDrawer({
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <strong style={{ fontSize: 15 }}>Creative AI Assistant</strong>
-          <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Rule-Bounded · Confirmed Mutations</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="ce-ai-orb">AI</span>
+          <div>
+            <strong style={{ fontSize: 15 }}>Creative AI Assistant</strong>
+            <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Rule-Bounded · Confirmed Mutations</div>
+          </div>
         </div>
         <button type="button" className="ce-btn" style={{ padding: "4px 10px" }} onClick={onClose}>
           Close
@@ -155,8 +158,8 @@ export function AssistantDrawer({
             style={{
               padding: 10,
               borderRadius: 8,
-              background: m.role === "user" ? "rgba(118, 80, 215, 0.22)" : "var(--ce-elevated)",
-              border: "1px solid var(--ce-border)",
+              background: m.role === "user" ? "rgba(0, 87, 255, 0.16)" : "var(--ce-elevated)",
+              border: m.role === "user" ? "1px solid rgba(0, 87, 255, 0.45)" : "1px solid var(--ce-border)",
               fontSize: 12,
               display: "grid",
               gap: 6,

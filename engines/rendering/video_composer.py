@@ -39,10 +39,10 @@ def _render_text_badge_png(text: str, target_w: int, out_png: str) -> str:
     rgba[:, :, 1] = 17
     rgba[:, :, 2] = 24
     rgba[:, :, 3] = 215
-    # Top accent stripe
-    rgba[0:6, :, 0] = 223
-    rgba[0:6, :, 1] = 213
-    rgba[0:6, :, 2] = 73
+    # Top accent stripe (Electric Cobalt)
+    rgba[0:6, :, 0] = 255
+    rgba[0:6, :, 1] = 87
+    rgba[0:6, :, 2] = 0
     rgba[0:6, :, 3] = 255
 
     clean = " ".join(text.strip().split())[:64]
@@ -127,7 +127,7 @@ async def compose_video_timeline(
                 f"crop={target_w}:{target_h},setsar=1,format=yuv420p[v{idx}]"
             )
 
-        valid_xfade = transition_style if transition_style in ("fade", "wipeleft", "wiperight", "slideleft", "circleopen") else "fade"
+        valid_xfade = transition_style if transition_style in ("fade", "wipeleft", "wiperight", "wipeup", "slideleft", "slideright", "circleopen", "dissolve", "radial") else "fade"
         if len(clips) == 1:
             video_label = "[v0]"
         elif transition_sec > 0.05 and all(d > transition_sec + 0.2 for d in clip_durations):

@@ -177,6 +177,10 @@ export function ImageStudioPanel(props: {
             <select className="ce-select" value={filterPreset} onChange={(e) => setFilterPreset(e.target.value)}>
               <option value="none">None</option>
               <option value="brand_tint">BrandDNA Tint</option>
+              <option value="duotone_cobalt">Cobalt Duotone</option>
+              <option value="cinema_lut">Cinema LUT + Vignette</option>
+              <option value="clarity_punch">Clarity Micro-Contrast</option>
+              <option value="film_grain">Analog Film Grain</option>
               <option value="sharpen">Sharpen</option>
               <option value="grayscale">Grayscale</option>
               <option value="sepia">Sepia</option>

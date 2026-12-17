@@ -701,6 +701,30 @@ export function AssetsAudioVideoPanel({
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
   const [videoOutputName, setVideoOutputName] = useState<string>("");
   const [busy, setBusy] = useState(false);
+  const [stockKind, setStockKind] = useState<"all" | "image" | "svg" | "audio">("all");
+  const [stockItems, setStockItems] = useState<Array<{ id: string; title: string; kind: string; category: string; mime_type: string; file_name: string; license: string }>>([]);
+
+  React.useEffect(() => {
+    client.listStockMedia(stockKind).then((r) => setStockItems(r.data || [])).catch(() => {});
+  }, [stockKind]);
+
+  const handleImportStock = async (stockId: string) => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      const res = await client.importStockMedia(stockId, workspaceId, projectId || undefined);
+      await onRefreshAssets();
+      setSelectedAssetId(res.data.id);
+      if (res.data.mime_type.startsWith("audio/")) {
+        setVideoAudioAssetId(res.data.id);
+      }
+      onNotify(`Imported stock asset "${res.data.file_name}" into project assets.`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const selectedAssetObj = assets.find((a) => a.id === selectedAssetId);
 
@@ -836,7 +860,7 @@ export function AssetsAudioVideoPanel({
           <label className="ce-label">Upload Image (PNG/JPEG/WEBP), Audio (WAV/MP3/OGG), or Video (MP4/WEBM)</label>
           <input className="ce-input" type="file" disabled={busy} onChange={handleUploadAsset} />
         </div>
-        <div style={{ display: "grid", gap: 8, maxHeight: 360, overflowY: "auto" }}>
+        <div style={{ display: "grid", gap: 8, maxHeight: 240, overflowY: "auto" }}>
           {assets.map((a) => (
             <div key={a.id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
@@ -850,6 +874,68 @@ export function AssetsAudioVideoPanel({
               </button>
             </div>
           ))}
+        </div>
+
+        <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12, display: "grid", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: 13 }}>Built-In Clean-Room Stock Library (CC0 / Original)</strong>
+            <div style={{ display: "flex", gap: 4 }}>
+              {(["all", "image", "svg", "audio"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={stockKind === k ? "ce-btn ce-btn-primary" : "ce-btn"}
+                  style={{ padding: "3px 8px", fontSize: 10.5 }}
+                  onClick={() => setStockKind(k)}
+                >
+                  {k.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: "grid", gap: 6, maxHeight: 250, overflowY: "auto" }}>
+            {stockItems.map((st) => (
+              <div
+                key={st.id}
+                style={{
+                  padding: 8,
+                  borderRadius: 8,
+                  background: "var(--ce-elevated)",
+                  border: "1px solid var(--ce-border)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 11.5,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                  {st.kind !== "audio" ? (
+                    <img
+                      src={client.getStockPreviewUrl(st.id)}
+                      alt={st.title}
+                      style={{ width: 40, height: 28, objectFit: "cover", borderRadius: 4, background: "#0B1220", flexShrink: 0 }}
+                    />
+                  ) : (
+                    <span className="ce-badge ce-badge-cyan" style={{ fontSize: 9.5 }}>WAV</span>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{st.title}</div>
+                    <div style={{ fontSize: 10.5, color: "var(--ce-muted)" }}>{st.category} · {st.license}</div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="ce-btn"
+                  style={{ padding: "4px 8px", fontSize: 10.5, flexShrink: 0 }}
+                  disabled={busy}
+                  onClick={() => handleImportStock(st.id)}
+                >
+                  + Import
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -867,6 +953,30 @@ export function AssetsAudioVideoPanel({
                 </option>
               ))}
           </select>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 11, color: "var(--ce-muted)" }}>Presets:</span>
+          {[
+            { label: "Broadcast Voice", gain: 4, hp: 100, fi: 0.2, fo: 0.3 },
+            { label: "Podcast Warmth", gain: 2, hp: 75, fi: 0.4, fo: 0.5 },
+            { label: "Social Punch", gain: 6, hp: 120, fi: 0.1, fo: 0.2 },
+            { label: "Ambient Bed", gain: -6, hp: 60, fi: 0.8, fo: 1.0 },
+          ].map((pr) => (
+            <button
+              key={pr.label}
+              type="button"
+              className="ce-btn"
+              style={{ padding: "3px 8px", fontSize: 10.5 }}
+              onClick={() => {
+                setGainDb(pr.gain);
+                setHighpassHz(pr.hp);
+                setFadeInSec(pr.fi);
+                setFadeOutSec(pr.fo);
+              }}
+            >
+              {pr.label}
+            </button>
+          ))}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <div>
@@ -1022,7 +1132,12 @@ export function AssetsAudioVideoPanel({
                 <option value="fade">Crossfade</option>
                 <option value="wipeleft">Wipe Left</option>
                 <option value="wiperight">Wipe Right</option>
+                <option value="wipeup">Wipe Up</option>
                 <option value="slideleft">Slide Left</option>
+                <option value="slideright">Slide Right</option>
+                <option value="circleopen">Circle Open</option>
+                <option value="dissolve">Dissolve</option>
+                <option value="radial">Radial Wipe</option>
               </select>
             </div>
             <div>

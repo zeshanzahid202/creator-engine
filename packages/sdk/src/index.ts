@@ -599,6 +599,48 @@ export class CreatorEngineClient {
     });
   }
 
+  // Clean-Room Built-In Stock Media Library
+  listStockMedia(kind: "all" | "image" | "svg" | "audio" = "all", query = "") {
+    return this.request<
+      Array<{
+        id: string;
+        title: string;
+        kind: "image" | "svg" | "audio";
+        category: string;
+        mime_type: string;
+        file_name: string;
+        width?: number;
+        height?: number;
+        duration_seconds?: number;
+        aspect_ratio?: string;
+        license: string;
+        tags: string[];
+        preview_url: string;
+      }>
+    >(`/stock?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(query)}`);
+  }
+
+  getStockPreviewUrl(stockId: string): string {
+    return `${this.baseUrl}/stock/${encodeURIComponent(stockId)}/preview`;
+  }
+
+  importStockMedia(stockId: string, workspaceId: string, projectId?: string) {
+    return this.request<{
+      id: string;
+      workspace_id: string;
+      project_id: string;
+      file_name: string;
+      mime_type: string;
+      file_size_bytes: number;
+      status: string;
+      stream_url: string;
+      stock_license: string;
+    }>(`/stock/${encodeURIComponent(stockId)}/import`, {
+      method: "POST",
+      body: JSON.stringify({ workspace_id: workspaceId, project_id: projectId || undefined }),
+    });
+  }
+
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {
     return {
       sdkVersion: "1.0.0",

@@ -23,6 +23,7 @@ from app.api.v1.endpoints.batch import router as batch_router
 from app.api.v1.endpoints.images import router as images_router
 from app.api.v1.endpoints.video_gen import router as video_gen_router
 from app.api.v1.endpoints.publishing import router as publishing_router
+from app.api.v1.endpoints.stock import router as stock_router
 
 api_router = APIRouter()
 
@@ -48,3 +49,4 @@ api_router.include_router(reviews_router, prefix="/reviews", tags=["Review & App
 api_router.include_router(images_router, prefix="/images", tags=["Image Studio & Processing"])
 api_router.include_router(video_gen_router, prefix="/video-gen", tags=["AI Video Generation Infrastructure"])
 api_router.include_router(publishing_router, prefix="/publishing", tags=["Social Publishing & Calendar"])
+api_router.include_router(stock_router, prefix="/stock", tags=["Clean-Room Stock Media Library"])

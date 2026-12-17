@@ -100,12 +100,34 @@ def _apply_filter_preset(img: np.ndarray, filter_preset: str, brand_hex: Optiona
         r_ch = np.clip(r_ch * 1.12 + 8, 0, 255)
         bgr = cv2.merge([b_ch.astype(np.uint8), g_ch.astype(np.uint8), r_ch.astype(np.uint8)])
     elif preset == "brand_tint":
-        clean = (brand_hex or "#49D5DF").lstrip("#")
+        clean = (brand_hex or "#0057FF").lstrip("#")
         if len(clean) == 6:
             tint_bgr = np.array([int(clean[4:6], 16), int(clean[2:4], 16), int(clean[0:2], 16)], dtype=np.float32)
         else:
-            tint_bgr = np.array([223.0, 213.0, 73.0], dtype=np.float32)
+            tint_bgr = np.array([255.0, 87.0, 0.0], dtype=np.float32)
         bgr = np.clip(bgr.astype(np.float32) * 0.8 + tint_bgr * 0.2, 0, 255).astype(np.uint8)
+    elif preset == "duotone_cobalt":
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255.0
+        shadow_bgr = np.array([32.0, 18.0, 11.0], dtype=np.float32)
+        high_bgr = np.array([255.0, 132.0, 0.0], dtype=np.float32)
+        duotone = shadow_bgr[None, None, :] * (1.0 - gray[:, :, None]) + high_bgr[None, None, :] * gray[:, :, None]
+        bgr = np.clip(duotone, 0, 255).astype(np.uint8)
+    elif preset == "cinema_lut":
+        f = bgr.astype(np.float32) / 255.0
+        f[:, :, 0] = np.clip(f[:, :, 0] * 0.94 + 0.05 * (1.0 - f[:, :, 0]), 0.0, 1.0)
+        f[:, :, 2] = np.clip(f[:, :, 2] * 1.07, 0.0, 1.0)
+        h, w = bgr.shape[:2]
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        dist = ((xx - w / 2.0) / max(1.0, w / 2.0)) ** 2 + ((yy - h / 2.0) / max(1.0, h / 2.0)) ** 2
+        vignette = np.clip(1.0 - 0.26 * dist, 0.55, 1.0)[:, :, None]
+        bgr = np.clip(f * vignette * 255.0, 0, 255).astype(np.uint8)
+    elif preset == "clarity_punch":
+        blurred = cv2.GaussianBlur(bgr, (0, 0), 2.0)
+        bgr = np.clip(cv2.addWeighted(bgr, 1.45, blurred, -0.45, 0), 0, 255).astype(np.uint8)
+    elif preset == "film_grain":
+        rng = np.random.default_rng(seed=42)
+        noise = rng.normal(0.0, 10.5, size=bgr.shape[:2]).astype(np.float32)[:, :, None]
+        bgr = np.clip(bgr.astype(np.float32) * 1.04 + noise, 0, 255).astype(np.uint8)
 
     if has_alpha and alpha is not None:
         return np.dstack([bgr, alpha])

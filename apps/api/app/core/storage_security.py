@@ -56,6 +56,15 @@ def resolve_safe_storage_path(base_dir: str, target_path: str) -> str:
     return candidate
 
 
+def to_relative_storage_path(full_path: str, storage_root: str) -> str:
+    """Compute a normalized relative path inside canonical realpath(storage_root) without Windows 8.3 mismatch."""
+    real_root = os.path.realpath(storage_root)
+    real_target = os.path.realpath(full_path)
+    if not (real_target == real_root or real_target.startswith(real_root + os.sep)):
+        raise ValueError("Target file escapes canonical storage root.")
+    return os.path.relpath(real_target, real_root).replace("\\", "/")
+
+
 def validate_video_magic_bytes(header: bytes, ext: str) -> bool:
     """Validate initial file bytes against container magic numbers and block executable payloads."""
     if not header or len(header) < 12:

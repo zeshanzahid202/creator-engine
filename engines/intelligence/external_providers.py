@@ -13,18 +13,142 @@ Strict guarantees:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import shutil
+import threading
 import time
+import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
 from engines.intelligence.vault import CredentialVault, credential_vault, mask_secret
 
 logger = logging.getLogger("creatorengine.providers")
+
+RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
+
+
+def classify_external_error(
+    exc: Optional[Exception] = None,
+    status_code: Optional[int] = None,
+) -> Tuple[str, str]:
+    """Map HTTP status codes and transport exceptions into structured diagnostic codes."""
+    if isinstance(exc, asyncio.CancelledError):
+        return ("CANCELLED", "Request was cancelled cleanly.")
+    if status_code in (401, 403):
+        return ("UNAUTHORIZED", "Verify or replace the API key in Providers & Vault.")
+    if status_code == 402:
+        return ("QUOTA_EXCEEDED", "Provider credit balance or character quota exhausted.")
+    if status_code == 429:
+        return ("RATE_LIMITED", "Rate limit reached; wait briefly or switch Free-Only fallback order.")
+    if status_code in (500, 502, 503, 504):
+        return ("UPSTREAM_UNAVAILABLE", "Upstream service temporarily unavailable after bounded retries.")
+    if isinstance(exc, httpx.TimeoutException):
+        return ("TIMEOUT", "Upstream request timed out; retry or choose a lower-latency model.")
+    if isinstance(exc, (httpx.ConnectError, httpx.NetworkError)):
+        return ("CONNECTION_ERROR", "Cannot reach endpoint; verify internet connectivity or enable Offline Mode.")
+    return ("PROVIDER_ERROR", "Check provider credentials, endpoint availability, and request parameters.")
+
+
+class ActiveRequestRegistry:
+    """Thread-safe cancellation ledger for in-flight provider/AI HTTP calls."""
+
+    def __init__(self) -> None:
+        self._lock = threading.RLock()
+        self._events: Dict[str, asyncio.Event] = {}
+        self._tasks: Dict[str, Optional[asyncio.Task[Any]]] = {}
+
+    def register(self, request_id: Optional[str] = None, task: Optional[asyncio.Task[Any]] = None) -> Tuple[str, asyncio.Event]:
+        rid = (request_id or f"req_{uuid.uuid4().hex[:12]}").strip()
+        with self._lock:
+            ev = self._events.get(rid) or asyncio.Event()
+            self._events[rid] = ev
+            if task is not None or rid not in self._tasks:
+                self._tasks[rid] = task
+        return rid, ev
+
+    def cancel(self, request_id: str) -> bool:
+        with self._lock:
+            ev = self._events.get(request_id)
+            task = self._tasks.get(request_id)
+            if ev is None:
+                return False
+            ev.set()
+            if task is not None and not task.done():
+                task.cancel()
+            return True
+
+    def unregister(self, request_id: str) -> None:
+        with self._lock:
+            self._events.pop(request_id, None)
+            self._tasks.pop(request_id, None)
+
+    def active_ids(self) -> List[str]:
+        with self._lock:
+            return list(self._events.keys())
+
+
+active_request_registry = ActiveRequestRegistry()
+
+
+async def request_with_bounded_retry(
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    *,
+    cancel_event: Optional[asyncio.Event] = None,
+    max_retries: int = 2,
+    base_backoff: float = 0.35,
+    **kwargs: Any,
+) -> Tuple[httpx.Response, int]:
+    """
+    Execute an HTTP request with bounded retries on transient errors (429/502/503/504 & timeouts).
+    Checks cancellation signals before every attempt and abort-sleeps cleanly.
+    """
+    attempt = 0
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            raise asyncio.CancelledError("Request cancelled by operator.")
+        try:
+            resp = await client.request(method, url, **kwargs)
+            if resp.status_code in RETRYABLE_STATUS_CODES and attempt < max_retries:
+                delay = min(2.5, base_backoff * (2 ** attempt))
+                retry_after = resp.headers.get("retry-after") or resp.headers.get("Retry-After")
+                if retry_after:
+                    try:
+                        delay = min(2.5, max(0.1, float(retry_after)))
+                    except ValueError:
+                        pass
+                attempt += 1
+                if cancel_event is not None:
+                    try:
+                        await asyncio.wait_for(cancel_event.wait(), timeout=delay)
+                        raise asyncio.CancelledError("Request cancelled during backoff.")
+                    except asyncio.TimeoutError:
+                        pass
+                else:
+                    await asyncio.sleep(delay)
+                continue
+            return resp, attempt
+        except asyncio.CancelledError:
+            raise
+        except (httpx.TimeoutException, httpx.ConnectError, httpx.NetworkError):
+            if attempt >= max_retries:
+                raise
+            delay = min(2.0, base_backoff * (2 ** attempt))
+            attempt += 1
+            if cancel_event is not None:
+                try:
+                    await asyncio.wait_for(cancel_event.wait(), timeout=delay)
+                    raise asyncio.CancelledError("Request cancelled during backoff.")
+                except asyncio.TimeoutError:
+                    pass
+            else:
+                await asyncio.sleep(delay)
 
 
 @dataclass(frozen=True)
@@ -274,6 +398,70 @@ PROVIDER_DEFINITIONS: Dict[str, ProviderDefinition] = {
 AI_PROVIDER_ORDER = ["ollama", "groq", "gemini", "openrouter", "huggingface"]
 
 
+def infer_model_capabilities(provider_id: str, raw_meta: Dict[str, Any]) -> List[str]:
+    """Detect verified model capabilities strictly from live provider metadata."""
+    explicit = raw_meta.get("capabilities")
+    if isinstance(explicit, list) and explicit:
+        return [str(c) for c in explicit]
+
+    mid = str(raw_meta.get("id") or "").lower()
+    ctx = int(raw_meta.get("context_length") or 0)
+    caps: List[str] = []
+
+    if provider_id == "elevenlabs":
+        caps.append("tts")
+        if raw_meta.get("can_do_text_to_speech", True):
+            caps.append("voice_synthesis")
+        return caps
+
+    caps.extend(["text", "streaming"])
+
+    if provider_id == "openrouter":
+        arch = raw_meta.get("architecture") or {}
+        in_mods = arch.get("input_modalities") or []
+        modality = str(arch.get("modality") or "").lower()
+        if "image" in in_mods or "image" in modality:
+            caps.append("vision")
+        params = raw_meta.get("supported_parameters") or []
+        if "response_format" in params or "structured_outputs" in params:
+            caps.append("json_mode")
+        if "reasoning" in params or "include_reasoning" in params:
+            caps.append("reasoning")
+    elif provider_id == "gemini":
+        methods = raw_meta.get("supportedGenerationMethods") or []
+        if "generateContent" in methods or not methods:
+            caps.append("json_mode")
+        if any(tok in mid for tok in ("1.5", "2.0", "2.5", "flash", "pro", "vision")):
+            caps.append("vision")
+        if "2.5" in mid or "thinking" in mid:
+            caps.append("reasoning")
+    elif provider_id == "groq":
+        caps.append("json_mode")
+        if any(tok in mid for tok in ("vision", "llama-4", "scout", "maverick")):
+            caps.append("vision")
+        if any(tok in mid for tok in ("r1", "qwq", "reasoning")):
+            caps.append("reasoning")
+    elif provider_id == "huggingface":
+        tag = str(raw_meta.get("pipeline_tag") or "").lower()
+        tags = [str(t).lower() for t in (raw_meta.get("tags") or [])]
+        if tag == "image-text-to-text" or "vision" in tags:
+            caps.append("vision")
+    elif provider_id == "ollama":
+        caps.extend(["local", "offline", "json_mode"])
+        families = [str(f).lower() for f in (raw_meta.get("families") or [])]
+        if any(tok in mid for tok in ("vision", "llava", "-vl")) or "clip" in families:
+            caps.append("vision")
+        if any(tok in mid for tok in ("r1", "qwq", "deepseek-r1")):
+            caps.append("reasoning")
+
+    if ctx >= 64000:
+        caps.append("long_context")
+
+    # Preserve deterministic order without duplicates
+    seen = set()
+    return [c for c in caps if not (c in seen or seen.add(c))]
+
+
 def filter_verified_free_models(provider_id: str, raw_models: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Strictly annotate and filter discovered models using live provider metadata.
@@ -313,6 +501,7 @@ def filter_verified_free_models(provider_id: str, raw_models: List[Dict[str, Any
             "pricing_label": free_label,
             "context_length": m.get("context_length"),
             "size_mb": m.get("size_mb"),
+            "capabilities": infer_model_capabilities(provider_id, m),
         })
     return out
 
@@ -326,7 +515,8 @@ class ExternalProviderRegistry:
         self._last_probe: Dict[str, Dict[str, Any]] = {}
 
     def get_ollama_url(self) -> str:
-        return os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+        cfg_url = str(self.get_settings().get("ollama_base_url") or "").strip()
+        return (cfg_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
 
     def get_secret(self, provider_id: str) -> Optional[str]:
         spec = PROVIDER_DEFINITIONS.get(provider_id)
@@ -381,6 +571,13 @@ class ExternalProviderRegistry:
 
         all_models: List[Dict[str, Any]] = list(probe.get("discovered_models", [])) if probe else []
         visible_models = [m for m in all_models if m.get("is_free")] if free_only else all_models
+        agg_caps: List[str] = []
+        for m in visible_models:
+            for cap in m.get("capabilities", []):
+                if cap not in agg_caps:
+                    agg_caps.append(cap)
+        telemetry = self.vault.get_telemetry().get(spec.id)
+        quota = (probe.get("quota") if probe else None) or (telemetry.get("last_quota") if telemetry else None)
 
         return {
             "id": spec.id,
@@ -412,12 +609,16 @@ class ExternalProviderRegistry:
             "total_discovered_models": len(all_models),
             "free_only_filtered": free_only,
             "capabilities": list(spec.capabilities),
+            "model_capabilities": agg_caps,
             "commercial_use": spec.commercial_use,
             "attribution_required": spec.attribution_required,
             "key_placeholder": spec.key_placeholder,
             "latency_ms": probe.get("latency_ms") if probe else None,
             "error": probe.get("error") if probe else None,
-            "quota": probe.get("quota") if probe else None,
+            "error_class": probe.get("error_class") if probe else None,
+            "recommendation": probe.get("recommendation") if probe else None,
+            "quota": quota,
+            "telemetry": telemetry,
             "checked_at": probe.get("checked_at") if probe else None,
         }
 
@@ -479,33 +680,71 @@ class ExternalProviderRegistry:
         self._last_probe["ollama"] = probe
         return probe
 
-    async def test_provider(self, provider_id: str) -> Dict[str, Any]:
+    async def test_provider(self, provider_id: str, cancel_event: Optional[asyncio.Event] = None) -> Dict[str, Any]:
         spec = PROVIDER_DEFINITIONS.get(provider_id)
         if not spec:
             raise ValueError(f"Unknown provider '{provider_id}'.")
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
         if provider_id == "pexels":
-            probe = {"status": "disabled", "discovered_models": [], "error": spec.disabled_reason, "checked_at": now}
+            probe = {
+                "status": "disabled",
+                "discovered_models": [],
+                "error": spec.disabled_reason,
+                "error_class": "POLICY_DISABLED",
+                "recommendation": "Use Openverse, Unsplash, Pixabay, Iconify, or local CC0 Stock.",
+                "checked_at": now,
+            }
             self._last_probe[provider_id] = probe
             return self._serialize(spec, probe)
 
         if self.get_settings().get("offline_mode") and not spec.local:
-            probe = {"status": "offline_blocked", "discovered_models": [], "error": "Offline Mode is active.", "checked_at": now}
+            probe = {
+                "status": "offline_blocked",
+                "discovered_models": [],
+                "error": "Offline Mode is active.",
+                "error_class": "OFFLINE_BLOCKED",
+                "recommendation": "Disable Offline Mode in Providers & Vault to allow remote API checks.",
+                "checked_at": now,
+            }
             self._last_probe[provider_id] = probe
             return self._serialize(spec, probe)
 
         if provider_id == "ollama":
-            return self._serialize(spec, await self.probe_ollama())
+            probe_res = await self.probe_ollama()
+            self.vault.record_telemetry(
+                "ollama",
+                success=probe_res.get("status") in ("connected", "ready_no_models"),
+                latency_ms=probe_res.get("latency_ms"),
+                error_class=None if probe_res.get("status") in ("connected", "ready_no_models") else "CONNECTION_ERROR",
+                quota=probe_res.get("quota"),
+            )
+            return self._serialize(spec, probe_res)
 
         if provider_id == "dotlottie":
-            probe = {"status": "ready", "latency_ms": 0.1, "discovered_models": [], "quota": {"label": "Local Player", "used": "Ready", "limit": "MIT", "cost": "$0.00"}, "error": None, "checked_at": now}
+            probe = {
+                "status": "ready",
+                "latency_ms": 0.1,
+                "discovered_models": [],
+                "quota": {"label": "Local Player", "used": "Ready", "limit": "MIT", "cost": "$0.00"},
+                "error": None,
+                "error_class": None,
+                "recommendation": "Offline dotLottie player ready (@lottiefiles/dotlottie-react).",
+                "checked_at": now,
+            }
             self._last_probe[provider_id] = probe
             return self._serialize(spec, probe)
 
         secret = self.get_secret(provider_id)
         if spec.requires_key and not secret:
-            probe = {"status": "not_configured", "discovered_models": [], "error": f"Configure {spec.env_var} in the encrypted local vault.", "checked_at": now}
+            probe = {
+                "status": "not_configured",
+                "discovered_models": [],
+                "error": f"Configure {spec.env_var} in the encrypted local vault.",
+                "error_class": "UNCONFIGURED",
+                "recommendation": f"Add a valid key under {spec.env_var} to unlock {spec.name}.",
+                "checked_at": now,
+            }
             self._last_probe[provider_id] = probe
             return self._serialize(spec, probe)
 
@@ -513,51 +752,100 @@ class ExternalProviderRegistry:
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
                 if provider_id == "openverse":
-                    r = await client.get("https://api.openverse.org/v1/images/", params={"q": "studio", "page_size": 1}, headers={"User-Agent": "CreatorEngine/1.0"})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        "https://api.openverse.org/v1/images/",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        params={"q": "studio", "page_size": 1},
+                        headers={"User-Agent": "CreatorEngine/1.0"},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Anonymous Access", "used": f"{r.json().get('result_count', 0)} sample hits", "limit": "Rate-limited open API", "cost": "$0.00"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Openverse HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Openverse HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "iconify":
-                    r = await client.get("https://api.iconify.design/search", params={"query": "play", "limit": 3})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        "https://api.iconify.design/search",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        params={"query": "play", "limit": 3},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Icon API + Offline Lucide", "used": f"{r.json().get('total', 0)} matches", "limit": "Free / MIT", "cost": "$0.00"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Iconify HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Iconify HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "google_fonts":
                     if secret:
-                        r = await client.get(spec.base_url, params={"key": secret, "sort": "popularity"})
+                        r, _ = await request_with_bounded_retry(
+                            client,
+                            "GET",
+                            spec.base_url,
+                            cancel_event=cancel_event,
+                            max_retries=1,
+                            params={"key": secret, "sort": "popularity"},
+                        )
                         lat = round((time.perf_counter() - t0) * 1000, 1)
                         if r.status_code == 200:
                             cnt = len(r.json().get("items", []))
                             probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Live API + TypeVault", "used": f"{cnt} families live", "limit": "Free API", "cost": "$0.00"}, "error": None, "checked_at": now}
                         else:
-                            probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Google Fonts API HTTP {r.status_code}", "checked_at": now}
+                            ec, rec = classify_external_error(status_code=r.status_code)
+                            probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Google Fonts API HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
                     else:
-                        probe = {"status": "ready", "latency_ms": 0.2, "discovered_models": [], "quota": {"label": "TypeVault Catalog", "used": "65 curated OFL/Apache/UFL families", "limit": "Add key for live API sync", "cost": "$0.00"}, "error": None, "checked_at": now}
+                        probe = {"status": "ready", "latency_ms": 0.2, "discovered_models": [], "quota": {"label": "TypeVault Catalog", "used": "65 curated OFL/Apache/UFL families", "limit": "Add key for live API sync", "cost": "$0.00"}, "error": None, "recommendation": "Add GOOGLE_FONTS_API_KEY optionally for full directory sync.", "checked_at": now}
 
                 elif provider_id == "unsplash":
-                    r = await client.get(f"{spec.base_url}/photos/random", params={"count": 1}, headers={"Authorization": f"Client-ID {secret}", "Accept-Version": "v1"})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/photos/random",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        params={"count": 1},
+                        headers={"Authorization": f"Client-ID {secret}", "Accept-Version": "v1"},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Rate Limit", "used": f"{r.headers.get('X-Ratelimit-Remaining', 'n/a')} left", "limit": r.headers.get("X-Ratelimit-Limit", "50/hr"), "cost": "$0.00"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Unsplash HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Unsplash HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "pixabay":
-                    r = await client.get(f"{spec.base_url}/", params={"key": secret, "q": "studio", "per_page": 3})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        params={"key": secret, "q": "studio", "per_page": 3},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Rate Limit (24h cached)", "used": f"{r.headers.get('X-RateLimit-Remaining', 'n/a')} left", "limit": r.headers.get("X-RateLimit-Limit", "100/60s"), "cost": "$0.00"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Pixabay HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Pixabay HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "gemini":
-                    r = await client.get(f"{spec.base_url}/models", headers={"x-goog-api-key": secret})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/models",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"x-goog-api-key": secret or ""},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         raw_models = [
@@ -565,28 +853,55 @@ class ExternalProviderRegistry:
                                 "id": str(m.get("name", "")).replace("models/", ""),
                                 "name": m.get("displayName") or str(m.get("name", "")).replace("models/", ""),
                                 "context_length": m.get("inputTokenLimit"),
+                                "supportedGenerationMethods": m.get("supportedGenerationMethods", []),
                             }
                             for m in r.json().get("models", [])
                             if "generateContent" in m.get("supportedGenerationMethods", [])
                         ]
                         discovered = filter_verified_free_models("gemini", raw_models)
-                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Live Discovery", "used": f"{len(discovered)} generateContent model(s)", "limit": "AI Studio Tier", "cost": "Free/Metered"}, "error": None, "checked_at": now}
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Live Discovery", "used": f"{len(discovered)} generateContent model(s)", "limit": "AI Studio Tier (no quota header)", "cost": "Free/Metered"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Gemini HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Gemini HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "groq":
-                    r = await client.get(f"{spec.base_url}/models", headers={"Authorization": f"Bearer {secret}"})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/models",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"Authorization": f"Bearer {secret}"},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         raw_models = [{"id": m.get("id"), "name": m.get("id"), "context_length": m.get("context_window")} for m in r.json().get("data", []) if m.get("id")]
                         discovered = filter_verified_free_models("groq", raw_models)
-                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Rate Limit (Req)", "used": f"{r.headers.get('x-ratelimit-remaining-requests', 'n/a')} left", "limit": r.headers.get("x-ratelimit-limit-requests", "n/a"), "cost": "Free/Usage"}, "error": None, "checked_at": now}
+                        rem_req = r.headers.get("x-ratelimit-remaining-requests", "n/a")
+                        lim_req = r.headers.get("x-ratelimit-limit-requests", "n/a")
+                        rem_tok = r.headers.get("x-ratelimit-remaining-tokens")
+                        used_str = f"{rem_req} req" + (f" · {rem_tok} tok" if rem_tok else "")
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Rate Limit (Req/Tok)", "used": used_str, "limit": str(lim_req), "cost": "Free/Usage"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Groq HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Groq HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "openrouter":
-                    r_key = await client.get(f"{spec.base_url}/auth/key", headers={"Authorization": f"Bearer {secret}"})
-                    r_mod = await client.get(f"{spec.base_url}/models")
+                    r_key, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/auth/key",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"Authorization": f"Bearer {secret}"},
+                    )
+                    r_mod, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/models",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r_key.status_code == 200:
                         info = r_key.json().get("data", {})
@@ -607,29 +922,79 @@ class ExternalProviderRegistry:
                             "checked_at": now,
                         }
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"OpenRouter HTTP {r_key.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r_key.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"OpenRouter HTTP {r_key.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "huggingface":
-                    r = await client.get("https://huggingface.co/api/whoami-v2", headers={"Authorization": f"Bearer {secret}"})
-                    r_mod = await client.get("https://huggingface.co/api/models", params={"pipeline_tag": "text-generation", "inference": "warm", "sort": "downloads", "limit": 20})
+                    r, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        "https://huggingface.co/api/whoami-v2",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"Authorization": f"Bearer {secret}"},
+                    )
+                    r_mod, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        "https://huggingface.co/api/models",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        params={"pipeline_tag": "text-generation", "inference": "warm", "sort": "downloads", "limit": 20},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r.status_code == 200:
                         user = r.json().get("name", "authenticated")
-                        raw_models = [{"id": m.get("id"), "name": m.get("id"), "is_free": True} for m in (r_mod.json() if r_mod.status_code == 200 else []) if isinstance(m, dict)]
+                        raw_models = [
+                            {
+                                "id": m.get("id"),
+                                "name": m.get("id"),
+                                "pipeline_tag": m.get("pipeline_tag"),
+                                "tags": m.get("tags") or [],
+                                "is_free": True,
+                            }
+                            for m in (r_mod.json() if r_mod.status_code == 200 else [])
+                            if isinstance(m, dict)
+                        ]
                         discovered = filter_verified_free_models("huggingface", raw_models)
-                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": f"Account ({user})", "used": f"{len(discovered)} live models", "limit": "HF Inference Tier", "cost": "Free/Usage"}, "error": None, "checked_at": now}
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": f"Account ({user})", "used": f"{len(discovered)} live warm models", "limit": "HF Inference Tier", "cost": "Free/Usage"}, "error": None, "checked_at": now}
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Hugging Face HTTP {r.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Hugging Face HTTP {r.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
                 elif provider_id == "elevenlabs":
-                    r_sub = await client.get(f"{spec.base_url}/user/subscription", headers={"xi-api-key": secret})
-                    r_mod = await client.get(f"{spec.base_url}/models", headers={"xi-api-key": secret})
+                    r_sub, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/user/subscription",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"xi-api-key": secret or ""},
+                    )
+                    r_mod, _ = await request_with_bounded_retry(
+                        client,
+                        "GET",
+                        f"{spec.base_url}/models",
+                        cancel_event=cancel_event,
+                        max_retries=1,
+                        headers={"xi-api-key": secret or ""},
+                    )
                     lat = round((time.perf_counter() - t0) * 1000, 1)
                     if r_sub.status_code == 200:
                         sub = r_sub.json()
                         discovered = filter_verified_free_models(
                             "elevenlabs",
-                            [{"id": m.get("model_id"), "name": m.get("name"), "is_free": sub.get("tier") == "free", "pricing_label": str(sub.get("tier", "tier"))} for m in (r_mod.json() if r_mod.status_code == 200 else []) if isinstance(m, dict)],
+                            [
+                                {
+                                    "id": m.get("model_id"),
+                                    "name": m.get("name"),
+                                    "can_do_text_to_speech": m.get("can_do_text_to_speech", True),
+                                    "is_free": sub.get("tier") == "free",
+                                    "pricing_label": str(sub.get("tier", "tier")),
+                                }
+                                for m in (r_mod.json() if r_mod.status_code == 200 else [])
+                                if isinstance(m, dict)
+                            ],
                         )
                         probe = {
                             "status": "connected",
@@ -645,13 +1010,26 @@ class ExternalProviderRegistry:
                             "checked_at": now,
                         }
                     else:
-                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"ElevenLabs HTTP {r_sub.status_code}", "checked_at": now}
+                        ec, rec = classify_external_error(status_code=r_sub.status_code)
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"ElevenLabs HTTP {r_sub.status_code}", "error_class": ec, "recommendation": rec, "checked_at": now}
                 else:
-                    probe = {"status": "error", "discovered_models": [], "error": "Unsupported provider.", "checked_at": now}
+                    probe = {"status": "error", "discovered_models": [], "error": "Unsupported provider.", "error_class": "UNSUPPORTED", "checked_at": now}
+        except asyncio.CancelledError:
+            probe = {"status": "cancelled", "latency_ms": round((time.perf_counter() - t0) * 1000, 1), "discovered_models": [], "error": "Diagnostic cancelled by operator.", "error_class": "CANCELLED", "checked_at": now}
         except Exception as exc:
-            probe = {"status": "error", "latency_ms": round((time.perf_counter() - t0) * 1000, 1), "discovered_models": [], "error": f"{spec.name} error: {type(exc).__name__}", "checked_at": now}
+            ec, rec = classify_external_error(exc=exc)
+            probe = {"status": "error", "latency_ms": round((time.perf_counter() - t0) * 1000, 1), "discovered_models": [], "error": f"{spec.name} error: {type(exc).__name__}", "error_class": ec, "recommendation": rec, "checked_at": now}
 
         self._last_probe[provider_id] = probe
+        ok = probe.get("status") in ("connected", "ready")
+        self.vault.record_telemetry(
+            provider_id,
+            success=ok,
+            latency_ms=probe.get("latency_ms"),
+            rate_limited=probe.get("error_class") == "RATE_LIMITED",
+            error_class=probe.get("error_class"),
+            quota=probe.get("quota"),
+        )
         return self._serialize(spec, probe)
 
     async def discover_models(self, provider_id: str, free_only: Optional[bool] = None) -> Dict[str, Any]:
@@ -679,59 +1057,135 @@ class ExternalProviderRegistry:
         temperature: float = 0.4,
         max_tokens: int = 384,
         json_mode: bool = False,
+        required_capability: Optional[str] = None,
+        request_id: Optional[str] = None,
+        cancel_event: Optional[asyncio.Event] = None,
     ) -> Dict[str, Any]:
-        """Execute a REAL AI generation using discovered models and active mode policies."""
+        """
+        Execute a REAL AI generation using discovered models, capability matching,
+        bounded retries, active cancellation, and Free-Only / Offline policy routing.
+        """
         settings = self.get_settings()
         free_only = bool(settings.get("free_only_mode", True))
-        order = [provider_id] if provider_id else list(settings.get("ai_fallback_order", AI_PROVIDER_ORDER))
-        attempts: List[Dict[str, str]] = []
+        req_cap = (required_capability or ("json_mode" if json_mode else None))
 
-        for pid in order:
-            spec = PROVIDER_DEFINITIONS.get(pid)
-            if not spec or spec.category != "ai":
-                continue
-            if self.is_disabled(pid):
-                attempts.append({"provider": pid, "error": "Disabled by active mode/policy."})
-                continue
-            if spec.requires_key and not self.get_secret(pid):
-                attempts.append({"provider": pid, "error": f"Missing {spec.env_var}."})
-                continue
+        fallback_order = list(settings.get("ai_fallback_order", AI_PROVIDER_ORDER))
+        active_pref = str(settings.get("active_ai_provider") or "auto").strip().lower()
+        if provider_id:
+            order = [provider_id]
+        elif active_pref in AI_PROVIDER_ORDER:
+            order = [active_pref] + [p for p in fallback_order if p != active_pref]
+        else:
+            order = fallback_order
 
-            selected = model if (provider_id == pid and model) else self.get_selected_model(pid)
-            if not selected:
-                disc = await self.discover_models(pid, free_only=free_only)
-                if disc["models"]:
-                    selected = disc["models"][0]["id"]
-            if not selected:
-                attempts.append({"provider": pid, "error": "No eligible live model discovered."})
-                continue
+        rid, reg_ev = active_request_registry.register(request_id=request_id, task=asyncio.current_task())
+        eff_cancel = cancel_event or reg_ev
+        attempts: List[Dict[str, Any]] = []
 
-            if free_only and pid == "openrouter":
-                probe = self._last_probe.get(pid)
-                if not probe:
-                    await self.discover_models(pid, free_only=True)
-                    probe = self._last_probe.get(pid, {})
-                free_ids = {m["id"] for m in probe.get("discovered_models", []) if m.get("is_free")}
-                if free_ids and selected not in free_ids:
-                    attempts.append({"provider": pid, "error": f"Model '{selected}' is not verified $0 free-tier."})
+        try:
+            for pid in order:
+                if eff_cancel.is_set() or reg_ev.is_set():
+                    raise asyncio.CancelledError("Generation request cancelled.")
+                spec = PROVIDER_DEFINITIONS.get(pid)
+                if not spec or spec.category != "ai":
+                    continue
+                if self.is_disabled(pid):
+                    attempts.append({"provider": pid, "error_class": "OFFLINE_BLOCKED" if settings.get("offline_mode") else "POLICY_DISABLED", "error": "Disabled by active mode/policy."})
+                    continue
+                if spec.requires_key and not self.get_secret(pid):
+                    attempts.append({"provider": pid, "error_class": "UNCONFIGURED", "error": f"Missing {spec.env_var}."})
                     continue
 
-            t0 = time.perf_counter()
-            try:
-                text = await self._call_ai(pid, spec, selected, prompt, system_prompt, temperature, max_tokens, json_mode)
-                return {
-                    "provider": pid,
-                    "provider_name": spec.name,
-                    "model": selected,
-                    "local": spec.local,
-                    "text": text,
-                    "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
-                    "attempts": attempts,
-                }
-            except Exception as exc:
-                attempts.append({"provider": pid, "error": str(exc)})
+                probe = self._last_probe.get(pid)
+                if not probe or not probe.get("discovered_models"):
+                    disc = await self.discover_models(pid, free_only=free_only)
+                    probe = self._last_probe.get(pid, {})
+                    eligible_models = list(disc.get("models", []))
+                else:
+                    raw_models = list(probe.get("discovered_models", []))
+                    eligible_models = [m for m in raw_models if m.get("is_free")] if free_only else raw_models
 
-        raise RuntimeError(f"No live AI provider succeeded. Attempts: {attempts}")
+                selected = model if (provider_id == pid and model) else self.get_selected_model(pid)
+                model_meta = next((m for m in eligible_models if m.get("id") == selected), None) if selected else None
+
+                if req_cap and model_meta and req_cap not in (model_meta.get("capabilities") or []):
+                    selected = None
+
+                if not selected:
+                    if req_cap:
+                        cap_matches = [m for m in eligible_models if req_cap in (m.get("capabilities") or [])]
+                        if cap_matches:
+                            selected = cap_matches[0]["id"]
+                        elif eligible_models:
+                            attempts.append({"provider": pid, "error_class": "CAPABILITY_MISMATCH", "error": f"No live model matches required capability '{req_cap}'."})
+                            continue
+                    elif eligible_models:
+                        selected = eligible_models[0]["id"]
+
+                if not selected:
+                    attempts.append({"provider": pid, "error_class": "MODEL_UNAVAILABLE", "error": "No eligible live model discovered."})
+                    continue
+
+                if free_only and pid == "openrouter":
+                    free_ids = {m["id"] for m in probe.get("discovered_models", []) if m.get("is_free")}
+                    if free_ids and selected not in free_ids:
+                        attempts.append({"provider": pid, "error_class": "POLICY_BLOCKED", "error": f"Model '{selected}' is not verified $0 free-tier."})
+                        continue
+
+                t0 = time.perf_counter()
+                try:
+                    text, retries_used, resp_quota = await self._call_ai(
+                        pid,
+                        spec,
+                        selected,
+                        prompt,
+                        system_prompt,
+                        temperature,
+                        max_tokens,
+                        json_mode,
+                        cancel_event=eff_cancel,
+                    )
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if resp_quota and pid in self._last_probe:
+                        self._last_probe[pid]["quota"] = resp_quota
+                    self.vault.record_telemetry(
+                        pid,
+                        success=True,
+                        latency_ms=lat,
+                        model=selected,
+                        quota=resp_quota,
+                    )
+                    meta_caps = next((m.get("capabilities", []) for m in eligible_models if m.get("id") == selected), [])
+                    return {
+                        "request_id": rid,
+                        "provider": pid,
+                        "provider_name": spec.name,
+                        "model": selected,
+                        "local": spec.local,
+                        "capabilities": meta_caps,
+                        "text": text,
+                        "latency_ms": lat,
+                        "retries_used": retries_used,
+                        "quota": resp_quota,
+                        "attempts": attempts,
+                    }
+                except asyncio.CancelledError:
+                    self.vault.record_telemetry(pid, success=False, latency_ms=round((time.perf_counter() - t0) * 1000, 1), model=selected, error_class="CANCELLED")
+                    raise
+                except httpx.HTTPStatusError as exc:
+                    ec, _ = classify_external_error(status_code=exc.response.status_code)
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    self.vault.record_telemetry(pid, success=False, latency_ms=lat, rate_limited=(ec == "RATE_LIMITED"), model=selected, error_class=ec)
+                    attempts.append({"provider": pid, "error_class": ec, "error": f"HTTP {exc.response.status_code}"})
+                except Exception as exc:
+                    ec, _ = classify_external_error(exc=exc)
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    self.vault.record_telemetry(pid, success=False, latency_ms=lat, rate_limited=(ec == "RATE_LIMITED"), model=selected, error_class=ec)
+                    attempts.append({"provider": pid, "error_class": ec, "error": str(exc)})
+
+            raise RuntimeError(f"No live AI provider succeeded. Attempts: {attempts}")
+        finally:
+            active_request_registry.unregister(rid)
 
     async def _call_ai(
         self,
@@ -743,8 +1197,10 @@ class ExternalProviderRegistry:
         temperature: float,
         max_tokens: int,
         json_mode: bool,
-    ) -> str:
+        cancel_event: Optional[asyncio.Event] = None,
+    ) -> Tuple[str, int, Optional[Dict[str, Any]]]:
         secret = self.get_secret(pid)
+        resp_quota: Optional[Dict[str, Any]] = None
         async with httpx.AsyncClient(timeout=90.0 if pid == "ollama" else self.timeout) as client:
             if pid == "ollama":
                 payload: Dict[str, Any] = {
@@ -755,9 +1211,16 @@ class ExternalProviderRegistry:
                 }
                 if json_mode:
                     payload["format"] = "json"
-                r = await client.post(f"{self.get_ollama_url()}/api/generate", json=payload)
+                r, retries = await request_with_bounded_retry(
+                    client,
+                    "POST",
+                    f"{self.get_ollama_url()}/api/generate",
+                    cancel_event=cancel_event,
+                    max_retries=1,
+                    json=payload,
+                )
                 r.raise_for_status()
-                return (r.json().get("response") or "").strip()
+                return (r.json().get("response") or "").strip(), retries, resp_quota
 
             if pid == "gemini":
                 payload = {
@@ -766,14 +1229,18 @@ class ExternalProviderRegistry:
                 }
                 if json_mode:
                     payload["generationConfig"]["responseMimeType"] = "application/json"
-                r = await client.post(
+                r, retries = await request_with_bounded_retry(
+                    client,
+                    "POST",
                     f"{spec.base_url}/models/{model}:generateContent",
+                    cancel_event=cancel_event,
+                    max_retries=2,
                     headers={"x-goog-api-key": secret or "", "Content-Type": "application/json"},
                     json=payload,
                 )
                 r.raise_for_status()
                 parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                return "".join(p.get("text", "") for p in parts).strip()
+                return "".join(p.get("text", "") for p in parts).strip(), retries, resp_quota
 
             url = (
                 f"{spec.base_url}/chat/completions"
@@ -784,8 +1251,12 @@ class ExternalProviderRegistry:
             if pid == "openrouter":
                 headers["HTTP-Referer"] = "http://127.0.0.1:3002"
                 headers["X-Title"] = "Creator Engine"
-            r = await client.post(
+            r, retries = await request_with_bounded_retry(
+                client,
+                "POST",
                 url,
+                cancel_event=cancel_event,
+                max_retries=2,
                 headers=headers,
                 json={
                     "model": model,
@@ -795,7 +1266,192 @@ class ExternalProviderRegistry:
                 },
             )
             r.raise_for_status()
-            return (r.json()["choices"][0]["message"]["content"] or "").strip()
+            if pid == "groq" and r.headers.get("x-ratelimit-remaining-requests"):
+                rem_r = r.headers.get("x-ratelimit-remaining-requests", "n/a")
+                lim_r = r.headers.get("x-ratelimit-limit-requests", "n/a")
+                rem_t = r.headers.get("x-ratelimit-remaining-tokens")
+                resp_quota = {
+                    "label": "Rate Limit (Req/Tok)",
+                    "used": f"{rem_r} req" + (f" · {rem_t} tok" if rem_t else ""),
+                    "limit": str(lim_r),
+                    "cost": "Free/Usage",
+                }
+            return (r.json()["choices"][0]["message"]["content"] or "").strip(), retries, resp_quota
+
+    async def diagnose_provider(self, provider_id: str) -> Dict[str, Any]:
+        """Run structured connection diagnostics for a single provider."""
+        res = await self.test_provider(provider_id)
+        checks = {
+            "policy_allowed": not res.get("policy_disabled", False),
+            "offline_allowed": not (self.get_settings().get("offline_mode") and not res.get("local")),
+            "credential_configured": bool(res.get("configured")),
+            "endpoint_reachable": res.get("status") in ("connected", "ready"),
+            "models_discovered": len(res.get("discovered_models") or []),
+            "quota_available": bool(res.get("quota")),
+        }
+        return {
+            **res,
+            "ok": res.get("status") in ("connected", "ready"),
+            "checks": checks,
+        }
+
+    async def diagnose_all(self) -> Dict[str, Any]:
+        """Run safe sequential diagnostics across all 13 registered providers."""
+        reports: List[Dict[str, Any]] = []
+        for pid in PROVIDER_DEFINITIONS.keys():
+            reports.append(await self.diagnose_provider(pid))
+        healthy = sum(1 for r in reports if r["ok"])
+        return {
+            "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "total_providers": len(reports),
+            "healthy_count": healthy,
+            "offline_mode": bool(self.get_settings().get("offline_mode", False)),
+            "free_only_mode": bool(self.get_settings().get("free_only_mode", True)),
+            "reports": reports,
+        }
+
+    def get_usage_summary(self) -> Dict[str, Any]:
+        """Return persisted non-secret request telemetry & latest quota snapshots."""
+        telem = self.vault.get_telemetry()
+        items = []
+        for pid, spec in PROVIDER_DEFINITIONS.items():
+            t = telem.get(pid, {})
+            probe = self._last_probe.get(pid, {})
+            items.append({
+                "id": pid,
+                "name": spec.name,
+                "category": spec.category,
+                "requests": int(t.get("requests", 0)),
+                "successes": int(t.get("successes", 0)),
+                "errors": int(t.get("errors", 0)),
+                "rate_limited": int(t.get("rate_limited", 0)),
+                "last_latency_ms": t.get("last_latency_ms"),
+                "last_model": t.get("last_model"),
+                "last_error_class": t.get("last_error_class"),
+                "last_used_at": t.get("last_used_at"),
+                "quota": probe.get("quota") or t.get("last_quota"),
+            })
+        return {
+            "providers": items,
+            "active_requests": active_request_registry.active_ids(),
+        }
+
+    async def fetch_google_fonts_live(self, query: str = "", limit: int = 25) -> Dict[str, Any]:
+        """Fetch live Google Fonts Developer API metadata when key & network active, or report TypeVault fallback."""
+        from engines.media.font_library import list_catalog_fonts
+
+        q = (query or "").strip()
+        offline = bool(self.get_settings().get("offline_mode", False))
+        secret = self.get_secret("google_fonts")
+        if offline or not secret:
+            fallback = list_catalog_fonts(query=q)
+            return {
+                "source": "typevault_offline_catalog",
+                "live_api": False,
+                "reason": "Offline Mode active" if offline else "GOOGLE_FONTS_API_KEY not set; using curated 65-family TypeVault catalog.",
+                "total_count": fallback["totalCatalogCount"],
+                "items": fallback["fonts"][:limit],
+            }
+
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            r, _ = await request_with_bounded_retry(
+                client,
+                "GET",
+                PROVIDER_DEFINITIONS["google_fonts"].base_url,
+                max_retries=1,
+                params={"key": secret, "sort": "popularity"},
+            )
+            r.raise_for_status()
+            items = r.json().get("items", [])
+            if q:
+                ql = q.lower()
+                items = [it for it in items if ql in str(it.get("family", "")).lower() or ql in str(it.get("category", "")).lower()]
+            return {
+                "source": "google_fonts_developer_api",
+                "live_api": True,
+                "reason": None,
+                "total_count": len(items),
+                "items": [
+                    {
+                        "family": it.get("family"),
+                        "category": it.get("category"),
+                        "variants": it.get("variants", []),
+                        "subsets": it.get("subsets", []),
+                        "version": it.get("version"),
+                    }
+                    for it in items[:limit]
+                ],
+            }
+
+    async def list_elevenlabs_voices(self) -> Dict[str, Any]:
+        """List authenticated ElevenLabs voices or fail closed when unconfigured/offline."""
+        if self.is_disabled("elevenlabs"):
+            raise RuntimeError("ElevenLabs is paused while Offline Mode is enabled.")
+        secret = self.get_secret("elevenlabs")
+        if not secret:
+            raise RuntimeError("Missing ELEVENLABS_API_KEY in encrypted local vault.")
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            r, _ = await request_with_bounded_retry(
+                client,
+                "GET",
+                f"{PROVIDER_DEFINITIONS['elevenlabs'].base_url}/voices",
+                max_retries=1,
+                headers={"xi-api-key": secret},
+            )
+            r.raise_for_status()
+            voices = [
+                {
+                    "voice_id": v.get("voice_id"),
+                    "name": v.get("name"),
+                    "category": v.get("category"),
+                    "preview_url": v.get("preview_url"),
+                }
+                for v in r.json().get("voices", [])
+                if v.get("voice_id")
+            ]
+            return {"voices": voices, "count": len(voices)}
+
+    async def synthesize_elevenlabs_tts(
+        self,
+        text: str,
+        voice_id: str,
+        out_path: str,
+        model_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Synthesize voiceover audio via ElevenLabs API cleanly and save MP3 bytes."""
+        import re
+        if not re.match(r"^[A-Za-z0-9_-]{4,64}$", (voice_id or "").strip()):
+            raise ValueError("Invalid ElevenLabs voice_id format.")
+        if self.is_disabled("elevenlabs"):
+            raise RuntimeError("ElevenLabs is paused while Offline Mode is enabled.")
+        secret = self.get_secret("elevenlabs")
+        if not secret:
+            raise RuntimeError("Missing ELEVENLABS_API_KEY in encrypted local vault.")
+        eff_model = model_id or self.get_selected_model("elevenlabs") or "eleven_multilingual_v2"
+        t0 = time.perf_counter()
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r, _ = await request_with_bounded_retry(
+                client,
+                "POST",
+                f"{PROVIDER_DEFINITIONS['elevenlabs'].base_url}/text-to-speech/{voice_id}",
+                max_retries=1,
+                headers={"xi-api-key": secret, "Accept": "audio/mpeg", "Content-Type": "application/json"},
+                json={"text": text, "model_id": eff_model},
+            )
+            r.raise_for_status()
+            os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+            with open(out_path, "wb") as fh:
+                fh.write(r.content)
+        lat = round((time.perf_counter() - t0) * 1000, 1)
+        self.vault.record_telemetry("elevenlabs", success=True, latency_ms=lat, model=eff_model)
+        return {
+            "provider": "elevenlabs",
+            "model_id": eff_model,
+            "voice_id": voice_id,
+            "file_size_bytes": len(r.content),
+            "latency_ms": lat,
+            "local_path": out_path,
+        }
 
 
 external_provider_registry = ExternalProviderRegistry()

@@ -22,23 +22,35 @@ from urllib.parse import urlparse
 
 import httpx
 
-from engines.intelligence.external_providers import ExternalProviderRegistry, external_provider_registry
+from engines.intelligence.external_providers import (
+    ExternalProviderRegistry,
+    external_provider_registry,
+    request_with_bounded_retry,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _PIXABAY_CACHE_TTL_SECONDS = 24 * 60 * 60  # 24 hours per Pixabay API guideline
 _MAX_IMPORT_BYTES = 25 * 1024 * 1024
 
 
+def _storage_base() -> Path:
+    try:
+        from app.config.settings import settings
+        return Path(settings.MEDIA_STORAGE_ROOT)
+    except Exception:
+        return _REPO_ROOT / "storage"
+
+
 def _cache_dir() -> Path:
     env_dir = os.getenv("EXTERNAL_CACHE_DIR", "").strip()
-    d = Path(env_dir) if env_dir else (_REPO_ROOT / "storage" / "cache" / "external")
+    d = Path(env_dir) if env_dir else (_storage_base() / "cache" / "external")
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def _imports_dir() -> Path:
     env_dir = os.getenv("EXTERNAL_IMPORTS_DIR", "").strip()
-    d = Path(env_dir) if env_dir else (_REPO_ROOT / "storage" / "cache" / "imports")
+    d = Path(env_dir) if env_dir else (_storage_base() / "cache" / "imports")
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -208,7 +220,14 @@ class ExternalAssetService:
             params["license_type"] = "commercial"
         try:
             async with httpx.AsyncClient(timeout=12.0) as client:
-                r = await client.get(f"https://api.openverse.org/v1/{kind}/", params=params, headers={"User-Agent": "CreatorEngine/1.0"})
+                r, _ = await request_with_bounded_retry(
+                    client,
+                    "GET",
+                    f"https://api.openverse.org/v1/{kind}/",
+                    max_retries=1,
+                    params=params,
+                    headers={"User-Agent": "CreatorEngine/1.0"},
+                )
                 if r.status_code != 200:
                     return {"items": [], "error": f"Openverse {kind} HTTP {r.status_code}"}
                 items = []
@@ -278,13 +297,23 @@ class ExternalAssetService:
     async def _search_unsplash(self, query: str, api_key: str, page: int, per_page: int) -> Dict[str, Any]:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                r = await client.get(
+                r, _ = await request_with_bounded_retry(
+                    client,
+                    "GET",
                     "https://api.unsplash.com/search/photos",
+                    max_retries=1,
                     params={"query": query, "page": page, "per_page": per_page},
                     headers={"Authorization": f"Client-ID {api_key}", "Accept-Version": "v1"},
                 )
                 if r.status_code != 200:
                     return {"items": [], "status": {"status": "error", "count": 0, "message": f"Unsplash HTTP {r.status_code}"}}
+                rem = r.headers.get("X-Ratelimit-Remaining")
+                if rem is not None:
+                    self.registry.vault.record_telemetry(
+                        "unsplash",
+                        success=True,
+                        quota={"label": "Rate Limit", "used": f"{rem} left", "limit": r.headers.get("X-Ratelimit-Limit", "50/hr"), "cost": "$0.00"},
+                    )
                 items = []
                 for row in r.json().get("results", []):
                     user = row.get("user") or {}
@@ -338,9 +367,22 @@ class ExternalAssetService:
         endpoint = "https://pixabay.com/api/" if kind == "image" else "https://pixabay.com/api/videos/"
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                r = await client.get(endpoint, params={"key": api_key, "q": query, "page": page, "per_page": per_page, "safesearch": "true"})
+                r, _ = await request_with_bounded_retry(
+                    client,
+                    "GET",
+                    endpoint,
+                    max_retries=1,
+                    params={"key": api_key, "q": query, "page": page, "per_page": per_page, "safesearch": "true"},
+                )
                 if r.status_code != 200:
                     return {"items": [], "error": f"Pixabay {kind} HTTP {r.status_code}", "cached": False}
+                rem = r.headers.get("X-RateLimit-Remaining")
+                if rem is not None:
+                    self.registry.vault.record_telemetry(
+                        "pixabay",
+                        success=True,
+                        quota={"label": "Rate Limit (24h cached)", "used": f"{rem} left", "limit": r.headers.get("X-RateLimit-Limit", "100/60s"), "cost": "$0.00"},
+                    )
                 items = []
                 for row in r.json().get("hits", []):
                     if kind == "video":

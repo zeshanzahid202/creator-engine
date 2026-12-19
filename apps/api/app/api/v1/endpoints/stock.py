@@ -26,7 +26,7 @@ from app.core.dependencies import (
     get_user_workspace_role,
     resolve_workspace_project_id,
 )
-from app.core.storage_security import resolve_safe_storage_path
+from app.core.storage_security import resolve_safe_storage_path, to_relative_storage_path
 from app.models.projects import MediaAsset
 from app.schemas.common import APIResponse
 from engines.media.stock_library import get_stock_item, list_stock_items, materialize_stock_asset
@@ -95,7 +95,7 @@ async def import_stock_to_workspace(
     dest_path = resolve_safe_storage_path(dest_dir, dest_name)
     shutil.copy2(cached, dest_path)
 
-    rel_storage = os.path.relpath(dest_path, settings.MEDIA_STORAGE_ROOT).replace("\\", "/")
+    rel_storage = to_relative_storage_path(dest_path, settings.MEDIA_STORAGE_ROOT)
     size_bytes = os.path.getsize(dest_path)
 
     asset = MediaAsset(

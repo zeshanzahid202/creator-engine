@@ -439,7 +439,7 @@ async def generate_structured_copy(
                     error_class="UNCONFIGURED",
                 )
             try:
-                res = await reg.generate_text(
+                res = await reg.generate_live(
                     prompt=prompt,
                     system_prompt="Respond ONLY with valid JSON: {title, body, hooks, hashtags}.",
                     provider_id=target_pid,

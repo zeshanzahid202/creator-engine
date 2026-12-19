@@ -7,12 +7,13 @@ Routes:
 
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 import uuid
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,10 +25,14 @@ from app.core.dependencies import (
     get_user_workspace_role,
     resolve_workspace_project_id,
 )
-from app.core.storage_security import resolve_safe_storage_path
+from app.core.storage_security import resolve_safe_storage_path, to_relative_storage_path
 from app.models.projects import MediaAsset
 from app.schemas.common import APIResponse
-from engines.intelligence.external_providers import PROVIDER_DEFINITIONS, external_provider_registry
+from engines.intelligence.external_providers import (
+    PROVIDER_DEFINITIONS,
+    active_request_registry,
+    external_provider_registry,
+)
 from engines.media.external_assets import external_asset_service
 
 providers_router = APIRouter()
@@ -43,6 +48,8 @@ class ProviderSettingsRequest(BaseModel):
     workspace_id: str
     offline_mode: Optional[bool] = None
     free_only_mode: Optional[bool] = None
+    ollama_base_url: Optional[str] = None
+    active_ai_provider: Optional[str] = None
     ai_fallback_order: Optional[List[str]] = None
     selected_models: Optional[Dict[str, str]] = None
 
@@ -56,6 +63,16 @@ class LiveGenerateRequest(BaseModel):
     temperature: float = Field(default=0.4, ge=0.0, le=1.5)
     max_tokens: int = Field(default=384, ge=16, le=2048)
     json_mode: bool = False
+    required_capability: Optional[str] = None
+    request_id: Optional[str] = None
+
+
+class ElevenLabsTtsRequest(BaseModel):
+    workspace_id: str
+    project_id: Optional[str] = None
+    voice_id: str = Field(..., min_length=4, max_length=64)
+    text: str = Field(..., min_length=2, max_length=2500)
+    model_id: Optional[str] = None
 
 
 class ExternalImportRequest(BaseModel):
@@ -160,15 +177,158 @@ async def discover_provider_models(
     return APIResponse(data=res)
 
 
-@providers_router.post("/ai/generate", response_model=APIResponse[Dict[str, Any]], summary="Generate Real AI Output via Live Provider Discovery")
-async def generate_live_ai(
-    req: LiveGenerateRequest,
+@providers_router.get("/usage", response_model=APIResponse[Dict[str, Any]], summary="Get Provider Usage Telemetry & Quota Snapshots")
+async def get_provider_usage(user: AuthenticatedUser = Depends(get_current_user)):
+    _ = user
+    return APIResponse(data=external_provider_registry.get_usage_summary())
+
+
+@providers_router.post("/diagnostics", response_model=APIResponse[Dict[str, Any]], summary="Run Full 13-Provider Diagnostics")
+async def run_all_provider_diagnostics(
+    workspace_id: str = Query(...),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    return APIResponse(data=await external_provider_registry.diagnose_all())
+
+
+@providers_router.get("/requests/active", response_model=APIResponse[Dict[str, Any]], summary="List In-Flight Cancellable Requests")
+async def list_active_requests(user: AuthenticatedUser = Depends(get_current_user)):
+    _ = user
+    return APIResponse(data={"active_requests": active_request_registry.active_ids()})
+
+
+@providers_router.post("/requests/{request_id}/cancel", response_model=APIResponse[Dict[str, Any]], summary="Cancel an In-Flight AI/Provider Request")
+async def cancel_active_request(
+    request_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    _ = user
+    cancelled = active_request_registry.cancel(request_id)
+    return APIResponse(data={"request_id": request_id, "cancelled": cancelled})
+
+
+@providers_router.get("/google-fonts/live", response_model=APIResponse[Dict[str, Any]], summary="Search Google Fonts API (Fallback to TypeVault 65-Family Catalog)")
+async def live_google_fonts_search(
+    q: str = Query(default="", max_length=100),
+    limit: int = Query(default=25, ge=1, le=100),
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    _ = user
+    try:
+        data = await external_provider_registry.fetch_google_fonts_live(query=q, limit=limit)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Google Fonts lookup failed: {exc}") from exc
+    return APIResponse(data=data)
+
+
+@providers_router.get("/elevenlabs/voices", response_model=APIResponse[Dict[str, Any]], summary="List Authenticated ElevenLabs Voices")
+async def list_elevenlabs_voices_endpoint(
+    workspace_id: str = Query(...),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    try:
+        return APIResponse(data=await external_provider_registry.list_elevenlabs_voices())
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"ElevenLabs voice listing failed: {exc}") from exc
+
+
+@providers_router.post("/elevenlabs/tts", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Synthesize ElevenLabs Voiceover Audio to Workspace")
+async def synthesize_elevenlabs_endpoint(
+    req: ElevenLabsTtsRequest,
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     role = await get_user_workspace_role(req.workspace_id, user, db)
     if role not in ("owner", "admin", "editor"):
         raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    proj_id = await resolve_workspace_project_id(req.workspace_id, req.project_id, user.user_id, db)
+
+    dest_dir = resolve_safe_storage_path(settings.STORAGE_UPLOADS, req.workspace_id)
+    os.makedirs(dest_dir, exist_ok=True)
+    asset_id = str(uuid.uuid4())
+    fname = f"voice_{asset_id[:8]}.mp3"
+    dest_path = resolve_safe_storage_path(dest_dir, fname)
+
+    try:
+        tts_res = await external_provider_registry.synthesize_elevenlabs_tts(
+            text=req.text,
+            voice_id=req.voice_id,
+            out_path=dest_path,
+            model_id=req.model_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"ElevenLabs synthesis failed: {exc}") from exc
+
+    rel_storage = to_relative_storage_path(dest_path, settings.MEDIA_STORAGE_ROOT)
+    media = MediaAsset(
+        id=asset_id,
+        workspace_id=req.workspace_id,
+        project_id=proj_id,
+        uploaded_by_id=user.user_id,
+        file_name=fname,
+        file_path=rel_storage,
+        mime_type="audio/mpeg",
+        file_size_bytes=tts_res["file_size_bytes"],
+        status="ready",
+        rights_confirmed=True,
+    )
+    db.add(media)
+    await db.commit()
+    return APIResponse(
+        data={
+            **tts_res,
+            "id": asset_id,
+            "stream_url": f"/api/v1/media/{asset_id}/stream",
+        }
+    )
+
+
+@providers_router.post("/{provider_id}/diagnose", response_model=APIResponse[Dict[str, Any]], summary="Run Structured Diagnostics on One Provider")
+async def diagnose_one_provider(
+    provider_id: str,
+    workspace_id: str = Query(...),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    try:
+        res = await external_provider_registry.diagnose_provider(provider_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return APIResponse(data=res)
+
+
+@providers_router.post("/ai/generate", response_model=APIResponse[Dict[str, Any]], summary="Generate Real AI Output via Live Provider Discovery")
+async def generate_live_ai(
+    req: LiveGenerateRequest,
+    request: Request,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    rid, cancel_ev = active_request_registry.register(request_id=req.request_id, task=asyncio.current_task())
+
+    async def _watch_disconnect():
+        while not cancel_ev.is_set():
+            if await request.is_disconnected():
+                active_request_registry.cancel(rid)
+                break
+            await asyncio.sleep(0.25)
+
+    watcher = asyncio.create_task(_watch_disconnect())
     try:
         res = await external_provider_registry.generate_live(
             prompt=req.prompt,
@@ -178,9 +338,18 @@ async def generate_live_ai(
             temperature=req.temperature,
             max_tokens=req.max_tokens,
             json_mode=req.json_mode,
+            required_capability=req.required_capability,
+            request_id=rid,
+            cancel_event=cancel_ev,
         )
+    except asyncio.CancelledError as exc:
+        raise HTTPException(status_code=499 if hasattr(status, "HTTP_499_CLIENT_CLOSED_REQUEST") else 400, detail="AI request cancelled.") from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    finally:
+        cancel_ev.set()
+        watcher.cancel()
+        active_request_registry.unregister(rid)
     return APIResponse(data=res)
 
 
@@ -242,7 +411,7 @@ async def import_external_asset(
     dest_name = f"ext_{asset_id[:8]}_{downloaded['file_name']}"
     dest_path = resolve_safe_storage_path(dest_dir, dest_name)
     shutil.move(downloaded["local_path"], dest_path)
-    rel_storage = os.path.relpath(dest_path, settings.MEDIA_STORAGE_ROOT).replace("\\", "/")
+    rel_storage = to_relative_storage_path(dest_path, settings.MEDIA_STORAGE_ROOT)
 
     media = MediaAsset(
         id=asset_id,

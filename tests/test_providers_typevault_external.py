@@ -11,12 +11,16 @@ Does NOT touch protected `storage/unierax.db`.
 
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -26,7 +30,10 @@ from engines.intelligence.vault import CredentialVault, mask_secret
 from engines.intelligence.external_providers import (
     PROVIDER_DEFINITIONS,
     ExternalProviderRegistry,
+    active_request_registry,
     filter_verified_free_models,
+    infer_model_capabilities,
+    request_with_bounded_retry,
 )
 from engines.media.external_assets import PixabayCache, _append_unsplash_utm, _validate_external_url
 from engines.media.typevault import (
@@ -166,11 +173,198 @@ class ReconciliationBridgeTests(unittest.IsolatedAsyncioTestCase):
 
                 with self.assertRaises(AIProviderUnavailableError):
                     await generate_structured_copy("Reconcile Check", "Test fail-closed", mode="groq")
+
+                # Mocked end-to-end groq routing through generate_structured_copy -> generate_live
+                v.set_secret("groq", "gsk_reconcile_mock_key_123456")
+
+                def _mock_handler(request: httpx.Request) -> httpx.Response:
+                    u = str(request.url)
+                    if "api.groq.com/openai/v1/models" in u:
+                        return httpx.Response(200, json={"data": [{"id": "llama-3.3-70b-versatile", "active": True}]})
+                    if "api.groq.com/openai/v1/chat/completions" in u:
+                        return httpx.Response(
+                            200,
+                            headers={"x-ratelimit-remaining-requests": "29", "x-ratelimit-limit-requests": "30"},
+                            json={
+                                "choices": [
+                                    {
+                                        "message": {
+                                            "content": '{"title": "Bridge Copy", "body": "Unified ecosystem", "hooks": ["Hook 1"], "hashtags": ["#bridge"]}'
+                                        }
+                                    }
+                                ]
+                            },
+                        )
+                    return httpx.Response(404, json={"error": "unmocked"})
+
+                transport = httpx.MockTransport(_mock_handler)
+                real_async_client = httpx.AsyncClient
+
+                def _client_factory(*args, **kwargs):
+                    kwargs["transport"] = transport
+                    return real_async_client(*args, **kwargs)
+
+                with patch("engines.intelligence.external_providers.httpx.AsyncClient", side_effect=_client_factory):
+                    copy_res = await generate_structured_copy("Reconcile Bridge", "Test mocked groq bridge", mode="groq")
+                    self.assertEqual(copy_res["title"], "Bridge Copy")
+                    self.assertEqual(copy_res["body"], "Unified ecosystem")
+                    self.assertTrue(copy_res["generation_mode"].startswith("groq:"))
             finally:
                 if prev_vdir is None:
                     os.environ.pop("PROVIDER_VAULT_DIR", None)
                 else:
                     os.environ["PROVIDER_VAULT_DIR"] = prev_vdir
+
+
+class Part02ProviderEcosystemTests(unittest.IsolatedAsyncioTestCase):
+    async def test_capability_inference_bounded_retry_and_cancellation(self):
+        gemini_caps = infer_model_capabilities("gemini", {"id": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]})
+        self.assertIn("vision", gemini_caps)
+        self.assertIn("json_mode", gemini_caps)
+
+        or_filtered = filter_verified_free_models(
+            "openrouter",
+            [
+                {
+                    "id": "qwen/qwen-2.5-vl-7b:free",
+                    "pricing": {"prompt": "0", "completion": "0"},
+                    "architecture": {"input_modalities": ["text", "image"]},
+                }
+            ],
+        )
+        self.assertEqual(len(or_filtered), 1)
+        self.assertIn("vision", or_filtered[0]["capabilities"])
+
+        attempts = {"count": 0}
+
+        def _retry_handler(_req: httpx.Request) -> httpx.Response:
+            attempts["count"] += 1
+            if attempts["count"] < 3:
+                return httpx.Response(429, headers={"Retry-After": "0.1"}, json={"error": "rate_limited"})
+            return httpx.Response(200, json={"ok": True})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(_retry_handler)) as client:
+            resp, retries = await request_with_bounded_retry(client, "GET", "https://example.invalid/ping", max_retries=2, base_backoff=0.05)
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(retries, 2)
+            self.assertEqual(attempts["count"], 3)
+
+        rid, ev = active_request_registry.register("test_cancel_req_1")
+        try:
+            async def _always_429(_req: httpx.Request) -> httpx.Response:
+                active_request_registry.cancel(rid)
+                return httpx.Response(429, headers={"Retry-After": "1.0"})
+
+            async with httpx.AsyncClient(transport=httpx.MockTransport(_always_429)) as client:
+                with self.assertRaises(asyncio.CancelledError):
+                    await request_with_bounded_retry(client, "GET", "https://example.invalid/slow", cancel_event=ev, max_retries=2, base_backoff=0.5)
+        finally:
+            active_request_registry.unregister(rid)
+
+    async def test_diagnostics_routing_usage_fonts_and_elevenlabs(self):
+        with tempfile.TemporaryDirectory() as td:
+            vault = CredentialVault(storage_dir=Path(td))
+            vault.set_secret("groq", "gsk_mock_key_0001")
+            vault.set_secret("elevenlabs", "el_mock_key_0001")
+            vault.set_secret("google_fonts", "gf_mock_key_0001")
+            vault.update_settings({"free_only_mode": True, "offline_mode": False, "active_ai_provider": "groq"})
+            reg = ExternalProviderRegistry(vault=vault, timeout=5.0)
+
+            def _mock_router(request: httpx.Request) -> httpx.Response:
+                u = str(request.url)
+                if "127.0.0.1:11434" in u:
+                    raise httpx.ConnectError("Ollama not running in test")
+                if "api.groq.com/openai/v1/models" in u:
+                    return httpx.Response(
+                        200,
+                        json={
+                            "data": [
+                                {"id": "llama-3.3-70b-versatile", "active": True},
+                                {"id": "llama-3.2-11b-vision-preview", "active": True},
+                            ]
+                        },
+                    )
+                if "api.groq.com/openai/v1/chat/completions" in u:
+                    body = request.content.decode("utf-8")
+                    self.assertIn("llama-3.2-11b-vision-preview", body)
+                    return httpx.Response(
+                        200,
+                        headers={"x-ratelimit-remaining-requests": "25", "x-ratelimit-limit-requests": "30"},
+                        json={"choices": [{"message": {"content": "Vision-capable reply"}}]},
+                    )
+                if "openrouter.ai/api/v1/models" in u:
+                    return httpx.Response(200, json={"data": [{"id": "meta-llama/llama-3.3-70b-instruct:free", "pricing": {"prompt": "0", "completion": "0"}}]})
+                if "api.elevenlabs.io/v1/user/subscription" in u:
+                    return httpx.Response(200, json={"tier": "free", "character_count": 120, "character_limit": 10000})
+                if "api.elevenlabs.io/v1/models" in u:
+                    return httpx.Response(200, json=[{"model_id": "eleven_multilingual_v2", "name": "Multilingual v2", "can_do_text_to_speech": True}])
+                if "api.elevenlabs.io/v1/voices" in u:
+                    return httpx.Response(200, json={"voices": [{"voice_id": "JBFqnCBsd6RMkjVDRZzb", "name": "George", "category": "premade"}]})
+                if "api.elevenlabs.io/v1/text-to-speech/" in u:
+                    return httpx.Response(200, content=b"ID3MOCKMP3DATA001", headers={"content-type": "audio/mpeg"})
+                if "googleapis.com/webfonts/v1/webfonts" in u:
+                    return httpx.Response(200, json={"items": [{"family": "Space Grotesk", "category": "sans-serif", "variants": ["regular", "700"], "subsets": ["latin"]}]})
+                if "api.openverse.org" in u:
+                    return httpx.Response(200, json={"results": []})
+                if "api.iconify.design" in u:
+                    return httpx.Response(200, json={"mdi": {"name": "Material Design Icons", "total": 7000}})
+                if "lottie.host" in u or "lottiefiles.com" in u or "unpkg.com" in u:
+                    return httpx.Response(200, json={"status": "ok"})
+                return httpx.Response(200, json={"ok": True})
+
+            transport = httpx.MockTransport(_mock_router)
+            real_async_client = httpx.AsyncClient
+
+            def _client_factory(*args, **kwargs):
+                kwargs["transport"] = transport
+                return real_async_client(*args, **kwargs)
+
+            with patch("engines.intelligence.external_providers.httpx.AsyncClient", side_effect=_client_factory):
+                # Capability-aware live generation + telemetry
+                gen = await reg.generate_live("Analyze visual layout", required_capability="vision")
+                self.assertEqual(gen["provider"], "groq")
+                self.assertEqual(gen["model"], "llama-3.2-11b-vision-preview")
+                self.assertEqual(gen["text"], "Vision-capable reply")
+
+                usage = reg.get_usage_summary()
+                groq_u = next(p for p in usage["providers"] if p["id"] == "groq")
+                self.assertGreaterEqual(groq_u["requests"], 1)
+                self.assertIn("25 req", groq_u["quota"]["used"])
+
+                # 13-provider diagnostics
+                diag = await reg.diagnose_all()
+                self.assertEqual(diag["total_providers"], len(PROVIDER_DEFINITIONS))
+                self.assertEqual(diag["total_providers"], 13)
+                pexels_diag = next(r for r in diag["reports"] if r["id"] == "pexels")
+                self.assertFalse(pexels_diag["checks"]["policy_allowed"])
+                ollama_diag = next(r for r in diag["reports"] if r["id"] == "ollama")
+                self.assertEqual(ollama_diag["optional"], True)
+
+                # Google Fonts live & TypeVault fallback
+                gf_live = await reg.fetch_google_fonts_live(query="Space", limit=5)
+                self.assertTrue(gf_live["live_api"])
+                self.assertEqual(gf_live["items"][0]["family"], "Space Grotesk")
+
+                vault.update_settings({"offline_mode": True})
+                gf_off = await reg.fetch_google_fonts_live(query="Inter", limit=5)
+                self.assertFalse(gf_off["live_api"])
+                self.assertEqual(gf_off["source"], "typevault_offline_catalog")
+
+                # ElevenLabs fail-closed when offline, then live when online
+                with self.assertRaises(RuntimeError):
+                    await reg.list_elevenlabs_voices()
+
+                vault.update_settings({"offline_mode": False})
+                voices = await reg.list_elevenlabs_voices()
+                self.assertEqual(voices["voices"][0]["name"], "George")
+
+                with self.assertRaises(ValueError):
+                    await reg.synthesize_elevenlabs_tts("Hi", "../../bad", str(Path(td) / "bad.mp3"))
+
+                out_mp3 = Path(td) / "voice.mp3"
+                tts = await reg.synthesize_elevenlabs_tts("Welcome to Creator Engine", "JBFqnCBsd6RMkjVDRZzb", str(out_mp3))
+                self.assertTrue(out_mp3.exists())
+                self.assertEqual(tts["file_size_bytes"], len(b"ID3MOCKMP3DATA001"))
 
 
 if __name__ == "__main__":

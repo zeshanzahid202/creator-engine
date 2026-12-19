@@ -51,11 +51,13 @@ def test_playwright_studio_dist_headless_smoke(tmp_path):
 
         console_errors: list[str] = []
         page_errors: list[str] = []
+        failed_requests: list[tuple[str, str]] = []
         with sync_playwright() as p:
             browser = p.chromium.launch(channel=channel, headless=True)
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: page_errors.append(str(e)))
+            page.on("requestfailed", lambda r: failed_requests.append((r.url, str(r.failure or ""))))
             # Bind & close an unused ephemeral port so static bundle smoke never collides with a host API on :8000
             import socket
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -68,11 +70,23 @@ def test_playwright_studio_dist_headless_smoke(tmp_path):
             assert page.evaluate("document.documentElement.getAttribute('data-theme')") == "light"
             page.get_by_role("button", name="Dark Mode").click()
             assert page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark"
+            page.wait_for_timeout(300)
             browser.close()
 
         assert not page_errors, f"Uncaught JS errors: {page_errors}"
-        # Ignore API offline health ping fetch failure when API server isn't attached in static smoke
-        unexpected_console = [e for e in console_errors if "127.0.0.1:8000" not in e and "Failed to fetch" not in e and "ERR_CONNECTION_REFUSED" not in e]
+        non_closed_api_failures = [
+            (url, err) for (url, err) in failed_requests
+            if not url.startswith(f"http://127.0.0.1:{closed_api_port}/")
+        ]
+        assert not non_closed_api_failures, f"Unexpected failed network requests: {non_closed_api_failures}"
+        # Only tolerate browser console resource errors caused directly by the intentional closed offline apiBase port
+        unexpected_console = [
+            e for e in console_errors
+            if "127.0.0.1:8000" not in e
+            and "Failed to fetch" not in e
+            and "ERR_CONNECTION_REFUSED" not in e
+            and not (failed_requests and not non_closed_api_failures and "Failed to load resource: net::ERR_FAILED" in e)
+        ]
         assert not unexpected_console, f"Unexpected console errors: {unexpected_console}"
     finally:
         proc.terminate()

@@ -758,6 +758,8 @@ export class CreatorEngineClient {
       settings: {
         offline_mode: boolean;
         free_only_mode: boolean;
+        ollama_base_url?: string;
+        active_ai_provider?: string;
         ai_fallback_order: string[];
         selected_models: Record<string, string>;
         disabled_providers: string[];
@@ -769,6 +771,8 @@ export class CreatorEngineClient {
     workspace_id: string;
     offline_mode?: boolean;
     free_only_mode?: boolean;
+    ollama_base_url?: string;
+    active_ai_provider?: string;
     ai_fallback_order?: string[];
     selected_models?: Record<string, string>;
   }) {
@@ -792,44 +796,122 @@ export class CreatorEngineClient {
     );
   }
 
-  testExternalProvider(providerId: string, workspaceId: string) {
+  testExternalProvider(providerId: string, workspaceId: string, signal?: AbortSignal) {
     return this.request<Record<string, unknown>>(
       `/providers/${encodeURIComponent(providerId)}/test?workspace_id=${encodeURIComponent(workspaceId)}`,
-      { method: "POST" }
+      { method: "POST", signal }
     );
   }
 
-  discoverProviderModels(providerId: string, workspaceId: string, freeOnly?: boolean) {
+  discoverProviderModels(providerId: string, workspaceId: string, freeOnly?: boolean, signal?: AbortSignal) {
     const fo = freeOnly === undefined ? "" : `&free_only=${String(freeOnly)}`;
     return this.request<{
       provider_id: string;
       status: string;
       free_only: boolean;
       total_count: number;
-      models: Array<{ id: string; name: string; is_free: boolean; pricing_label: string; context_length?: number; size_mb?: number }>;
+      models: Array<{
+        id: string;
+        name: string;
+        is_free: boolean;
+        pricing_label: string;
+        capabilities?: string[];
+        context_length?: number;
+        size_mb?: number;
+      }>;
       error?: string;
-    }>(`/providers/${encodeURIComponent(providerId)}/models?workspace_id=${encodeURIComponent(workspaceId)}${fo}`);
+    }>(`/providers/${encodeURIComponent(providerId)}/models?workspace_id=${encodeURIComponent(workspaceId)}${fo}`, { signal });
   }
 
-  generateLiveAI(payload: {
-    workspace_id: string;
-    prompt: string;
-    system_prompt?: string;
-    provider_id?: string | null;
-    model?: string | null;
-    temperature?: number;
-    max_tokens?: number;
-    json_mode?: boolean;
-  }) {
+  generateLiveAI(
+    payload: {
+      workspace_id: string;
+      prompt: string;
+      system_prompt?: string;
+      provider_id?: string | null;
+      model?: string | null;
+      temperature?: number;
+      max_tokens?: number;
+      json_mode?: boolean;
+      required_capability?: string | null;
+      request_id?: string;
+    },
+    signal?: AbortSignal
+  ) {
     return this.request<{
+      request_id?: string;
       provider: string;
       provider_name: string;
       model: string;
       local: boolean;
+      capabilities?: string[];
       text: string;
       latency_ms: number;
-      attempts: Array<{ provider: string; error: string }>;
+      retries_used?: number;
+      quota?: { label: string; used: string; limit: string; cost: string };
+      attempts: Array<{ provider: string; error: string; error_class?: string }>;
     }>("/providers/ai/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      signal,
+    });
+  }
+
+  cancelProviderRequest(requestId: string) {
+    return this.request<{ request_id: string; cancelled: boolean }>(
+      `/providers/requests/${encodeURIComponent(requestId)}/cancel`,
+      { method: "POST" }
+    );
+  }
+
+  runProviderDiagnostics(workspaceId: string, providerId?: string, signal?: AbortSignal) {
+    const path = providerId
+      ? `/providers/${encodeURIComponent(providerId)}/diagnose?workspace_id=${encodeURIComponent(workspaceId)}`
+      : `/providers/diagnostics?workspace_id=${encodeURIComponent(workspaceId)}`;
+    return this.request<Record<string, unknown>>(path, { method: "POST", signal });
+  }
+
+  getProviderUsage() {
+    return this.request<{
+      providers: Array<Record<string, unknown>>;
+      active_requests: string[];
+    }>("/providers/usage");
+  }
+
+  searchGoogleFontsLive(q = "", limit = 25) {
+    const qs = new URLSearchParams({ q, limit: String(limit) });
+    return this.request<{
+      source: string;
+      live_api: boolean;
+      reason?: string | null;
+      total_count: number;
+      items: Array<Record<string, unknown>>;
+    }>(`/providers/google-fonts/live?${qs.toString()}`);
+  }
+
+  listElevenLabsVoices(workspaceId: string) {
+    return this.request<{
+      voices: Array<{ voice_id: string; name: string; category?: string; preview_url?: string }>;
+      count: number;
+    }>(`/providers/elevenlabs/voices?workspace_id=${encodeURIComponent(workspaceId)}`);
+  }
+
+  synthesizeElevenLabsTts(payload: {
+    workspace_id: string;
+    project_id?: string;
+    voice_id: string;
+    text: string;
+    model_id?: string;
+  }) {
+    return this.request<{
+      id: string;
+      provider: string;
+      model_id: string;
+      voice_id: string;
+      file_size_bytes: number;
+      latency_ms: number;
+      stream_url: string;
+    }>("/providers/elevenlabs/tts", {
       method: "POST",
       body: JSON.stringify(payload),
     });

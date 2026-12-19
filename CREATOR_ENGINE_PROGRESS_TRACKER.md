@@ -24,8 +24,8 @@
 | Part | Title | Status | Checkpoint / Verification Notes |
 | :---: | :--- | :---: | :--- |
 | **PART 01** | Repository Reconciliation | **COMPLETE** | Reconciled uncommitted ATELIER/Provider/TypeVault delta, eliminated duplicate typography backend logic & orphaned `TypeVaultPanel.tsx`, consolidated asset discovery (`ExternalDiscoveryPanel.tsx` + `UnifiedAssetLibraryPanel.tsx`, fixed `preview_url`), bridged `provider_registry.py` with `CredentialVault` / `ExternalProviderRegistry`, added loopback `CORS_ORIGIN_REGEX`, isolated `test_playwright_studio_e2e.py`; `76 passed, 1 skipped`, `96/96` JS runner, `TS contracts`, all Vite builds pass. |
-| **PART 02** | Complete API and AI Ecosystem | **PENDING** | Activate, harden, and verify all 13 providers (Gemini, Groq, HF, OpenRouter, ElevenLabs, Unsplash, Pixabay, Google Fonts API, Openverse, Iconify, dotLottie, Ollama, Pexels policy-locked), quota telemetry, cancellation, retries, and diagnostics. |
-| **PART 03** | Final ATELIER UI/UX | **PENDING** | Converge `ATELIER Editorial` (website), `ATELIER Expression` (launcher/discovery), and `ATELIER Precision` (editing studios) with reduced-motion, panels, menus, and zero stale prototypes. |
+| **PART 02** | Complete API and AI Ecosystem | **COMPLETE** | Activated, hardened & tested all 13 providers (Pexels policy-locked 403, Ollama optional offline), added Fernet vault settings (`ollama_base_url`, `active_ai_provider`) + non-secret telemetry (`requests`, `successes`, `errors`, `rate_limited`, `last_quota`), `infer_model_capabilities`, `ActiveRequestRegistry` cancellation + `/providers/requests/{id}/cancel`, `request_with_bounded_retry`, `/providers/diagnostics` & `/{id}/diagnose`, `/providers/usage`, `/providers/google-fonts/live`, `/providers/elevenlabs/voices` & `/tts`, fixed Windows 8.3 relative storage path normalization (`to_relative_storage_path`), updated `@creator-engine/sdk` + `ProviderControlPanel.tsx`; `39 passed` Part 02 pytest suite, Playwright E2E passed, `93/93` JS runner (offline API WARN expected), TS contracts & Studio build pass. |
+| **PART 03** | Final ATELIER UI/UX | **IN PROGRESS** | Converge `ATELIER Editorial` (website), `ATELIER Expression` (launcher/discovery), and `ATELIER Precision` (editing studios) with reduced-motion, panels, menus, and zero stale prototypes. |
 | **PART 04** | Public Website and Desktop Software | **PENDING** | Modernize remaining website pages (remove `:3001` & MediaPipe drift), add full docs/system-req/account flows, upgrade Electron desktop shell UX (window controls, render queue, recovery, shortcuts). |
 | **PART 05** | Advanced Creative Studios (1–15) | **PENDING** | Harden and verify all 15 studios inside `apps/studio` with truthful capability states and zero fabricated outputs. |
 | **PART 06** | Professional Asset and Template Ecosystem | **PENDING** | Expand original editable SceneGraph campaigns across technology, luxury, architecture, fashion, food, education, fitness, real estate, e-commerce + attribution/licensing preservation. |
@@ -110,4 +110,31 @@
 - `npm run build:studio`, `npm run build:website`, `npm run build:dashboard`: **All Built Cleanly**
 - `node scripts/test-runner.js`: **96 Passed, 0 Failed**
 - `python -m pytest -v --tb=short` (full repo test suite including `tests/test_playwright_studio_e2e.py`, `tests/test_day7_release_candidate.py`, `tests/test_security_matrix.py`, `ReconciliationBridgeTests`): **76 passed, 1 skipped** (`apps/api/tests/test_api_v1.py::test_api_v1_live` explicitly skipped when `RUN_LIVE_API_TESTS != 1` to protect workspace DBs)
+- Protected DB SHA-256 Verification (`storage/unierax.db` & `apps/brand-studio/app.db`): **Match 100%**
+
+---
+
+## 6. Part 02 API & AI Ecosystem Changes Completed
+
+1. **Encrypted Vault Telemetry & Provider Settings (`engines/intelligence/vault.py`):**
+   - Added validated `ollama_base_url` (HTTP/HTTPS host config) and `active_ai_provider` routing preference alongside `free_only_mode` and `offline_mode`.
+   - Added thread-safe non-secret `record_telemetry` and `get_telemetry` metrics (`requests`, `successes`, `errors`, `rate_limited`, `last_latency_ms`, `last_model`, `last_error_class`, `last_used_at`, `last_quota`) stored inside encrypted vault state.
+2. **Bounded Retries, Cancellation, Capability Inference & Diagnostics (`engines/intelligence/external_providers.py`, `engines/intelligence/provider_registry.py`, `engines/media/external_assets.py`):**
+   - Implemented `classify_external_error`, `ActiveRequestRegistry` (`register`, `cancel`, `unregister`, `active_ids` with shared event reuse on matching `request_id`), and `request_with_bounded_retry` (bounded retries on HTTP `429`/`502`/`503`/`504` and network/timeout failures with `Retry-After` cap and `asyncio.CancelledError` wake/abort).
+   - Fixed `reg.generate_text` -> `reg.generate_live` in `provider_registry.py`.
+   - Added `infer_model_capabilities` + capability tagging in `filter_verified_free_models`, capability-aware routing (`required_capability`) and `active_ai_provider` ordering in `generate_live`, enriched quota tracking (`Groq` req/token headers, `OpenRouter` credits, `ElevenLabs` char limits, `Unsplash`/`Pixabay` remaining hourly limits), `diagnose_provider`/`diagnose_all` across all 13 providers, `get_usage_summary`, `fetch_google_fonts_live` (with TypeVault 65-family fallback), and ElevenLabs `/voices` + `/tts` synthesis.
+3. **API Endpoints, Storage Safety & SDK/UI Integration (`apps/api/app/api/v1/endpoints/providers.py`, `stock.py`, `storage_security.py`, `packages/sdk/src/index.ts`, `ProviderControlPanel.tsx`):**
+   - Added `/api/v1/providers/usage`, `/providers/diagnostics`, `/providers/{provider_id}/diagnose`, `/providers/requests/active`, `/providers/requests/{request_id}/cancel`, `/providers/google-fonts/live`, `/providers/elevenlabs/voices`, `/providers/elevenlabs/tts`, and client-disconnect cancellation watcher on `/providers/ai/generate`.
+   - Added `to_relative_storage_path` in `storage_security.py` using `os.path.realpath` on both target and `MEDIA_STORAGE_ROOT` to eliminate Windows 8.3 short-name mismatch (`..` traversal false positives on `providers.py` and `stock.py` imports/TTS).
+   - Extended `@creator-engine/sdk` with `AbortSignal` request cancellation and Part 02 methods; updated `ProviderControlPanel.tsx` with 13-provider diagnostics, active AI preference + capability selector, cancelable test generation (`AbortController` + `/cancel`), per-model capability chips, custom Ollama endpoint config, usage counters, and ElevenLabs voice synthesis controls.
+
+## 7. Part 02 Verification Ledger
+
+- `python -m compileall -q apps/api apps/worker engines tests scripts`: **Exit 0**
+- `python -m pytest -v --tb=short tests/test_providers_typevault_external.py tests/test_part02_providers_api.py tests/test_rc2_studios_and_infra.py tests/test_day5_pipeline.py tests/test_day6_engines_and_workflows.py tests/test_security_matrix.py tests/test_font_library.py`: **39 passed** (0 failed, 0 skipped; external HTTP calls cleanly mocked via `httpx.MockTransport` — live third-party provider checks remain gated until founder supplies API credentials or starts local Ollama)
+- `npm run typecheck:studio` (5 workspace packages): **Exit 0**
+- `node tests/test_ts_contracts.mjs`: **Exit 0**
+- `npm run build:studio`: **Built cleanly in 13.32s**
+- `node scripts/test-runner.js`: **93 Passed, 0 Failed** (offline `localhost:8000` health probe WARN)
+- `python -m pytest -v --tb=short tests/test_playwright_studio_e2e.py`: **1 passed**
 - Protected DB SHA-256 Verification (`storage/unierax.db` & `apps/brand-studio/app.db`): **Match 100%**

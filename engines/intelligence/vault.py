@@ -77,6 +77,8 @@ class CredentialVault:
             "settings": {
                 "offline_mode": False,
                 "free_only_mode": True,
+                "ollama_base_url": os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
+                "active_ai_provider": "auto",
                 "ai_fallback_order": [
                     "ollama",
                     "groq",
@@ -87,6 +89,7 @@ class CredentialVault:
                 "selected_models": {},  # Populated dynamically from live discovery
                 "disabled_providers": ["pexels"],
             },
+            "telemetry": {},
         }
 
     def load(self) -> Dict[str, Any]:
@@ -107,6 +110,8 @@ class CredentialVault:
                                 state["settings"]["selected_models"].update(v)
                             else:
                                 state["settings"][k] = v
+                    if isinstance(parsed.get("telemetry"), dict):
+                        state["telemetry"].update(parsed["telemetry"])
                 # Always enforce Pexels policy lock
                 disabled = set(state["settings"].get("disabled_providers", []))
                 disabled.add("pexels")
@@ -184,8 +189,67 @@ class CredentialVault:
             disabled = {str(p) for p in updates["disabled_providers"]}
             disabled.add("pexels")
             settings["disabled_providers"] = sorted(disabled)
+        if "ollama_base_url" in updates and isinstance(updates["ollama_base_url"], str):
+            cand_url = updates["ollama_base_url"].strip().rstrip("/")
+            if cand_url.startswith(("http://127.0.0.1", "http://localhost", "https://")):
+                settings["ollama_base_url"] = cand_url
+        if "active_ai_provider" in updates and isinstance(updates["active_ai_provider"], str):
+            act = updates["active_ai_provider"].strip().lower()
+            if act in ("auto", "ollama", "groq", "gemini", "openrouter", "huggingface"):
+                settings["active_ai_provider"] = act
         self.save(state)
         return settings
+
+    def record_telemetry(
+        self,
+        provider_id: str,
+        *,
+        success: bool,
+        latency_ms: Optional[float] = None,
+        rate_limited: bool = False,
+        model: Optional[str] = None,
+        error_class: Optional[str] = None,
+        quota: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        """Persist non-secret usage/quota telemetry counts without exposing credentials."""
+        import time as _time
+        with self._lock:
+            state = self.load()
+            telem = state.setdefault("telemetry", {})
+            entry = telem.setdefault(
+                provider_id,
+                {
+                    "requests": 0,
+                    "successes": 0,
+                    "errors": 0,
+                    "rate_limited": 0,
+                    "last_latency_ms": None,
+                    "last_model": None,
+                    "last_error_class": None,
+                    "last_used_at": None,
+                    "last_quota": None,
+                },
+            )
+            entry["requests"] = int(entry.get("requests", 0)) + 1
+            if success:
+                entry["successes"] = int(entry.get("successes", 0)) + 1
+                entry["last_error_class"] = None
+            else:
+                entry["errors"] = int(entry.get("errors", 0)) + 1
+                entry["last_error_class"] = error_class
+            if rate_limited:
+                entry["rate_limited"] = int(entry.get("rate_limited", 0)) + 1
+            if latency_ms is not None:
+                entry["last_latency_ms"] = round(float(latency_ms), 1)
+            if model:
+                entry["last_model"] = model
+            if quota:
+                entry["last_quota"] = quota
+            entry["last_used_at"] = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+            self.save(state)
+
+    def get_telemetry(self) -> Dict[str, Any]:
+        return dict(self.load().get("telemetry", {}))
 
 
 credential_vault = CredentialVault()

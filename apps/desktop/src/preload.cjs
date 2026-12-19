@@ -17,6 +17,9 @@ contextBridge.exposeInMainWorld("creatorDesktop", {
   selectAssetFiles: () => ipcRenderer.invoke("desktop:select-asset-files"),
   writeRecoverySnapshot: (payload) => ipcRenderer.invoke("desktop:write-recovery", payload),
   readRecoverySnapshot: () => ipcRenderer.invoke("desktop:read-recovery"),
+  getRecentProjects: () => ipcRenderer.invoke("desktop:get-recent-projects"),
+  openRecentProject: (filePath) => ipcRenderer.invoke("desktop:open-recent-project", filePath),
+  windowAction: (action) => ipcRenderer.invoke("desktop:window-action", action),
   toggleFullscreen: () => ipcRenderer.invoke("desktop:toggle-fullscreen"),
   onMenuAction: (callback) => {
     const handler = (_event, action) => callback(action);

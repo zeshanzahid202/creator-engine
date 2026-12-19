@@ -33,7 +33,8 @@ export function ThemeToggle({ className = "" }) {
     <div className={`inline-flex items-center p-1 rounded-xl bg-pearl-elevated dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border text-pearl-muted dark:text-obsidian-muted ${className}`}>
       <button
         onClick={() => setTheme("dark")}
-        title="Obsidian Dark Mode"
+        title="Atelier Graphite Dark"
+        aria-label="Dark Mode"
         className={`p-1.5 rounded-lg transition-all ${
           theme === "dark"
             ? "bg-obsidian-elevated text-obsidian-accent shadow-sm"
@@ -44,7 +45,8 @@ export function ThemeToggle({ className = "" }) {
       </button>
       <button
         onClick={() => setTheme("light")}
-        title="Pearl Light Mode"
+        title="Atelier Ivory Light"
+        aria-label="Light Mode"
         className={`p-1.5 rounded-lg transition-all ${
           theme === "light"
             ? "bg-white text-pearl-accent shadow-sm"
@@ -56,6 +58,7 @@ export function ThemeToggle({ className = "" }) {
       <button
         onClick={() => setTheme("system")}
         title="System Preference"
+        aria-label="System Theme"
         className={`p-1.5 rounded-lg transition-all ${
           theme === "system"
             ? "bg-white dark:bg-obsidian-elevated text-pearl-accent dark:text-obsidian-accent shadow-sm"

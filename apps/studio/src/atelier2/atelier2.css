@@ -1,0 +1,211 @@
+/* ATELIER 2.0 Design Tokens & Motion System
+   Warm Ivory + Archival Charcoal + Restrained Editorial Cobalt Blue (#1D4ED8 / #2563EB)
+   Three Meaningful Structural Variations:
+   - .at2-editorial   (Curatorial Broadsheet & Magazine Folio Craft)
+   - .at2-precision   (Desktop Figma/Affinity/DaVinci High-Density Workstation)
+   - .at2-expression  (Large-Bleed Immersive Media Galleries & Interactive Filmstrips)
+*/
+
+.at2-switcher {
+  position: sticky;
+  top: 0;
+  z-index: 95;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 18px;
+  background: #141312;
+  color: #f6f2eb;
+  border-bottom: 1px solid #2b2926;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+}
+
+.at2-var-btn {
+  padding: 6px 12px;
+  border-radius: 3px;
+  border: 1px solid #35322e;
+  background: #1e1c1a;
+  color: #cfc8bd;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+.at2-var-btn:hover {
+  border-color: #60a5fa;
+  transform: translateY(-1px);
+}
+.at2-var-btn.is-active {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #3b82f6;
+}
+
+.at2-view-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #302d29;
+  background: transparent;
+  color: #a8a095;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.at2-view-btn.is-active {
+  background: #faf7f2;
+  color: #151412;
+}
+
+/* ===================================================
+   SHARED ATELIER 2.0 COLOR & TYPOGRAPHY SYSTEM
+   =================================================== */
+.at2-root {
+  --a-bg: #faf7f2;
+  --a-surface: #f2ece1;
+  --a-card: #ffffff;
+  --a-elevated: #eae2d4;
+  --a-ink: #151412;
+  --a-muted: #625c53;
+  --a-line: #dfd6c7;
+  --a-blue: #1d4ed8;
+  --a-blue-hover: #1e40af;
+  --a-blue-soft: rgba(29, 78, 216, 0.09);
+  --a-blue-tint: #2563eb;
+  background: var(--a-bg);
+  color: var(--a-ink);
+  min-height: calc(100vh - 48px);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  transition: background 220ms ease, color 220ms ease;
+}
+
+.at2-root[data-mode="dark"] {
+  --a-bg: #141312;
+  --a-surface: #1b1917;
+  --a-card: #22201d;
+  --a-elevated: #2a2723;
+  --a-ink: #f6f2eb;
+  --a-muted: #a89f93;
+  --a-line: #312e2a;
+  --a-blue: #3b82f6;
+  --a-blue-hover: #2563eb;
+  --a-blue-soft: rgba(59, 130, 246, 0.14);
+  --a-blue-tint: #60a5fa;
+}
+
+.at2-serif {
+  font-family: Georgia, "Times New Roman", Cambria, serif;
+  letter-spacing: -0.024em;
+}
+.at2-mono {
+  font-family: Consolas, "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.at2-btn {
+  padding: 8px 14px;
+  border-radius: 3px;
+  border: 1px solid var(--a-line);
+  background: var(--a-card);
+  color: var(--a-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.at2-btn:hover {
+  border-color: var(--a-blue);
+}
+.at2-btn-primary {
+  background: var(--a-blue);
+  color: #ffffff;
+  border-color: var(--a-blue);
+}
+.at2-btn-primary:hover {
+  background: var(--a-blue-hover);
+  border-color: var(--a-blue-hover);
+}
+
+.at2-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--a-line);
+  background: var(--a-surface);
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 2px;
+}
+
+.at2-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--a-blue);
+  color: var(--a-blue-tint);
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: 2px;
+}
+
+/* Precision Variation Overrides (Compact High-Density Desktop Chrome) */
+.at2-precision {
+  --a-surface: #efece6;
+  --a-elevated: #e5e1d9;
+}
+.at2-precision[data-mode="dark"] {
+  --a-bg: #111214;
+  --a-surface: #17191c;
+  --a-card: #1d2024;
+  --a-elevated: #26292f;
+  --a-line: #2d3138;
+}
+
+/* Expression Variation Overrides (Curated Visual Reveal Animations) */
+@keyframes at2FadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.at2-fade-in {
+  animation: at2FadeSlide 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.at2-gallery-card {
+  background: var(--a-card);
+  border: 1px solid var(--a-line);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 200ms ease;
+}
+.at2-gallery-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--a-blue);
+  box-shadow: 0 12px 30px rgba(21, 20, 18, 0.09);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .at2-fade-in,
+  .at2-gallery-card,
+  .at2-btn,
+  .at2-var-btn {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

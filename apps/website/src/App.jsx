@@ -10,6 +10,8 @@ import { Editor } from "./pages/Editor.jsx";
 import { CreatorSolutions } from "./pages/CreatorSolutions.jsx";
 import { AgencySolutions } from "./pages/AgencySolutions.jsx";
 import { DownloadCenter } from "./pages/DownloadCenter.jsx";
+import { ShowcaseGallery } from "./pages/ShowcaseGallery.jsx";
+import { DocsPage } from "./pages/Docs.jsx";
 import { Pricing } from "./pages/Pricing.jsx";
 import { About } from "./pages/About.jsx";
 import { Contact } from "./pages/Contact.jsx";
@@ -25,6 +27,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/features" element={<Features />} />
+            <Route path="/showcase" element={<ShowcaseGallery />} />
+            <Route path="/docs" element={<DocsPage />} />
             <Route path="/clipping" element={<Clipping />} />
             <Route path="/editor" element={<Editor />} />
             <Route path="/download" element={<DownloadCenter />} />

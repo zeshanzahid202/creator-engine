@@ -12,7 +12,7 @@ export function DownloadCenter() {
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:bg-obsidian-accent/15 dark:text-obsidian-ai border border-pearl-accent/25 dark:border-obsidian-accent/35">
             Creator Engine Desktop · Electron 40.10 (MIT) + Local FastAPI Sidecar
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-pearl-text dark:text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-pearl-text dark:text-white">
             Download Center &amp; Runtime Releases
           </h1>
           <p className="text-sm sm:text-base text-pearl-muted dark:text-obsidian-muted max-w-2xl">
@@ -29,10 +29,10 @@ export function DownloadCenter() {
             <ExternalLink className="w-4 h-4" />
           </a>
           <Link
-            to="/features"
+            to="/docs"
             className="ce-magnetic-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface text-pearl-text dark:text-obsidian-text"
           >
-            View Release Architecture
+            System Docs &amp; Install Guide
           </Link>
         </div>
       </div>
@@ -146,10 +146,10 @@ export function DownloadCenter() {
             <span>v1.1.0-RC.3 Release Highlights</span>
           </div>
           <ul className="space-y-1.5 text-xs text-pearl-muted dark:text-obsidian-muted list-disc pl-4">
-            <li>Electric Cobalt (#0057FF) &amp; Midnight Ink (#0B1220) semantic Dark + Arctic Light UI themes</li>
-            <li>Interactive Konva Canvas Stage + OpenReel MIT object/grid smart snap guides</li>
-            <li>WaveSurfer region editor + browser mic capture + multi-clip split/speed/xfade timeline</li>
-            <li>Rich-Text Markdown preview (marked) + Rule-bounded Creative AI Assistant</li>
+            <li>ATELIER Unified System (Editorial Ivory, Precision Graphite &amp; Cobalt #1D4ED8)</li>
+            <li>15 Purpose-Built Creative Studios + 12-Industry Starter Brand Kits</li>
+            <li>WaveSurfer regions + Multi-Clip timeline + Openverse/Unsplash/Pixabay/Iconify/TypeVault</li>
+            <li>Electron context-isolated desktop wrapper with recent files &amp; recovery snapshots</li>
           </ul>
         </div>
       </div>

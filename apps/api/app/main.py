@@ -51,6 +51,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -61,8 +62,12 @@ app.add_middleware(RequestIDMiddleware)
 
 # Safe Global Exception Handlers
 def _cors_headers_for_request(request: Request) -> dict[str, str]:
+    import re
     origin = request.headers.get("origin", "")
-    if origin and origin in settings.ALLOWED_ORIGINS:
+    if origin and (
+        origin in settings.ALLOWED_ORIGINS
+        or (settings.CORS_ORIGIN_REGEX and re.match(settings.CORS_ORIGIN_REGEX, origin))
+    ):
         return {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true"}
     return {}
 

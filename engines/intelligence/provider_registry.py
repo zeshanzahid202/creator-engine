@@ -52,12 +52,22 @@ def _mask_secret(val: str) -> Optional[str]:
     return f"***{s[-4:]}"
 
 
+def _vault_reg():
+    from engines.intelligence.external_providers import external_provider_registry
+    return external_provider_registry
+
+
 def _resolve_ollama_url() -> str:
     return str(_RUNTIME_CONFIG.get("ollama_base_url") or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
 
 
 def _resolve_ollama_model() -> str:
-    return str(_RUNTIME_CONFIG.get("ollama_model") or os.getenv("OLLAMA_MODEL", "llama3.2:latest")).strip()
+    vault_sel = None
+    try:
+        vault_sel = _vault_reg().get_selected_model("ollama")
+    except Exception:
+        vault_sel = None
+    return str(_RUNTIME_CONFIG.get("ollama_model") or vault_sel or os.getenv("OLLAMA_MODEL", "llama3.2:latest")).strip()
 
 
 def _resolve_byok() -> tuple[str, str, str]:
@@ -68,8 +78,18 @@ def _resolve_byok() -> tuple[str, str, str]:
 
 
 def _resolve_gemini() -> tuple[str, str]:
-    model = str(_RUNTIME_CONFIG.get("gemini_model") or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")).strip()
-    key = str(_RUNTIME_CONFIG.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "")).strip()
+    vault_model = None
+    vault_key = ""
+    try:
+        reg = _vault_reg()
+        vault_model = reg.get_selected_model("gemini")
+        if not reg.is_disabled("gemini"):
+            vault_key = (reg.get_secret("gemini") or "").strip()
+    except Exception:
+        vault_model = None
+        vault_key = ""
+    model = str(_RUNTIME_CONFIG.get("gemini_model") or vault_model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash")).strip()
+    key = str(_RUNTIME_CONFIG.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "") or vault_key).strip()
     return model, key
 
 
@@ -148,6 +168,23 @@ async def get_ai_provider_status() -> Dict[str, Any]:
     gemini_model, gemini_key = _resolve_gemini()
     gemini_configured = _is_valid_secret(gemini_key)
 
+    vault_bridge: Dict[str, Any] = {}
+    try:
+        reg = _vault_reg()
+        v_settings = reg.get_settings()
+        vault_bridge = {
+            "offline_mode": bool(v_settings.get("offline_mode", False)),
+            "free_only_mode": bool(v_settings.get("free_only_mode", True)),
+            "ai_fallback_order": list(v_settings.get("ai_fallback_order", [])),
+            "configured_providers": [
+                pid
+                for pid in ("ollama", "groq", "gemini", "openrouter", "huggingface")
+                if (pid == "ollama" and ollama_available) or (pid != "ollama" and bool(reg.get_secret(pid)))
+            ],
+        }
+    except Exception:
+        vault_bridge = {}
+
     return {
         "prompt_version": PROMPT_VERSION,
         "default_timeout_seconds": _RUNTIME_CONFIG["default_timeout_seconds"],
@@ -175,6 +212,7 @@ async def get_ai_provider_status() -> Dict[str, Any]:
             "key_hint": _mask_secret(gemini_key) if gemini_configured else None,
             "secret_exposed": False,
         },
+        "unified_vault": vault_bridge,
     }
 
 
@@ -392,7 +430,58 @@ async def generate_structured_copy(
                     "language": language,
                 }
 
-        raise ValueError(f"Unsupported generation mode '{mode}'. Use 'deterministic', 'ollama', 'byok', or 'gemini'.")
+        if req_mode in ("auto", "vault", "groq", "openrouter", "huggingface"):
+            reg = _vault_reg()
+            target_pid = None if req_mode in ("auto", "vault") else req_mode
+            if target_pid and reg.is_disabled(target_pid):
+                raise AIProviderUnavailableError(
+                    f"Provider '{target_pid}' is disabled by active Offline/Policy mode.",
+                    error_class="UNCONFIGURED",
+                )
+            try:
+                res = await reg.generate_text(
+                    prompt=prompt,
+                    system_prompt="Respond ONLY with valid JSON: {title, body, hooks, hashtags}.",
+                    provider_id=target_pid,
+                    model=model_override,
+                    temperature=0.4,
+                    max_tokens=700,
+                    json_mode=True,
+                )
+            except RuntimeError as exc:
+                raise AIProviderUnavailableError(str(exc), error_class="UNCONFIGURED") from exc
+
+            raw_text = (res.get("text") or "").strip()
+            if raw_text.startswith("```"):
+                raw_text = "\n".join(
+                    line for line in raw_text.splitlines() if not line.strip().startswith("```")
+                ).strip()
+            try:
+                parsed = json.loads(raw_text)
+                if not isinstance(parsed, dict) or not parsed.get("body"):
+                    parsed = {"title": clean_topic[:120], "body": raw_text, "hooks": [], "hashtags": []}
+            except Exception:
+                parsed = {"title": clean_topic[:120], "body": raw_text, "hooks": [], "hashtags": []}
+
+            if not parsed.get("body"):
+                raise AIProviderUnavailableError("Provider returned empty copy body.", error_class="INVALID_RESPONSE")
+
+            return {
+                "generation_mode": f"{res['provider']}:{res['model']}",
+                "ai_generated": True,
+                "fallback_used": False,
+                "prompt_version": PROMPT_VERSION,
+                "latency_ms": float(res.get("latency_ms") or round((time.perf_counter() - t0) * 1000.0, 2)),
+                "title": str(parsed.get("title") or clean_topic)[:120],
+                "body": str(parsed["body"]),
+                "hooks": [str(x) for x in parsed.get("hooks", [])][:5],
+                "hashtags": [str(x) for x in parsed.get("hashtags", [])][:6],
+                "language": language,
+            }
+
+        raise ValueError(
+            f"Unsupported generation mode '{mode}'. Use 'deterministic', 'auto', 'ollama', 'groq', 'openrouter', 'huggingface', 'byok', or 'gemini'."
+        )
     except asyncio.CancelledError:
         raise
     except AIProviderUnavailableError:
@@ -544,6 +633,29 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                 "error_class": classify_provider_error(exc),
                 "detail": f"Gemini probe failed: {exc}",
             }
+
+    if target in ("groq", "openrouter", "huggingface", "auto", "vault"):
+        reg = _vault_reg()
+        probe_id = None
+        if target in ("auto", "vault"):
+            for cand in reg.get_settings().get("ai_fallback_order", []):
+                if not reg.is_disabled(cand) and (cand == "ollama" or reg.get_secret(cand)):
+                    probe_id = cand
+                    break
+            probe_id = probe_id or "ollama"
+        else:
+            probe_id = target
+        res = await reg.test_provider(probe_id)
+        models = [m.get("id") for m in res.get("discovered_models", []) if m.get("id")]
+        return {
+            "provider": probe_id,
+            "reachable": res.get("status") == "connected",
+            "configured": bool(res.get("configured", False)),
+            "models": models[:25],
+            "latency_ms": res.get("latency_ms") or round((time.perf_counter() - t0) * 1000.0, 2),
+            "error_class": None if res.get("status") == "connected" else ("UNCONFIGURED" if not res.get("configured") else "PROVIDER_ERROR"),
+            "detail": str(res.get("error") or f"Status: {res.get('status')}"),
+        }
 
     raise ValueError(f"Unsupported provider '{provider}'.")
 

@@ -31,6 +31,8 @@ os.environ["STORAGE_UPLOADS"] = os.path.join(_TEST_STORAGE, "uploads")
 os.environ["STORAGE_PREVIEWS"] = os.path.join(_TEST_STORAGE, "previews")
 os.environ["STORAGE_EXPORTS"] = os.path.join(_TEST_STORAGE, "exports")
 os.environ["STORAGE_TEMPORARY"] = os.path.join(_TEST_STORAGE, "temporary")
+os.environ["PROVIDER_VAULT_DIR"] = os.path.join(_TEST_STORAGE, "providers")
+os.environ["TYPEVAULT_STORE_DIR"] = os.path.join(_TEST_STORAGE, "typevault")
 os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "200"
 
 

@@ -20,6 +20,7 @@ interface Props {
   snapEnabled: boolean;
   snapGrid: boolean;
   zoom: number;
+  fontRevision?: number;
   resolveColor: (token: string | undefined, brand?: BrandDNAV1, fallback?: string) => string;
   onSelectLayer: (layerId: string) => void;
   onCommitGeometry: (layerId: string, geometry: SceneLayer["geometry"]) => void;
@@ -34,6 +35,7 @@ export function KonvaSceneStage({
   snapEnabled,
   snapGrid,
   zoom,
+  fontRevision,
   resolveColor,
   onSelectLayer,
   onCommitGeometry,
@@ -147,6 +149,13 @@ export function KonvaSceneStage({
           draggable: !lyr.locked,
         });
       } else if (lyr.type === "text") {
+        const weightNum = Number(lyr.style?.fontWeight || 700);
+        const weightToken = weightNum >= 600 ? "bold" : "normal";
+        const italicToken = lyr.style?.fontStyle === "italic" ? "italic" : "";
+        const konvaFontStyle = [italicToken, weightToken].filter(Boolean).join(" ") || "normal";
+        const family = lyr.style?.fontFamily && !lyr.style.fontFamily.startsWith("$")
+          ? `"${lyr.style.fontFamily}", Inter, system-ui, sans-serif`
+          : 'Inter, system-ui, sans-serif';
         node = new Konva.Text({
           id: lyr.id,
           x: g.x,
@@ -154,8 +163,11 @@ export function KonvaSceneStage({
           width: g.width,
           height: g.height,
           text: lyr.content?.text || "Text Layer",
+          fontFamily: family,
           fontSize: lyr.style?.fontSize || 32,
-          fontStyle: Number(lyr.style?.fontWeight || 700) >= 600 ? "bold" : "normal",
+          fontStyle: konvaFontStyle,
+          letterSpacing: lyr.style?.letterSpacing || 0,
+          align: lyr.style?.align || (lyr.style?.textDirection === "rtl" ? "right" : "left"),
           lineHeight: lyr.style?.lineHeight || 1.2,
           fill,
           opacity: g.opacity ?? 1,
@@ -297,6 +309,7 @@ export function KonvaSceneStage({
     safeInsets,
     snapEnabled,
     snapGrid,
+    fontRevision,
     resolveColor,
     onSelectLayer,
     onCommitGeometry,

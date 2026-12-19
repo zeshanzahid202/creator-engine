@@ -144,6 +144,58 @@ STOCK_CATALOG: List[Dict[str, Any]] = [
         "license": "Original Clean-Room CC0 (UniEraX)",
         "tags": ["riser", "transition", "whoosh", "video"],
     },
+    {
+        "id": "stk_ivory_editorial_plate",
+        "title": "Atelier Ivory Editorial Grid Plate",
+        "kind": "image",
+        "category": "Backdrops",
+        "mime_type": "image/png",
+        "file_name": "stock_atelier_ivory_plate.png",
+        "width": 1280,
+        "height": 720,
+        "aspect_ratio": "16:9",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["ivory", "editorial", "warm", "landscape"],
+    },
+    {
+        "id": "stk_botanical_sage_grain",
+        "title": "Botanical Sage Mineral Texture",
+        "kind": "image",
+        "category": "Textures",
+        "mime_type": "image/png",
+        "file_name": "stock_botanical_sage.png",
+        "width": 1080,
+        "height": 1080,
+        "aspect_ratio": "1:1",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["sage", "organic", "texture", "minimal"],
+    },
+    {
+        "id": "stk_badge_safezone",
+        "title": "Editorial Crosshair Safe-Zone Guide",
+        "kind": "svg",
+        "category": "Illustrations",
+        "mime_type": "image/svg+xml",
+        "file_name": "stock_crosshair_guide.svg",
+        "width": 800,
+        "height": 800,
+        "aspect_ratio": "1:1",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["illustration", "crosshair", "shape", "guide"],
+    },
+    {
+        "id": "stk_badge_monogram",
+        "title": "Creator Engine Monogram Mark",
+        "kind": "svg",
+        "category": "Icons",
+        "mime_type": "image/svg+xml",
+        "file_name": "stock_creator_monogram.svg",
+        "width": 256,
+        "height": 256,
+        "aspect_ratio": "1:1",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["icon", "logo", "monogram", "svg"],
+    },
 ]
 
 _STOCK_BY_ID: Dict[str, Dict[str, Any]] = {item["id"]: item for item in STOCK_CATALOG}
@@ -212,6 +264,24 @@ def _render_stock_png(stock_id: str, out_path: Path) -> bytes:
             cv2.line(bgr, (gx, 0), (gx, h), (235, 226, 218), 1)
         for gy in range(0, h, 72):
             cv2.line(bgr, (0, gy), (w, gy), (235, 226, 218), 1)
+    elif stock_id == "stk_atelier_ivory_plate":
+        # Warm editorial ivory (#FAF8F4) with subtle cobalt hairline & warm stone shadow
+        warmth = np.exp(-((nx - 0.78) ** 2 + (ny - 0.25) ** 2) * 3.2)
+        r = 250.0 - 16.0 * warmth
+        g = 248.0 - 20.0 * warmth
+        b = 244.0 - 6.0 * warmth
+        bgr = np.dstack([np.clip(b, 0, 255), np.clip(g, 0, 255), np.clip(r, 0, 255)]).astype(np.uint8)
+        for gx in range(0, w, 80):
+            cv2.line(bgr, (gx, 0), (gx, h), (223, 217, 205), 1)
+        for gy in range(0, h, 80):
+            cv2.line(bgr, (0, gy), (w, gy), (223, 217, 205), 1)
+    elif stock_id == "stk_botanical_sage_grain":
+        # Quiet mineral sage backdrop (#DDE4DD -> #C4D0C4)
+        ripple = 0.5 + 0.5 * np.sin(nx * 5.0 + ny * 3.5)
+        r = 204.0 + 18.0 * ripple
+        g = 216.0 + 16.0 * ripple
+        b = 206.0 + 14.0 * ripple
+        bgr = np.dstack([np.clip(b, 0, 255), np.clip(g, 0, 255), np.clip(r, 0, 255)]).astype(np.uint8)
     else:
         # stk_copper_satin: Deep Graphite -> Editorial Cobalt/Amber warm horizon
         band = np.exp(-((ny - 0.42 + 0.08 * np.sin(nx * 4.0)) ** 2) * 14.0)
@@ -245,6 +315,22 @@ def _render_stock_svg(stock_id: str, out_path: Path) -> bytes:
             '<rect x="36" y="36" width="1008" height="1008" rx="32" fill="none" stroke="#0057FF" stroke-width="4" stroke-opacity="0.75"/>'
             '<path d="M36 120V68c0-18 14-32 32-32h52M960 36h52c18 0 32 14 32 32v52M1044 960v52c0 18-14 32-32 32h-52M120 1044H68c-18 0-32-14-32-32v-52" '
             'fill="none" stroke="#00C8E8" stroke-width="8" stroke-linecap="round"/>'
+            "</svg>"
+        )
+    elif stock_id == "stk_badge_safezone":
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">'
+            '<rect x="48" y="48" width="704" height="704" fill="none" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="10 8"/>'
+            '<circle cx="400" cy="400" r="140" fill="none" stroke="#78716C" stroke-width="1.5"/>'
+            '<line x1="400" y1="20" x2="400" y2="780" stroke="#1D4ED8" stroke-opacity="0.4" stroke-width="1"/>'
+            '<line x1="20" y1="400" x2="780" y2="400" stroke="#1D4ED8" stroke-opacity="0.4" stroke-width="1"/>'
+            "</svg>"
+        )
+    elif stock_id == "stk_badge_monogram":
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">'
+            '<rect x="16" y="16" width="224" height="224" rx="28" fill="#151412" stroke="#1D4ED8" stroke-width="6"/>'
+            '<text x="128" y="162" text-anchor="middle" fill="#FAF8F4" font-family="Georgia, serif" font-size="112" font-weight="700">A</text>'
             "</svg>"
         )
     else:

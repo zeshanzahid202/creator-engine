@@ -1,45 +1,41 @@
-/* Creator Engine — Unified Semantic Theme & Motion System
- * Brand Identity Palette:
- *   Electric Cobalt: #0057FF
- *   Midnight Ink:    #0B1220
- *   Deep Graphite:   #151D2B
- *   Glacier Cyan:    #00C8E8
- *   Titanium Gray:   #8C9AAF
- *   Arctic White:    #F7F9FC
- *   Pure White:      #FFFFFF
+/* Creator Engine — ATELIER Unified Design & Motion System
+ * Combines:
+ *   - Editorial: Warm ivory (#FAF8F4), archival charcoal (#151412), serif display accents
+ *   - Precision: Compact graphite (#111110 / #191816) pro editing surfaces & dense telemetry
+ *   - Expression: Cobalt (#1D4ED8 / #2563EB) gallery showcase accents
  */
 
 :root {
-  --ce-bg: #0B1220;
-  --ce-surface: #151D2B;
-  --ce-elevated: #1B2538;
-  --ce-chrome: #0E1728;
-  --ce-border: rgba(140, 154, 175, 0.2);
-  --ce-border-strong: rgba(140, 154, 175, 0.34);
-  --ce-text: #F7F9FC;
-  --ce-muted: #8C9AAF;
-  --ce-accent: #0057FF;
-  --ce-accent-hover: #1A69FF;
-  --ce-teal: #00C8E8;
+  --ce-bg: #111110;
+  --ce-surface: #191816;
+  --ce-elevated: #23221E;
+  --ce-chrome: #161513;
+  --ce-border: #312F2A;
+  --ce-border-strong: #4A463E;
+  --ce-text: #F4F1EB;
+  --ce-muted: #A6A095;
+  --ce-accent: #2563EB;
+  --ce-accent-hover: #3B82F6;
+  --ce-teal: #38BDF8;
   --ce-danger: #EF4444;
   --ce-warn: #F59E0B;
   --ce-ok: #10B981;
-  --ce-shadow: 0 14px 36px rgba(3, 8, 18, 0.42);
+  --ce-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
 }
 
 [data-theme="light"] {
-  --ce-bg: #F7F9FC;
+  --ce-bg: #FAF8F4;
   --ce-surface: #FFFFFF;
-  --ce-elevated: #EDF2F8;
-  --ce-chrome: #E6EDF6;
-  --ce-border: #D7E0EC;
-  --ce-border-strong: #B9C6D8;
-  --ce-text: #0B1220;
-  --ce-muted: #526178;
-  --ce-accent: #0057FF;
-  --ce-accent-hover: #0046D1;
-  --ce-teal: #00A8C6;
-  --ce-shadow: 0 10px 26px rgba(11, 18, 32, 0.08);
+  --ce-elevated: #EFECE4;
+  --ce-chrome: #F5F2EB;
+  --ce-border: #DFD9CD;
+  --ce-border-strong: #C6BEB0;
+  --ce-text: #151412;
+  --ce-muted: #6A655E;
+  --ce-accent: #1D4ED8;
+  --ce-accent-hover: #1E40AF;
+  --ce-teal: #0284C7;
+  --ce-shadow: 0 10px 28px rgba(21, 20, 18, 0.07);
 }
 
 * {
@@ -465,10 +461,115 @@ textarea {
   .ce-skeleton,
   .ce-btn,
   .ce-nav-btn,
+  .ce-modal-card,
   body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+[data-reduced-motion="true"] .ce-content,
+[data-reduced-motion="true"] .ce-ai-orb,
+[data-reduced-motion="true"] .ce-skeleton,
+[data-reduced-motion="true"] .ce-btn,
+[data-reduced-motion="true"] .ce-nav-btn,
+[data-reduced-motion="true"] .ce-modal-card,
+[data-reduced-motion="true"] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.ce-serif {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.02em;
+}
+
+.ce-precision-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ce-border);
+  background: var(--ce-chrome);
+  margin-bottom: 14px;
+}
+
+.ce-studio-group {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ce-muted);
+  padding: 8px 10px 2px;
+}
+
+.ce-inspector-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--ce-chrome);
+  border: 1px solid var(--ce-border);
+}
+
+.ce-tab-pill {
+  flex: 1;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ce-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ce-tab-pill.active {
+  background: var(--ce-accent);
+  color: #FFFFFF;
+}
+
+.ce-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 9, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 98;
+}
+
+.ce-modal-card {
+  width: min(680px, 95vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 12px;
+  box-shadow: var(--ce-shadow);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+  animation: ceFadeIn 160ms ease-out;
+}
+
+.ce-dropzone-active {
+  border-color: var(--ce-accent) !important;
+  box-shadow: inset 0 0 0 2px rgba(29, 78, 216, 0.35), var(--ce-shadow);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ce-accent);
+  outline-offset: 2px;
 }
 
 @media (max-width: 1024px) {

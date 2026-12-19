@@ -2,20 +2,26 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   Bot,
+  CalendarClock,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Download,
   Film,
-  FolderKanban,
   Image as ImageIcon,
+  Keyboard,
   Layers,
   LayoutGrid,
+  Mic,
   Palette,
   PenTool,
+  Plug,
   Rocket,
   Scissors,
+  Settings,
   Sparkles,
   SunMoon,
+  Video,
   Workflow,
 } from "lucide-react";
 import { DEFAULT_WHITE_LABEL_CONFIG } from "@creator-engine/shared-contracts";
@@ -25,11 +31,12 @@ import { CreatorEngineClient } from "@creator-engine/sdk";
 import { getDesktopBridge } from "./desktopBridge";
 import { GlobalCommandPalette } from "./components/GlobalCommandPalette";
 import { RenderQueueDrawer, type RenderQueueEntry } from "./components/RenderQueueDrawer";
+import { KeyboardShortcutsModal, StudioSettingsModal } from "./components/WorkspaceFramework";
+import type { IndustryBrandKitSpec } from "./components/IndustryEcosystemData";
 
 const ProjectLauncherHome = lazy(() =>
   import("./components/ProjectLauncherHome").then((m) => ({ default: m.ProjectLauncherHome }))
 );
-
 const DesignCanvasStudio = lazy(() =>
   import("./components/DesignCanvasStudio").then((m) => ({ default: m.DesignCanvasStudio }))
 );
@@ -42,17 +49,17 @@ const CampaignFactoryPanel = lazy(() =>
 const WritingStudioPanel = lazy(() =>
   import("./components/ProductionPanels").then((m) => ({ default: m.WritingStudioPanel }))
 );
-const AssetsAudioVideoPanel = lazy(() =>
-  import("./components/ProductionPanels").then((m) => ({ default: m.AssetsAudioVideoPanel }))
+const VideoStudioPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.VideoStudioPanel }))
+);
+const AudioStudioPanel = lazy(() =>
+  import("./components/ProductionPanels").then((m) => ({ default: m.AudioStudioPanel }))
 );
 const ReviewApprovalPanel = lazy(() =>
   import("./components/ProductionPanels").then((m) => ({ default: m.ReviewApprovalPanel }))
 );
-const WorkflowOrchestratorPanel = lazy(() =>
-  import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.WorkflowOrchestratorPanel }))
-);
-const BatchAutomationPanel = lazy(() =>
-  import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.BatchAutomationPanel }))
+const AutomationStudioPanel = lazy(() =>
+  import("./components/WorkflowAndBatchPanel").then((m) => ({ default: m.AutomationStudioPanel }))
 );
 const ImageStudioPanel = lazy(() =>
   import("./components/ImageAndAnimationPanel").then((m) => ({ default: m.ImageStudioPanel }))
@@ -60,30 +67,46 @@ const ImageStudioPanel = lazy(() =>
 const AnimationStudioPanel = lazy(() =>
   import("./components/ImageAndAnimationPanel").then((m) => ({ default: m.AnimationStudioPanel }))
 );
-const ClippingAndVideoGenPanel = lazy(() =>
-  import("./components/ClippingAndVideoGenPanel").then((m) => ({ default: m.ClippingAndVideoGenPanel }))
+const ClippingStudioPanel = lazy(() =>
+  import("./components/ClippingAndVideoGenPanel").then((m) => ({ default: m.ClippingStudioPanel }))
 );
-const AnalyticsAndPublishingPanel = lazy(() =>
-  import("./components/AnalyticsAndPublishingPanel").then((m) => ({ default: m.AnalyticsAndPublishingPanel }))
+const AIVideoStudioPanel = lazy(() =>
+  import("./components/ClippingAndVideoGenPanel").then((m) => ({ default: m.AIVideoStudioPanel }))
+);
+const AnalyticsStudioPanel = lazy(() =>
+  import("./components/AnalyticsAndPublishingPanel").then((m) => ({ default: m.AnalyticsStudioPanel }))
+);
+const PublishingStudioPanel = lazy(() =>
+  import("./components/AnalyticsAndPublishingPanel").then((m) => ({ default: m.PublishingStudioPanel }))
+);
+const UnifiedAssetLibraryPanel = lazy(() =>
+  import("./components/UnifiedAssetLibraryPanel").then((m) => ({ default: m.UnifiedAssetLibraryPanel }))
 );
 const AssistantDrawer = lazy(() =>
   import("./components/AssistantDrawer").then((m) => ({ default: m.AssistantDrawer }))
 );
+const ProviderControlPanel = lazy(() =>
+  import("./components/ProviderControlPanel").then((m) => ({ default: m.ProviderControlPanel }))
+);
 
-type StudioTab =
+export type StudioTab =
   | "overview"
-  | "brands"
-  | "images"
   | "design"
-  | "animation"
-  | "campaigns"
-  | "workflows"
-  | "batch"
+  | "images"
+  | "video"
+  | "video-gen"
+  | "audio"
   | "writing"
+  | "animation"
+  | "brands"
+  | "campaigns"
   | "assets"
   | "clipping"
+  | "publishing"
   | "analytics"
-  | "reviews";
+  | "workflows"
+  | "reviews"
+  | "integrations";
 
 const _desktopApiParam =
   typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("apiBase") : null;
@@ -97,7 +120,21 @@ const TOKEN_STORAGE_KEY = "ce_studio_access_token";
 
 export function App(): React.ReactElement {
   const client = useMemo(() => new CreatorEngineClient({ baseUrl: API_BASE }), []);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try {
+      return localStorage.getItem("ce_atelier_theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("ce_reduced_motion") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [autosaveEnabled, setAutosaveEnabled] = useState<boolean>(true);
   const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_STORAGE_KEY) || "");
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -120,7 +157,12 @@ export function App(): React.ReactElement {
   const [activeBrandId, setActiveBrandId] = useState("");
   const [assets, setAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; status: string }>>([]);
   const [targetSceneId, setTargetSceneId] = useState<string>("");
+  const [targetMediaAssetId, setTargetMediaAssetId] = useState<string>("");
+  const [recentDesktopFiles, setRecentDesktopFiles] = useState<Array<{ filePath: string; title: string; updatedAt: string }>>([]);
+
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
   const [hydrating, setHydrating] = useState(Boolean(token));
   const [authVerified, setAuthVerified] = useState(false);
@@ -131,6 +173,16 @@ export function App(): React.ReactElement {
   const [renderQueue, setRenderQueue] = useState<RenderQueueEntry[]>([]);
   const [desktopExportDir, setDesktopExportDir] = useState("");
   const desktopBridge = useMemo(() => getDesktopBridge(), []);
+
+  const notify = (msg: string, isError = false) => {
+    setNotice({ msg, isError });
+  };
+
+  const selectTab = (nextTab: StudioTab) => {
+    setTab(nextTab);
+    setNotice(null);
+    setMobileMenuOpen(false);
+  };
 
   const recordExport = (entry: { label: string; format: string; sizeBytes: number; downloadUrl: string }) => {
     setRenderQueue((prev) => [
@@ -147,15 +199,37 @@ export function App(): React.ReactElement {
     ]);
   };
 
+  const refreshRecentDesktopFiles = () => {
+    if (!desktopBridge?.getRecentProjects) return;
+    desktopBridge.getRecentProjects().then((list) => setRecentDesktopFiles(list || [])).catch(() => {});
+  };
+
+  const applyOpenedSnapshotData = (data: Record<string, unknown>, sourceLabel: string) => {
+    if (typeof data.activeProjectId === "string") setActiveProjectId(data.activeProjectId);
+    if (typeof data.activeBrandId === "string") setActiveBrandId(data.activeBrandId);
+    if (typeof data.targetSceneId === "string") setTargetSceneId(data.targetSceneId);
+    if (typeof data.tab === "string") selectTab(data.tab as StudioTab);
+    refreshRecentDesktopFiles();
+    notify(`Loaded project snapshot from ${sourceLabel}.`);
+  };
+
   const handleDesktopOpenProject = async () => {
     if (!desktopBridge) return;
     try {
       const res = await desktopBridge.selectOpenProject();
       if (res.canceled || !res.data) return;
-      if (typeof res.data.activeProjectId === "string") setActiveProjectId(res.data.activeProjectId);
-      if (typeof res.data.activeBrandId === "string") setActiveBrandId(res.data.activeBrandId);
-      if (typeof res.data.tab === "string") selectTab(res.data.tab as StudioTab);
-      notify(`Loaded project snapshot from ${res.filePath || "disk"}.`);
+      applyOpenedSnapshotData(res.data, res.filePath || "disk");
+    } catch (err) {
+      notify((err as Error).message, true);
+    }
+  };
+
+  const handleOpenRecentProject = async (filePath: string) => {
+    if (!desktopBridge?.openRecentProject) return;
+    try {
+      const res = await desktopBridge.openRecentProject(filePath);
+      if (res.canceled || !res.data) return;
+      applyOpenedSnapshotData(res.data, res.filePath || filePath);
     } catch (err) {
       notify((err as Error).message, true);
     }
@@ -163,11 +237,13 @@ export function App(): React.ReactElement {
 
   const handleDesktopSaveProject = async (saveAs = false) => {
     if (!desktopBridge) return;
+    const activeProjObj = projects.find((p) => p.id === activeProjectId);
     const payload = {
       schema: "creator-engine-desktop-snapshot-v1",
       savedAt: new Date().toISOString(),
       workspaceId: activeWorkspaceId,
       activeProjectId,
+      projectTitle: activeProjObj?.title,
       activeBrandId,
       targetSceneId,
       tab,
@@ -175,7 +251,10 @@ export function App(): React.ReactElement {
     try {
       if (saveAs) {
         const res = await desktopBridge.saveProjectAs(payload);
-        if (!res.canceled) notify(`Saved snapshot to ${res.filePath}.`);
+        if (!res.canceled) {
+          refreshRecentDesktopFiles();
+          notify(`Saved snapshot to ${res.filePath}.`);
+        }
       } else {
         await desktopBridge.writeRecoverySnapshot(payload);
         notify("Workspace recovery snapshot saved locally.");
@@ -199,9 +278,12 @@ export function App(): React.ReactElement {
     desktopBridge.getDesktopInfo().then((info) => {
       if (info.exportDirectory) setDesktopExportDir(info.exportDirectory);
     }).catch(() => {});
+    refreshRecentDesktopFiles();
     const unsub = desktopBridge.onMenuAction((action) => {
       if (action === "toggle-theme") setTheme((t) => (t === "dark" ? "light" : "dark"));
-      else if (action === "command-palette") { setPaletteOpen(true); }
+      else if (action === "command-palette") setPaletteOpen(true);
+      else if (action === "open-shortcuts") setShortcutsOpen(true);
+      else if (action === "open-settings") setSettingsOpen(true);
       else if (action === "toggle-assistant") setAssistantOpen((v) => !v);
       else if (action === "new-project") selectTab("overview");
       else if (action === "open-project") handleDesktopOpenProject();
@@ -211,7 +293,7 @@ export function App(): React.ReactElement {
       else if (action.startsWith("tab:")) selectTab(action.slice(4) as StudioTab);
     });
     return unsub;
-  }, [desktopBridge, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab]);
+  }, [desktopBridge, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab, projects]);
 
   useEffect(() => {
     if (!desktopBridge || !authVerified || !activeWorkspaceId) return;
@@ -224,7 +306,7 @@ export function App(): React.ReactElement {
   }, [desktopBridge, authVerified, activeWorkspaceId]);
 
   useEffect(() => {
-    if (!desktopBridge || !authVerified || !activeWorkspaceId) return;
+    if (!desktopBridge || !autosaveEnabled || !authVerified || !activeWorkspaceId) return;
     desktopBridge.writeRecoverySnapshot({
       workspaceId: activeWorkspaceId,
       activeProjectId,
@@ -232,36 +314,45 @@ export function App(): React.ReactElement {
       targetSceneId,
       tab,
     }).catch(() => {});
-  }, [desktopBridge, authVerified, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab]);
-
-  const selectTab = (nextTab: StudioTab) => {
-    setTab(nextTab);
-    setNotice(null);
-    setMobileMenuOpen(false);
-  };
+  }, [desktopBridge, autosaveEnabled, authVerified, activeWorkspaceId, activeProjectId, activeBrandId, targetSceneId, tab]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "/") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
       } else if (e.key === "Escape") {
         setPaletteOpen(false);
         setRenderQueueOpen(false);
         setAssistantOpen(false);
+        setSettingsOpen(false);
+        setShortcutsOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const notify = (msg: string, isError = false) => {
-    setNotice({ msg, isError });
-  };
-
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("ce_atelier_theme", theme);
+    } catch {
+      // ignore storage errors
+    }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-reduced-motion", String(reducedMotion));
+    try {
+      localStorage.setItem("ce_reduced_motion", String(reducedMotion));
+    } catch {
+      // ignore storage errors
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     client.setAccessToken(token || undefined);
@@ -369,6 +460,34 @@ export function App(): React.ReactElement {
     }
   };
 
+  const handleSeedIndustryTemplate = async (spec: IndustryBrandKitSpec) => {
+    if (!activeWorkspaceId) return;
+    try {
+      const brandRes = await client.createBrand({
+        workspace_id: activeWorkspaceId,
+        brand_name: `${spec.brandName} (${spec.industryLabel})`,
+        palette: spec.palette,
+        restricted_words: spec.restrictedWords,
+        max_headline_words: 14,
+        voice_tone: spec.voiceTone,
+      });
+      const sceneRes = await client.createScene({
+        workspace_id: activeWorkspaceId,
+        project_id: activeProjectId || undefined,
+        brand_version_id: brandRes.data.id,
+        title: spec.campaignTitle,
+        template_id: spec.recommendedTemplateId,
+      });
+      await hydrateWorkspaceData(activeWorkspaceId);
+      setActiveBrandId(brandRes.data.id);
+      setTargetSceneId(sceneRes.data.id);
+      selectTab("design");
+      notify(`Seeded ${spec.industryLabel} kit "${spec.brandName}" + starter SceneGraph.`);
+    } catch (err) {
+      notify((err as Error).message, true);
+    }
+  };
+
   const activeBrandDna = brands.find((b) => b.id === activeBrandId)?.dna;
 
   if (!token || !authVerified) {
@@ -380,16 +499,25 @@ export function App(): React.ReactElement {
       );
     }
     return (
-      <main style={{ maxWidth: 460, margin: "64px auto", padding: 20 }}>
-        <div className="ce-card" style={{ display: "grid", gap: 14 }}>
+      <main style={{ maxWidth: 480, margin: "64px auto", padding: 20 }}>
+        <div className="ce-card" style={{ display: "grid", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h1 style={{ margin: 0, fontSize: 20 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</h1>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
+                <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
+              </svg>
+              <div>
+                <h1 className="ce-serif" style={{ margin: 0, fontSize: 22 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</h1>
+                <div className="ce-mono" style={{ fontSize: 10, color: "var(--ce-muted)" }}>ATELIER EDITION · LOCAL &amp; WEB WORKSPACE</div>
+              </div>
+            </div>
             <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
               {theme === "dark" ? "Light Mode" : "Dark Mode"}
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--ce-muted)" }}>
-            Sign in with your Argon2id workspace credentials to unlock real BrandDNA, SceneGraph, Campaign Factory & Media pipelines.
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ce-muted)", lineHeight: 1.5 }}>
+            Sign in with your Argon2id workspace credentials to unlock SceneGraph v1.0, BrandDNA governance, WaveSurfer audio mastering, NLE video timelines, and 15 purpose-built studios.
           </p>
           {notice && <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"}>{notice.msg}</div>}
           <div style={{ display: "flex", gap: 8 }}>
@@ -397,23 +525,23 @@ export function App(): React.ReactElement {
               Sign In
             </button>
             <button type="button" className={`ce-btn ${authMode === "register" ? "ce-btn-primary" : ""}`} onClick={() => setAuthMode("register")}>
-              Register
+              Register Workspace
             </button>
           </div>
           <form onSubmit={handleAuthSubmit} style={{ display: "grid", gap: 10 }}>
             {authMode === "register" && (
               <div>
-                <label className="ce-label">Full Name</label>
-                <input className="ce-input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+                <label className="ce-label" htmlFor="ce-auth-fullname">Full Name</label>
+                <input id="ce-auth-fullname" className="ce-input" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
               </div>
             )}
             <div>
-              <label className="ce-label">Email</label>
-              <input className="ce-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label className="ce-label" htmlFor="ce-auth-email">Email</label>
+              <input id="ce-auth-email" className="ce-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             <div>
-              <label className="ce-label">Password (min 8 chars)</label>
-              <input className="ce-input" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <label className="ce-label" htmlFor="ce-auth-password">Password (min 8 chars)</label>
+              <input id="ce-auth-password" className="ce-input" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <button className="ce-btn ce-btn-primary" type="submit">
               {authMode === "login" ? "Sign In" : "Create Account"}
@@ -424,6 +552,38 @@ export function App(): React.ReactElement {
     );
   }
 
+  const navGroups: Array<{ group?: string; items: ReadonlyArray<readonly [StudioTab, string, React.ReactNode]> }> = [
+    {
+      items: [["overview", "Project Launcher", <LayoutGrid size={15} />]],
+    },
+    {
+      group: "Authoring Studios",
+      items: [
+        ["design", "1. Design Studio", <PenTool size={15} />],
+        ["images", "2. Image Studio", <ImageIcon size={15} />],
+        ["video", "3. Video Studio", <Film size={15} />],
+        ["video-gen", "4. AI Video Studio", <Video size={15} />],
+        ["audio", "5. Audio Studio", <Mic size={15} />],
+        ["writing", "6. Writing Studio", <Bot size={15} />],
+        ["animation", "7. Animation Studio", <Sparkles size={15} />],
+      ],
+    },
+    {
+      group: "Brand, Assets & Ops",
+      items: [
+        ["brands", "8. BrandDNA Studio", <Palette size={15} />],
+        ["campaigns", "9. Campaign Factory", <Rocket size={15} />],
+        ["assets", "10. Asset Library", <Download size={15} />],
+        ["clipping", "11. Clipping Studio", <Scissors size={15} />],
+        ["publishing", "12. Publishing Studio", <CalendarClock size={15} />],
+        ["analytics", "13. Analytics Studio", <BarChart3 size={15} />],
+        ["workflows", "14. Automation Studio", <Workflow size={15} />],
+        ["reviews", "15. Review & Collab", <CheckSquare size={15} />],
+        ["integrations", "16. Providers & Vault", <Plug size={15} />],
+      ],
+    },
+  ];
+
   return (
     <div className={`ce-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
       <aside className="ce-sidebar">
@@ -431,13 +591,12 @@ export function App(): React.ReactElement {
           {!sidebarCollapsed && (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-                <rect x="2" y="2" width="28" height="28" rx="7" fill="#0057FF" />
-                <path d="M9 11h14v3.2H12.4v3.6H21v3.1h-8.6v3.1H9V11z" fill="#FFFFFF" />
-                <circle cx="22.5" cy="21.5" r="2.8" fill="#00C8E8" />
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
+                <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
               </svg>
               <div>
-                <strong style={{ fontSize: 14.5 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
-                <div style={{ fontSize: 10, color: "var(--ce-muted)" }}>
+                <strong className="ce-serif" style={{ fontSize: 15.5 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>
+                <div className="ce-mono" style={{ fontSize: 10, color: "var(--ce-muted)" }}>
                   SG {SCENE_ENGINE_SCHEMA_VERSION} · BD {BRAND_ENGINE_SCHEMA_VERSION}
                 </div>
               </div>
@@ -465,36 +624,25 @@ export function App(): React.ReactElement {
           </div>
         </div>
 
-        <nav className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`}>
-          {(
-            [
-              ["overview", "Workspace Overview", <LayoutGrid size={15} />],
-              ["brands", "BrandDNA Studio", <Palette size={15} />],
-              ["images", "Image Studio", <ImageIcon size={15} />],
-              ["design", "Design Studio", <PenTool size={15} />],
-              ["animation", "Animation Studio", <Sparkles size={15} />],
-              ["campaigns", "Campaign Factory", <Rocket size={15} />],
-              ["workflows", "Workflow DAG", <Workflow size={15} />],
-              ["batch", "Batch Automation", <FolderKanban size={15} />],
-              ["writing", "Writing & AI Hub", <Bot size={15} />],
-              ["assets", "Assets, Audio & Video", <Film size={15} />],
-              ["clipping", "Clipping & AI Video", <Scissors size={15} />],
-              ["analytics", "Analytics & Publishing", <BarChart3 size={15} />],
-              ["reviews", "Review & Approvals", <CheckSquare size={15} />],
-            ] as const
-          ).map(([id, label, icon]) => (
-            <button
-              key={id}
-              type="button"
-              className={`ce-nav-btn ${tab === id ? "active" : ""}`}
-              title={label}
-              onClick={() => selectTab(id)}
-            >
-              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {icon}
-                {!sidebarCollapsed && <span>{label}</span>}
-              </span>
-            </button>
+        <nav className={`ce-sidebar-nav ${mobileMenuOpen ? "" : "mobile-collapsed"}`} style={{ overflowY: "auto" }}>
+          {navGroups.map((grp, gIdx) => (
+            <div key={gIdx} style={{ display: "grid", gap: 3 }}>
+              {grp.group && !sidebarCollapsed && <div className="ce-studio-group">{grp.group}</div>}
+              {grp.items.map(([id, label, icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`ce-nav-btn ${tab === id ? "active" : ""}`}
+                  title={label}
+                  onClick={() => selectTab(id)}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {icon}
+                    {!sidebarCollapsed && <span>{label}</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -514,7 +662,7 @@ export function App(): React.ReactElement {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", minWidth: 0 }}>
             <select
               className="ce-select"
-              style={{ width: "clamp(150px, 16vw, 215px)" }}
+              style={{ width: "clamp(145px, 15vw, 205px)" }}
               aria-label="Active Workspace"
               value={activeWorkspaceId}
               onChange={(e) => {
@@ -531,7 +679,7 @@ export function App(): React.ReactElement {
 
             <select
               className="ce-select"
-              style={{ width: "clamp(150px, 16vw, 215px)" }}
+              style={{ width: "clamp(145px, 15vw, 205px)" }}
               aria-label="Active Project"
               value={activeProjectId}
               onChange={(e) => setActiveProjectId(e.target.value)}
@@ -545,7 +693,7 @@ export function App(): React.ReactElement {
             </select>
           </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 7, flexWrap: "wrap", alignItems: "center" }}>
             <button
               type="button"
               className="ce-btn ce-btn-primary"
@@ -577,6 +725,12 @@ export function App(): React.ReactElement {
             <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
               Command (Ctrl+K)
             </button>
+            <button type="button" className="ce-btn" onClick={() => setShortcutsOpen(true)} title="Keyboard Shortcuts (Ctrl+/)">
+              <Keyboard size={14} />
+            </button>
+            <button type="button" className="ce-btn" onClick={() => setSettingsOpen(true)} title="Studio Settings">
+              <Settings size={14} />
+            </button>
             <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
               <SunMoon size={14} /> {theme === "dark" ? "Light Theme" : "Dark Theme"}
             </button>
@@ -595,7 +749,7 @@ export function App(): React.ReactElement {
               </button>
             </div>
           )}
-          <Suspense fallback={<div className="ce-card">Loading studio workspace module...</div>}>
+          <Suspense fallback={<div className="ce-card"><div className="ce-skeleton" style={{ height: 140 }} /></div>}>
 
           {tab === "overview" && (
             <ProjectLauncherHome
@@ -612,25 +766,20 @@ export function App(): React.ReactElement {
               onProjectSearchChange={setProjectSearch}
               brands={brands}
               assetsCount={assets.length}
+              renderQueueCount={renderQueue.length}
               aiStatus={aiStatus}
               health={health}
               hasDesktopBridge={Boolean(desktopBridge)}
+              recentFiles={recentDesktopFiles}
+              onOpenRecentFile={handleOpenRecentProject}
               onOpenProjectFile={handleDesktopOpenProject}
               onSaveProjectSnapshot={() => handleDesktopSaveProject(true)}
               onLaunchTab={(t) => selectTab(t as StudioTab)}
               onOpenAssistant={() => setAssistantOpen(true)}
-            />
-          )}
-
-          {tab === "brands" && (
-            <BrandStudioPanel
-              client={client}
-              workspaceId={activeWorkspaceId}
-              brands={brands}
-              activeBrandId={activeBrandId}
-              onSelectBrand={setActiveBrandId}
-              onRefreshBrands={() => hydrateWorkspaceData(activeWorkspaceId)}
-              onNotify={notify}
+              onOpenRenderQueue={() => setRenderQueueOpen(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              onLaunchIndustryTemplate={handleSeedIndustryTemplate}
             />
           )}
 
@@ -663,48 +812,33 @@ export function App(): React.ReactElement {
             />
           )}
 
-          {tab === "animation" && (
-            <AnimationStudioPanel
+          {tab === "video" && (
+            <VideoStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              assets={assets}
+              initialAssetId={targetMediaAssetId}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "video-gen" && (
+            <AIVideoStudioPanel
               client={client}
               workspaceId={activeWorkspaceId}
               onNotify={notify}
             />
           )}
 
-          {tab === "campaigns" && (
-            <CampaignFactoryPanel
+          {tab === "audio" && (
+            <AudioStudioPanel
               client={client}
               workspaceId={activeWorkspaceId}
               projectId={activeProjectId}
-              brandVersionId={activeBrandId}
-              onOpenScene={(sid) => {
-                setTargetSceneId(sid);
-                setTab("design");
-              }}
-              onNotify={notify}
-            />
-          )}
-
-          {tab === "workflows" && (
-            <WorkflowOrchestratorPanel
-              client={client}
-              workspaceId={activeWorkspaceId}
-              projectId={activeProjectId}
-              brandVersionId={activeBrandId}
-              onOpenScene={(sid) => {
-                setTargetSceneId(sid);
-                setTab("design");
-              }}
-              onNotify={notify}
-            />
-          )}
-
-          {tab === "batch" && (
-            <BatchAutomationPanel
-              client={client}
-              workspaceId={activeWorkspaceId}
-              projectId={activeProjectId}
-              brandVersionId={activeBrandId}
+              assets={assets}
+              initialAssetId={targetMediaAssetId}
+              onRefreshAssets={() => hydrateWorkspaceData(activeWorkspaceId)}
               onNotify={notify}
             />
           )}
@@ -719,13 +853,101 @@ export function App(): React.ReactElement {
             />
           )}
 
+          {tab === "animation" && (
+            <AnimationStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "brands" && (
+            <BrandStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              brands={brands}
+              activeBrandId={activeBrandId}
+              onSelectBrand={setActiveBrandId}
+              onRefreshBrands={() => hydrateWorkspaceData(activeWorkspaceId)}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "campaigns" && (
+            <CampaignFactoryPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              brandVersionId={activeBrandId}
+              onOpenScene={(sid) => {
+                setTargetSceneId(sid);
+                selectTab("design");
+              }}
+              onNotify={notify}
+            />
+          )}
+
           {tab === "assets" && (
-            <AssetsAudioVideoPanel
+            <UnifiedAssetLibraryPanel
               client={client}
               workspaceId={activeWorkspaceId}
               projectId={activeProjectId}
               assets={assets}
+              selectedSceneId={targetSceneId}
               onRefreshAssets={() => hydrateWorkspaceData(activeWorkspaceId)}
+              onUseInDesign={(aid) => {
+                if (aid) setTargetMediaAssetId(aid);
+                selectTab("design");
+              }}
+              onUseInVideo={(aid) => {
+                setTargetMediaAssetId(aid);
+                selectTab("video");
+              }}
+              onUseInAudio={(aid) => {
+                setTargetMediaAssetId(aid);
+                selectTab("audio");
+              }}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "clipping" && (
+            <ClippingStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              assets={assets}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "publishing" && (
+            <PublishingStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "analytics" && (
+            <AnalyticsStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              onNotify={notify}
+            />
+          )}
+
+          {tab === "workflows" && (
+            <AutomationStudioPanel
+              client={client}
+              workspaceId={activeWorkspaceId}
+              projectId={activeProjectId}
+              brandVersionId={activeBrandId}
+              onOpenScene={(sid) => {
+                setTargetSceneId(sid);
+                selectTab("design");
+              }}
               onNotify={notify}
             />
           )}
@@ -734,20 +956,10 @@ export function App(): React.ReactElement {
             <ReviewApprovalPanel client={client} workspaceId={activeWorkspaceId} onNotify={notify} />
           )}
 
-          {tab === "clipping" && (
-            <ClippingAndVideoGenPanel
+          {tab === "integrations" && (
+            <ProviderControlPanel
               client={client}
               workspaceId={activeWorkspaceId}
-              assets={assets}
-              onNotify={notify}
-            />
-          )}
-
-          {tab === "analytics" && (
-            <AnalyticsAndPublishingPanel
-              client={client}
-              workspaceId={activeWorkspaceId}
-              projectId={activeProjectId}
               onNotify={notify}
             />
           )}
@@ -760,6 +972,8 @@ export function App(): React.ReactElement {
             onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             onToggleAssistant={() => setAssistantOpen((v) => !v)}
             onOpenRenderQueue={() => setRenderQueueOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
           />
 
           <RenderQueueDrawer
@@ -768,6 +982,28 @@ export function App(): React.ReactElement {
             items={renderQueue}
             exportFolder={desktopExportDir}
             onSelectExportFolder={desktopBridge ? handleSelectExportFolder : undefined}
+          />
+
+          <StudioSettingsModal
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            theme={theme}
+            onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            reducedMotion={reducedMotion}
+            onToggleReducedMotion={() => setReducedMotion((v) => !v)}
+            autosaveEnabled={autosaveEnabled}
+            onToggleAutosave={() => setAutosaveEnabled((v) => !v)}
+            exportDirectory={desktopExportDir}
+            onSelectExportDir={desktopBridge ? handleSelectExportFolder : undefined}
+            onWindowAction={desktopBridge?.windowAction ? (a) => void desktopBridge.windowAction!(a) : undefined}
+            client={client}
+            workspaceId={activeWorkspaceId}
+            onNotify={notify}
+          />
+
+          <KeyboardShortcutsModal
+            open={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
           />
 
           <Suspense fallback={null}>

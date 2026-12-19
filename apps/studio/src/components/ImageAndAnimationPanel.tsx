@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
 import type { AnimationTrack, SceneGraphV1, SceneLayer } from "@creator-engine/scene-engine";
+import { WorkspaceHeaderBar } from "./WorkspaceFramework";
 
 export function ImageStudioPanel(props: {
   client: CreatorEngineClient;
@@ -29,6 +30,7 @@ export function ImageStudioPanel(props: {
   const [format, setFormat] = useState<"png" | "jpeg" | "webp">("webp");
   const [upscale2x, setUpscale2x] = useState(false);
   const [removeBg, setRemoveBg] = useState(false);
+  const [zoom, setZoom] = useState(1);
 
   const [resultInfo, setResultInfo] = useState<{ format: string; width: number; height: number; file_size_bytes: number; download_url: string; saved_asset_id?: string; blobUrl?: string } | null>(null);
 
@@ -71,8 +73,7 @@ export function ImageStudioPanel(props: {
     }
   };
 
-  const handleProcess = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runProcess = async () => {
     if (!selectedAssetId) return;
     setBusy(true);
     try {
@@ -83,7 +84,7 @@ export function ImageStudioPanel(props: {
         rotate_deg: rotateDeg,
         flip,
         filter_preset: filterPreset,
-        brand_hex: activeBrandHex || "#49D5DF",
+        brand_hex: activeBrandHex || "#1D4ED8",
         aspect_ratio: aspectRatio,
         quality,
         format,
@@ -104,6 +105,11 @@ export function ImageStudioPanel(props: {
     }
   };
 
+  const handleProcess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runProcess();
+  };
+
   const handleInsertScene = async () => {
     const targetAsset = resultInfo?.saved_asset_id || selectedAssetId;
     if (!targetAsset || !selectedSceneId) return;
@@ -120,60 +126,120 @@ export function ImageStudioPanel(props: {
   };
 
   return (
-    <div className="ce-grid-2">
-      <form className="ce-card" onSubmit={handleProcess} style={{ display: "grid", gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Image Studio (OpenCV + NumPy Deterministic Pipeline)</h2>
-        <div>
-          <label className="ce-label">Upload Source Image (PNG / JPEG / WEBP)</label>
-          <input className="ce-input" type="file" accept=".png,.jpg,.jpeg,.webp" onChange={handleUpload} disabled={busy} />
-        </div>
-        <div>
-          <label className="ce-label">Selected Image ({images.length})</label>
-          <select className="ce-select" value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
-            <option value="">-- Select uploaded image --</option>
-            {images.map((im) => (
-              <option key={im.id} value={im.id}>
-                {im.file_name} ({im.width || "?"}x{im.height || "?"})
-              </option>
-            ))}
-          </select>
-        </div>
+    <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title="Image Studio — Photography LUTs, Crop & GrabCut Matte"
+        paradigm="2. Image Studio"
+        subtitle="Photography-first deterministic OpenCV color grading, aspect framing, Lanczos 2x upscale & SceneGraph injection."
+        zoom={zoom}
+        onZoomChange={setZoom}
+        exportLabel={`Export ${format.toUpperCase()}`}
+        onOpenExport={!busy && selectedAssetId ? runProcess : undefined}
+      />
 
-        <div className="ce-grid-3">
-          <div>
-            <label className="ce-label">Brightness ({brightness})</label>
-            <input className="ce-input" type="range" min={-80} max={80} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} />
-          </div>
-          <div>
-            <label className="ce-label">Contrast ({contrast.toFixed(1)})</label>
-            <input className="ce-input" type="range" min={0.4} max={2.2} step={0.1} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} />
-          </div>
-          <div>
-            <label className="ce-label">Saturation ({saturation.toFixed(1)})</label>
-            <input className="ce-input" type="range" min={0} max={2.5} step={0.1} value={saturation} onChange={(e) => setSaturation(Number(e.target.value))} />
-          </div>
-        </div>
-
-        <div className="ce-grid-3">
-          <div>
-            <label className="ce-label">Rotate</label>
-            <select className="ce-select" value={rotateDeg} onChange={(e) => setRotateDeg(Number(e.target.value))}>
-              <option value={0}>0°</option>
-              <option value={90}>90° CW</option>
-              <option value={180}>180°</option>
-              <option value={270}>270° CW</option>
+      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 16, alignItems: "start" }}>
+        {/* Left/Center Photography Viewport */}
+        <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: 13.5 }}>Photography Proof Viewport</strong>
+            <select className="ce-select" style={{ maxWidth: 260 }} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>
+              <option value="">-- Select uploaded image ({images.length}) --</option>
+              {images.map((im) => (
+                <option key={im.id} value={im.id}>
+                  {im.file_name} ({im.width || "?"}×{im.height || "?"})
+                </option>
+              ))}
             </select>
           </div>
-          <div>
-            <label className="ce-label">Flip</label>
-            <select className="ce-select" value={flip} onChange={(e) => setFlip(e.target.value)}>
-              <option value="none">None</option>
-              <option value="horizontal">Horizontal</option>
-              <option value="vertical">Vertical</option>
-            </select>
+
+          <div className="ce-artgrid" style={{ background: "#111110", borderRadius: 10, padding: 16, minHeight: 300, display: "grid", placeItems: "center", border: "1px solid var(--ce-border)", overflow: "auto" }}>
+            {resultInfo?.blobUrl ? (
+              <img
+                src={resultInfo.blobUrl}
+                alt="Processed Image Output"
+                style={{ maxHeight: Math.round(340 * zoom), maxWidth: "100%", objectFit: "contain", borderRadius: 8 }}
+              />
+            ) : (
+              <div style={{ textAlign: "center", color: "var(--ce-muted)", fontSize: 12.5 }}>
+                Upload or pick a raster plate, adjust tone &amp; LUT controls on the right, and click <strong>Process &amp; Export</strong>.
+              </div>
+            )}
           </div>
+
+          {resultInfo && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <span className="ce-mono" style={{ fontSize: 12, color: "var(--ce-muted)" }}>
+                {resultInfo.format.toUpperCase()} · {resultInfo.width}×{resultInfo.height} · {(resultInfo.file_size_bytes / 1024).toFixed(1)} KB
+              </span>
+              {resultInfo.blobUrl && (
+                <a href={resultInfo.blobUrl} download={`image_studio.${resultInfo.format === "jpeg" ? "jpg" : resultInfo.format}`} className="ce-btn ce-btn-primary">
+                  Download {resultInfo.format.toUpperCase()} File
+                </a>
+              )}
+            </div>
+          )}
+
+          <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
+            <div style={{ flex: "1 1 200px" }}>
+              <label className="ce-label">Send Plate to SceneGraph Scene</label>
+              <select className="ce-select" value={selectedSceneId} onChange={(e) => setSelectedSceneId(e.target.value)}>
+                <option value="">-- Select Target Scene --</option>
+                {scenes.map((s) => (
+                  <option key={s.id} value={s.id}>{s.title}</option>
+                ))}
+              </select>
+            </div>
+            <button type="button" className="ce-btn" disabled={busy || !selectedSceneId || (!resultInfo?.saved_asset_id && !selectedAssetId)} onClick={handleInsertScene}>
+              Insert into Scene &amp; Open Designer
+            </button>
+          </div>
+        </div>
+
+        {/* Right Color & Transform Inspector */}
+        <form className="ce-card" onSubmit={handleProcess} style={{ display: "grid", gap: 11 }}>
+          <strong style={{ fontSize: 13.5 }}>Color, Grade &amp; Transform Controls</strong>
           <div>
-            <label className="ce-label">Filter Preset</label>
+            <label className="ce-label">Upload Source Image (PNG / JPEG / WEBP)</label>
+            <input className="ce-input" type="file" accept=".png,.jpg,.jpeg,.webp" onChange={handleUpload} disabled={busy} />
+          </div>
+
+          <div style={{ display: "grid", gap: 8 }}>
+            <div>
+              <label className="ce-label">Brightness ({brightness})</label>
+              <input className="ce-input" type="range" min={-80} max={80} value={brightness} onChange={(e) => setBrightness(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="ce-label">Contrast ({contrast.toFixed(1)})</label>
+              <input className="ce-input" type="range" min={0.4} max={2.2} step={0.1} value={contrast} onChange={(e) => setContrast(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="ce-label">Saturation ({saturation.toFixed(1)})</label>
+              <input className="ce-input" type="range" min={0} max={2.5} step={0.1} value={saturation} onChange={(e) => setSaturation(Number(e.target.value))} />
+            </div>
+          </div>
+
+          <div className="ce-grid-2">
+            <div>
+              <label className="ce-label">Rotate</label>
+              <select className="ce-select" value={rotateDeg} onChange={(e) => setRotateDeg(Number(e.target.value))}>
+                <option value={0}>0°</option>
+                <option value={90}>90° CW</option>
+                <option value={180}>180°</option>
+                <option value={270}>270° CW</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Flip</label>
+              <select className="ce-select" value={flip} onChange={(e) => setFlip(e.target.value)}>
+                <option value="none">None</option>
+                <option value="horizontal">Horizontal</option>
+                <option value="vertical">Vertical</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="ce-label">Filter / LUT Preset</label>
             <select className="ce-select" value={filterPreset} onChange={(e) => setFilterPreset(e.target.value)}>
               <option value="none">None</option>
               <option value="brand_tint">BrandDNA Tint</option>
@@ -188,79 +254,47 @@ export function ImageStudioPanel(props: {
               <option value="blur">Gaussian Blur</option>
             </select>
           </div>
-        </div>
 
-        <div className="ce-grid-3">
-          <div>
-            <label className="ce-label">Aspect Convert</label>
-            <select className="ce-select" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)}>
-              <option value="keep">Keep Original</option>
-              <option value="1:1">1:1 Square (1080)</option>
-              <option value="4:5">4:5 Portrait</option>
-              <option value="9:16">9:16 Story</option>
-              <option value="16:9">16:9 Banner</option>
-            </select>
-          </div>
-          <div>
-            <label className="ce-label">Format</label>
-            <select className="ce-select" value={format} onChange={(e) => setFormat(e.target.value as "png" | "jpeg" | "webp")}>
-              <option value="png">PNG</option>
-              <option value="jpeg">JPEG</option>
-              <option value="webp">WEBP</option>
-            </select>
-          </div>
-          <div>
-            <label className="ce-label">Quality ({quality}%)</label>
-            <input className="ce-input" type="number" min={20} max={100} value={quality} onChange={(e) => setQuality(Number(e.target.value))} />
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <input type="checkbox" checked={upscale2x} onChange={(e) => setUpscale2x(e.target.checked)} />
-            Lanczos 2x Upscale
-          </label>
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <input type="checkbox" checked={removeBg} onChange={(e) => setRemoveBg(e.target.checked)} />
-            GrabCut Matte Cut (Offline Heuristic)
-          </label>
-        </div>
-
-        <button type="submit" className="ce-btn ce-btn-primary" disabled={busy || !selectedAssetId}>
-          {busy ? "Processing..." : `Process & Export ${format.toUpperCase()}`}
-        </button>
-      </form>
-
-      <div className="ce-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-        <h3 style={{ margin: 0, fontSize: 15 }}>Rendered Output & SceneGraph Bridge</h3>
-        {resultInfo?.blobUrl ? (
-          <>
-            <img src={resultInfo.blobUrl} alt="Processed Image Output" style={{ width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 8, background: "#0b0d13", border: "1px solid var(--ce-border)" }} />
-            <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>
-              {resultInfo.format.toUpperCase()} · {resultInfo.width}x{resultInfo.height} · {(resultInfo.file_size_bytes / 1024).toFixed(1)} KB
+          <div className="ce-grid-3">
+            <div>
+              <label className="ce-label">Crop Ratio</label>
+              <select className="ce-select" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)}>
+                <option value="keep">Keep</option>
+                <option value="1:1">1:1</option>
+                <option value="4:5">4:5</option>
+                <option value="9:16">9:16</option>
+                <option value="16:9">16:9</option>
+              </select>
             </div>
-            <a href={resultInfo.blobUrl} download={`image_studio.${resultInfo.format === "jpeg" ? "jpg" : resultInfo.format}`} className="ce-btn ce-btn-primary">
-              Download {resultInfo.format.toUpperCase()} File
-            </a>
-          </>
-        ) : (
-          <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>
-            Upload or pick an image on the left and run Process & Export to inspect pixel output and integrate into Design Studio.
+            <div>
+              <label className="ce-label">Format</label>
+              <select className="ce-select" value={format} onChange={(e) => setFormat(e.target.value as "png" | "jpeg" | "webp")}>
+                <option value="png">PNG</option>
+                <option value="jpeg">JPEG</option>
+                <option value="webp">WEBP</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Quality ({quality}%)</label>
+              <input className="ce-input" type="number" min={20} max={100} value={quality} onChange={(e) => setQuality(Number(e.target.value))} />
+            </div>
           </div>
-        )}
 
-        <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
-          <label className="ce-label">Send Image to Design Scene</label>
-          <select className="ce-select" value={selectedSceneId} onChange={(e) => setSelectedSceneId(e.target.value)}>
-            <option value="">-- Select Target Scene --</option>
-            {scenes.map((s) => (
-              <option key={s.id} value={s.id}>{s.title}</option>
-            ))}
-          </select>
-          <button type="button" className="ce-btn" disabled={busy || !selectedSceneId || (!resultInfo?.saved_asset_id && !selectedAssetId)} onClick={handleInsertScene}>
-            Insert into SceneGraph & Open Designer
+          <div style={{ display: "grid", gap: 6, fontSize: 12 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input type="checkbox" checked={upscale2x} onChange={(e) => setUpscale2x(e.target.checked)} />
+              Lanczos 2x Upscale
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input type="checkbox" checked={removeBg} onChange={(e) => setRemoveBg(e.target.checked)} />
+              GrabCut Matte Cut (Offline Heuristic)
+            </label>
+          </div>
+
+          <button type="submit" className="ce-btn ce-btn-primary" disabled={busy || !selectedAssetId}>
+            {busy ? "Processing..." : `Process & Export ${format.toUpperCase()}`}
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );
@@ -392,28 +426,124 @@ export function AnimationStudioPanel(props: {
   };
 
   return (
-    <div className="ce-grid-2">
-      <div className="ce-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Animation Studio MVP (SceneGraph Keyframe Timeline)</h2>
-        <div>
-          <label className="ce-label">Target SceneGraph Composition</label>
-          <select
-            className="ce-select"
-            value={activeSceneId}
-            onChange={(e) => {
-              const found = scenes.find((s) => s.id === e.target.value);
-              setActiveSceneId(e.target.value);
-              setScene(found?.scene || null);
-            }}
-          >
-            <option value="">-- Select Scene --</option>
-            {scenes.map((s) => (
-              <option key={s.id} value={s.id}>{s.title}</option>
-            ))}
-          </select>
+    <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title="Animation Studio — Keyframe Timeline & VP9 Motion"
+        paradigm="7. Animation Studio"
+        subtitle="Keyframe-first SceneGraph motion scrubbing with deterministic opacity, translation, rotation & WebM export."
+        exportLabel="Export WebM"
+        onOpenExport={!busy && activeSceneId ? handleExportMotion : undefined}
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, alignItems: "start" }}>
+        <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: 13.5 }}>Motion Stage &amp; Scrub Bar</strong>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" className="ce-btn ce-btn-primary" disabled={!scene} onClick={() => setPlaying((p) => !p)}>
+                {playing ? "Pause Timeline" : "Play Timeline"}
+              </button>
+              <span className="ce-badge ce-mono">{Math.round(playheadMs)} / {durationMs} ms</span>
+            </div>
+          </div>
+
+          {scene && (
+            <svg
+              viewBox={`0 0 ${scene.canvas.width} ${scene.canvas.height}`}
+              style={{ width: "100%", maxHeight: 330, background: "#111110", borderRadius: 8, border: "1px solid var(--ce-border)", userSelect: "none" }}
+            >
+              <defs>
+                <clipPath id="ceAnimStageClip">
+                  <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} />
+                </clipPath>
+              </defs>
+              <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} fill="#111110" />
+              <g clipPath="url(#ceAnimStageClip)">
+                {scene.layers.filter((l) => l.visible !== false).map((lyr) => {
+                  const st = evalLayerAtTime(lyr, playheadMs);
+                  const gx = lyr.geometry.x + st.dx;
+                  const gy = lyr.geometry.y + st.dy;
+                  const cx = gx + lyr.geometry.width / 2;
+                  const cy = gy + lyr.geometry.height / 2;
+                  const fs = lyr.style?.fontSize || 32;
+                  const maxChars = Math.max(8, Math.floor(lyr.geometry.width / Math.max(6, fs * 0.56)));
+                  const words = (st.text || "").split(/\s+/);
+                  const lines: string[] = [];
+                  let lineBuf = "";
+                  for (const w of words) {
+                    const cand = lineBuf ? `${lineBuf} ${w}` : w;
+                    if (cand.length <= maxChars) lineBuf = cand;
+                    else {
+                      if (lineBuf) lines.push(lineBuf);
+                      lineBuf = w;
+                    }
+                  }
+                  if (lineBuf) lines.push(lineBuf);
+                  return (
+                    <g key={lyr.id} opacity={st.opacity} transform={`translate(${cx} ${cy}) rotate(${st.rot}) scale(${st.scale}) translate(${-cx} ${-cy})`}>
+                      {lyr.type === "text" ? (
+                        <text x={gx} y={gy + fs} fill="#F4F1EB" fontSize={fs} fontWeight="700">
+                          {lines.slice(0, lyr.constraints?.maxLines || 3).map((ln, idx) => (
+                            <tspan key={idx} x={gx} dy={idx === 0 ? 0 : fs * 1.2}>{ln}</tspan>
+                          ))}
+                        </text>
+                      ) : (
+                        <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#1D4ED8" : "#23221E"} />
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+          )}
+
+          <div>
+            <label className="ce-label">Keyframe Scrubber</label>
+            <input
+              className="ce-input"
+              type="range"
+              min={0}
+              max={durationMs}
+              step={25}
+              value={playheadMs}
+              onChange={(e) => {
+                setPlaying(false);
+                setPlayheadMs(Number(e.target.value));
+              }}
+            />
+          </div>
+
+          {renderedVideo && (
+            <div style={{ display: "grid", gap: 6 }}>
+              <video controls src={renderedVideo.blobUrl} style={{ width: "100%", maxHeight: 240, borderRadius: 8, background: "#000" }} />
+              <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>{renderedVideo.meta}</div>
+              <a href={renderedVideo.blobUrl} download={renderedVideo.file_name} className="ce-btn ce-btn-primary">
+                Download {renderedVideo.file_name}
+              </a>
+            </div>
+          )}
         </div>
 
-        <div className="ce-grid-2">
+        <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+          <strong style={{ fontSize: 13.5 }}>Preset &amp; Keyframe Track Inspector</strong>
+          <div>
+            <label className="ce-label">Target SceneGraph Composition</label>
+            <select
+              className="ce-select"
+              value={activeSceneId}
+              onChange={(e) => {
+                const found = scenes.find((s) => s.id === e.target.value);
+                setActiveSceneId(e.target.value);
+                setScene(found?.scene || null);
+              }}
+            >
+              <option value="">-- Select Scene --</option>
+              {scenes.map((s) => (
+                <option key={s.id} value={s.id}>{s.title}</option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label className="ce-label">Motion Preset</label>
             <select className="ce-select" value={presetId} onChange={(e) => setPresetId(e.target.value)}>
@@ -426,95 +556,25 @@ export function AnimationStudioPanel(props: {
               )}
             </select>
           </div>
+
           <div>
             <label className="ce-label">Duration ({durationMs} ms)</label>
             <input className="ce-input" type="number" min={500} max={8000} step={250} value={durationMs} onChange={(e) => setDurationMs(Number(e.target.value))} />
           </div>
-        </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="ce-btn" disabled={busy || !activeSceneId} onClick={handleApplyPreset}>
-            Apply Motion Preset
-          </button>
-          <button type="button" className="ce-btn ce-btn-primary" disabled={!scene} onClick={() => setPlaying((p) => !p)}>
-            {playing ? "Pause Timeline" : "Play Timeline"}
-          </button>
-          <button type="button" className="ce-btn ce-btn-primary" disabled={busy || !activeSceneId} onClick={handleExportMotion}>
-            {busy ? "Rendering WebM..." : "Export Motion WebM"}
-          </button>
-        </div>
-
-        <div>
-          <label className="ce-label">Timeline Scrub: {Math.round(playheadMs)} / {durationMs} ms</label>
-          <input className="ce-input" type="range" min={0} max={durationMs} step={25} value={playheadMs} onChange={(e) => { setPlaying(false); setPlayheadMs(Number(e.target.value)); }} />
-        </div>
-
-        <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>
-          Active Animation Tracks: {(scene?.animations || []).length}
-        </div>
-      </div>
-
-      <div className="ce-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-        <h3 style={{ margin: 0, fontSize: 15 }}>Live Keyframe Stage & WebM Render</h3>
-        {scene && (
-          <svg
-            viewBox={`0 0 ${scene.canvas.width} ${scene.canvas.height}`}
-            style={{ width: "100%", maxHeight: 320, background: "#101116", borderRadius: 8, border: "1px solid var(--ce-border)", userSelect: "none" }}
-          >
-            <defs>
-              <clipPath id="ceAnimStageClip">
-                <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} />
-              </clipPath>
-            </defs>
-            <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} fill="#101116" />
-            <g clipPath="url(#ceAnimStageClip)">
-              {scene.layers.filter((l) => l.visible !== false).map((lyr) => {
-                const st = evalLayerAtTime(lyr, playheadMs);
-                const gx = lyr.geometry.x + st.dx;
-                const gy = lyr.geometry.y + st.dy;
-                const cx = gx + lyr.geometry.width / 2;
-                const cy = gy + lyr.geometry.height / 2;
-                const fs = lyr.style?.fontSize || 32;
-                const maxChars = Math.max(8, Math.floor(lyr.geometry.width / Math.max(6, fs * 0.56)));
-                const words = (st.text || "").split(/\s+/);
-                const lines: string[] = [];
-                let lineBuf = "";
-                for (const w of words) {
-                  const cand = lineBuf ? `${lineBuf} ${w}` : w;
-                  if (cand.length <= maxChars) lineBuf = cand;
-                  else {
-                    if (lineBuf) lines.push(lineBuf);
-                    lineBuf = w;
-                  }
-                }
-                if (lineBuf) lines.push(lineBuf);
-                return (
-                  <g key={lyr.id} opacity={st.opacity} transform={`translate(${cx} ${cy}) rotate(${st.rot}) scale(${st.scale}) translate(${-cx} ${-cy})`}>
-                    {lyr.type === "text" ? (
-                      <text x={gx} y={gy + fs} fill="#F0F0F6" fontSize={fs} fontWeight="700">
-                        {lines.slice(0, lyr.constraints?.maxLines || 3).map((ln, idx) => (
-                          <tspan key={idx} x={gx} dy={idx === 0 ? 0 : fs * 1.2}>{ln}</tspan>
-                        ))}
-                      </text>
-                    ) : (
-                      <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#0057FF" : "#151D2B"} />
-                    )}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-        )}
-
-        {renderedVideo && (
-          <div style={{ display: "grid", gap: 6 }}>
-            <video controls src={renderedVideo.blobUrl} style={{ width: "100%", maxHeight: 240, borderRadius: 8, background: "#000" }} />
-            <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>{renderedVideo.meta}</div>
-            <a href={renderedVideo.blobUrl} download={renderedVideo.file_name} className="ce-btn ce-btn-primary">
-              Download {renderedVideo.file_name}
-            </a>
+          <div style={{ display: "grid", gap: 8 }}>
+            <button type="button" className="ce-btn" disabled={busy || !activeSceneId} onClick={handleApplyPreset}>
+              Apply Motion Preset to Scene
+            </button>
+            <button type="button" className="ce-btn ce-btn-primary" disabled={busy || !activeSceneId} onClick={handleExportMotion}>
+              {busy ? "Rendering WebM..." : "Export Motion WebM"}
+            </button>
           </div>
-        )}
+
+          <div className="ce-mono" style={{ fontSize: 11.5, color: "var(--ce-muted)", paddingTop: 6, borderTop: "1px solid var(--ce-border)" }}>
+            Active Keyframe Tracks: {(scene?.animations || []).length}
+          </div>
+        </div>
       </div>
     </div>
   );

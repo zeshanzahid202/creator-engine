@@ -35,6 +35,10 @@ class Settings(BaseModel):
         ).split(",")
         if orig.strip()
     ]
+    CORS_ORIGIN_REGEX: str = os.getenv(
+        "CORS_ORIGIN_REGEX",
+        r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    )
 
     # Database
     DATABASE_URL: str = os.getenv(

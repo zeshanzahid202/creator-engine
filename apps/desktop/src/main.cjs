@@ -161,6 +161,9 @@ function buildNativeMenu() {
       label: "View",
       submenu: [
         { label: "Command Palette", accelerator: "CmdOrCtrl+K", click: () => sendAction("command-palette") },
+        { label: "Keyboard Shortcuts", accelerator: "CmdOrCtrl+/", click: () => sendAction("open-shortcuts") },
+        { label: "Settings & Offline Posture", click: () => sendAction("open-settings") },
+        { type: "separator" },
         { label: "Toggle Light / Dark Theme", click: () => sendAction("toggle-theme") },
         { role: "togglefullscreen", accelerator: "F11" },
         { role: "reload" },
@@ -170,9 +173,24 @@ function buildNativeMenu() {
       label: "Studio",
       submenu: [
         { label: "Project Launcher", click: () => sendAction("tab:overview") },
-        { label: "Design Studio", click: () => sendAction("tab:design") },
-        { label: "Video & Audio Timeline", click: () => sendAction("tab:assets") },
-        { label: "Campaign Factory", click: () => sendAction("tab:campaigns") },
+        { type: "separator" },
+        { label: "1. Design Studio", click: () => sendAction("tab:design") },
+        { label: "2. Image Studio", click: () => sendAction("tab:images") },
+        { label: "3. Video Studio", click: () => sendAction("tab:video") },
+        { label: "4. AI Video Studio", click: () => sendAction("tab:video-gen") },
+        { label: "5. Audio Studio", click: () => sendAction("tab:audio") },
+        { label: "6. Writing Studio", click: () => sendAction("tab:writing") },
+        { label: "7. Animation Studio", click: () => sendAction("tab:animation") },
+        { type: "separator" },
+        { label: "8. BrandDNA Studio", click: () => sendAction("tab:brands") },
+        { label: "9. Campaign Factory", click: () => sendAction("tab:campaigns") },
+        { label: "10. Asset Library", click: () => sendAction("tab:assets") },
+        { label: "11. Clipping Studio", click: () => sendAction("tab:clipping") },
+        { label: "12. Publishing Studio", click: () => sendAction("tab:publishing") },
+        { label: "13. Analytics Studio", click: () => sendAction("tab:analytics") },
+        { label: "14. Automation Studio", click: () => sendAction("tab:workflows") },
+        { label: "15. Review & Collaboration Studio", click: () => sendAction("tab:reviews") },
+        { type: "separator" },
         { label: "AI Assistant", click: () => sendAction("toggle-assistant") },
       ],
     },
@@ -205,6 +223,22 @@ function registerIpcHandlers() {
     isPackaged: app.isPackaged,
   }));
 
+  function recordRecentProject(filePath, title) {
+    try {
+      const recFile = path.join(app.getPath("userData"), "workspace_runtime", "recent_projects.json");
+      fs.mkdirSync(path.dirname(recFile), { recursive: true });
+      const existing = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, "utf8")) : [];
+      const cleaned = Array.isArray(existing) ? existing.filter((x) => x && x.filePath !== filePath) : [];
+      const entry = {
+        filePath,
+        title: title || path.basename(filePath, path.extname(filePath)),
+        updatedAt: new Date().toISOString(),
+      };
+      const updated = [entry, ...cleaned].slice(0, 10);
+      fs.writeFileSync(recFile, JSON.stringify(updated, null, 2), "utf8");
+    } catch {}
+  }
+
   ipcMain.handle("desktop:open-project", async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       title: "Open Creator Engine Project (.ceproj / .json)",
@@ -213,7 +247,9 @@ function registerIpcHandlers() {
     });
     if (res.canceled || res.filePaths.length === 0) return { canceled: true };
     const raw = fs.readFileSync(res.filePaths[0], "utf8");
-    return { canceled: false, filePath: res.filePaths[0], data: JSON.parse(raw) };
+    const parsed = JSON.parse(raw);
+    recordRecentProject(res.filePaths[0], parsed.projectTitle || parsed.activeProjectId || path.basename(res.filePaths[0]));
+    return { canceled: false, filePath: res.filePaths[0], data: parsed };
   });
 
   ipcMain.handle("desktop:save-project-as", async (_evt, payload) => {
@@ -225,7 +261,40 @@ function registerIpcHandlers() {
     });
     if (res.canceled || !res.filePath) return { canceled: true };
     fs.writeFileSync(res.filePath, JSON.stringify(payload, null, 2), "utf8");
+    recordRecentProject(res.filePath, payload.projectTitle || payload.activeProjectId || path.basename(res.filePath));
     return { canceled: false, filePath: res.filePath };
+  });
+
+  ipcMain.handle("desktop:get-recent-projects", async () => {
+    const recFile = path.join(app.getPath("userData"), "workspace_runtime", "recent_projects.json");
+    if (!fs.existsSync(recFile)) return [];
+    const list = JSON.parse(fs.readFileSync(recFile, "utf8"));
+    return Array.isArray(list) ? list.filter((item) => item && typeof item.filePath === "string" && fs.existsSync(item.filePath)) : [];
+  });
+
+  ipcMain.handle("desktop:open-recent-project", async (_evt, filePath) => {
+    if (typeof filePath !== "string" || !fs.existsSync(filePath)) {
+      return { canceled: true };
+    }
+    const recFile = path.join(app.getPath("userData"), "workspace_runtime", "recent_projects.json");
+    const list = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, "utf8")) : [];
+    const allowed = Array.isArray(list) && list.some((item) => item && item.filePath === filePath);
+    if (!allowed) throw new Error("Path is not in verified recent projects history.");
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    recordRecentProject(filePath, parsed.projectTitle || parsed.activeProjectId || path.basename(filePath));
+    return { canceled: false, filePath, data: parsed };
+  });
+
+  ipcMain.handle("desktop:window-action", async (_evt, action) => {
+    if (!mainWindow) return { isMaximized: false };
+    if (action === "minimize") mainWindow.minimize();
+    else if (action === "maximize") {
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      else mainWindow.maximize();
+    } else if (action === "close") {
+      mainWindow.close();
+    }
+    return { isMaximized: mainWindow.isMaximized() };
   });
 
   ipcMain.handle("desktop:select-export-folder", async () => {
@@ -278,7 +347,7 @@ async function createWindows() {
     resizable: false,
     alwaysOnTop: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    backgroundColor: "#0B1220",
+    backgroundColor: "#111110",
   });
   await splashWindow.loadFile(path.join(__dirname, "splash.html"));
 
@@ -304,7 +373,7 @@ async function createWindows() {
     minHeight: 700,
     show: false,
     title: "Creator Engine",
-    backgroundColor: "#0B1220",
+    backgroundColor: "#111110",
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       contextIsolation: true,

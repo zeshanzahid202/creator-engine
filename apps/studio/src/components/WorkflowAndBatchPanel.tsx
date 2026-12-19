@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
+import { InspectorTabs, WorkspaceHeaderBar } from "./WorkspaceFramework";
 
 interface WorkflowRunItem {
   id: string;
@@ -96,8 +97,8 @@ export function WorkflowOrchestratorPanel({
 
   return (
     <div className="ce-grid-2">
-      <form className="ce-card" style={{ display: "grid", gap: 12 }} onSubmit={handleExecute}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>7-Step Production Workflow DAG</h2>
+      <form className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }} onSubmit={handleExecute}>
+        <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>7-Step Production Workflow DAG</h2>
         <p style={{ margin: 0, fontSize: 12, color: "var(--ce-muted)" }}>
           Executes Brief Validation -&gt; BrandDNA Check -&gt; Copy -&gt; Scene Compose -&gt; Reflow -&gt; QualityGate -&gt; SVG/PNG/ZIP Export.
         </p>
@@ -123,15 +124,15 @@ export function WorkflowOrchestratorPanel({
         </button>
       </form>
 
-      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Workflow History ({runs.length})</h2>
+      <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+        <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Workflow History ({runs.length})</h2>
         <div style={{ display: "grid", gap: 10, maxHeight: 460, overflowY: "auto" }}>
           {runs.map((r) => (
-            <div key={r.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
+            <div key={r.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <div>
                   <strong>{r.campaign_name}</strong>
-                  <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                  <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
                     Status: {r.status} {typeof r.quality_score === "number" ? `· QG ${r.quality_score}/100` : ""}
                   </div>
                 </div>
@@ -248,8 +249,8 @@ export function BatchAutomationPanel({
 
   return (
     <div className="ce-grid-2">
-      <form className="ce-card" style={{ display: "grid", gap: 12 }} onSubmit={handleRunBatch}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Batch Creative Production (CSV)</h2>
+      <form className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }} onSubmit={handleRunBatch}>
+        <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Batch Creative Production (CSV)</h2>
         <div>
           <label className="ce-label">Batch Job Name</label>
           <input className="ce-input" value={batchName} onChange={(e) => setBatchName(e.target.value)} required />
@@ -259,19 +260,19 @@ export function BatchAutomationPanel({
           <textarea className="ce-textarea" rows={7} value={csvText} onChange={(e) => setCsvText(e.target.value)} required />
         </div>
         <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
-          Render Batch & Package ZIP
+          Render Batch &amp; Package ZIP
         </button>
       </form>
 
-      <div className="ce-card" style={{ display: "grid", gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Batch Jobs ({batches.length})</h2>
+      <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+        <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Batch Jobs ({batches.length})</h2>
         <div style={{ display: "grid", gap: 10, maxHeight: 460, overflowY: "auto" }}>
           {batches.map((b) => (
-            <div key={b.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
+            <div key={b.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 8 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
                   <strong>{b.name}</strong>
-                  <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                  <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
                     {b.succeeded_items}/{b.total_items} succeeded · {b.failed_items} failed
                   </div>
                 </div>
@@ -305,6 +306,50 @@ export function BatchAutomationPanel({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Studio 14: Automation Studio (Pipeline DAG + CSV Batch Switcher) */
+export function AutomationStudioPanel(props: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  projectId: string;
+  brandVersionId: string;
+  onOpenScene: (sceneId: string) => void;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const [subMode, setSubMode] = useState<"dag" | "batch">("dag");
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title="Automation Studio — Workflow DAG & CSV Batch Production"
+        paradigm="14. Automation Studio"
+        subtitle="Deterministic 7-step creative execution pipelines and spreadsheet-driven batch generation."
+        extraControls={
+          <div style={{ width: 250 }}>
+            <InspectorTabs
+              tabs={[
+                { id: "dag", label: "7-Step DAG" },
+                { id: "batch", label: "CSV Batch" },
+              ]}
+              active={subMode}
+              onChange={setSubMode}
+            />
+          </div>
+        }
+      />
+      {subMode === "dag" ? (
+        <WorkflowOrchestratorPanel {...props} />
+      ) : (
+        <BatchAutomationPanel
+          client={props.client}
+          workspaceId={props.workspaceId}
+          projectId={props.projectId}
+          brandVersionId={props.brandVersionId}
+          onNotify={props.onNotify}
+        />
+      )}
     </div>
   );
 }

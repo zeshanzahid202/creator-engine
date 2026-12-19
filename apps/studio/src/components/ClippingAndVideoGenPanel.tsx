@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from "react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
+import { WorkspaceHeaderBar } from "./WorkspaceFramework";
 
-export function ClippingAndVideoGenPanel(props: {
+/** Studio 11: Smart Clipping Studio (Candidate-First) */
+export function ClippingStudioPanel(props: {
   client: CreatorEngineClient;
   workspaceId: string;
   assets: Array<{ id: string; file_name: string; mime_type: string }>;
   onNotify: (msg: string, isError?: boolean) => void;
 }): React.ReactElement {
-  const { client, workspaceId, assets, onNotify } = props;
+  const { client, assets, onNotify } = props;
   const videoAssets = assets.filter((a) => (a.mime_type || "").startsWith("video/") || /\.(mp4|webm|mov)$/i.test(a.file_name));
   const [selectedVideoId, setSelectedVideoId] = useState(videoAssets[0]?.id || "");
   const [analysis, setAnalysis] = useState<{ duration_seconds: number; scenes: Array<{ scene_index: number; start_time: number; end_time: number }>; transcript_status: string; transcript_note: string } | null>(null);
@@ -21,17 +23,9 @@ export function ClippingAndVideoGenPanel(props: {
   const [clipZipUrl, setClipZipUrl] = useState<{ url: string; name: string; size: number } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [videoGen, setVideoGen] = useState<{ providers: Array<Record<string, unknown>>; any_ready: boolean; honesty_notice: string } | null>(null);
-  const [vgProvider, setVgProvider] = useState("comfyui_local");
-  const [vgPrompt, setVgPrompt] = useState("Autonomous inspection drone gliding smoothly over high-tech fulfillment bays");
-
   useEffect(() => {
     if (!selectedVideoId && videoAssets.length > 0) setSelectedVideoId(videoAssets[0].id);
   }, [assets]);
-
-  useEffect(() => {
-    client.getVideoGenStatus().then((r) => setVideoGen(r.data)).catch(() => {});
-  }, []);
 
   const handleAnalyze = async () => {
     if (!selectedVideoId) return;
@@ -74,6 +68,122 @@ export function ClippingAndVideoGenPanel(props: {
     }
   };
 
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title="Smart Clipping Studio — PySceneDetect & Batch Vertical Extraction"
+        paradigm="11. Clipping Studio"
+        subtitle="Candidate-first shot boundary detection, Whisper STT readiness inspection, and multi-ratio ZIP export with SRT."
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.2fr", gap: 16, alignItems: "start" }}>
+        <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+          <strong style={{ fontSize: 13.5 }}>1. Detect Highlight Candidates</strong>
+          <div>
+            <label className="ce-label">Video Asset ({videoAssets.length})</label>
+            <select className="ce-select" value={selectedVideoId} onChange={(e) => setSelectedVideoId(e.target.value)}>
+              <option value="">-- Select uploaded video --</option>
+              {videoAssets.map((v) => (
+                <option key={v.id} value={v.id}>{v.file_name}</option>
+              ))}
+            </select>
+          </div>
+          <button type="button" className="ce-btn ce-btn-primary" disabled={busy || !selectedVideoId} onClick={handleAnalyze}>
+            Analyze Scenes &amp; Speech Readiness
+          </button>
+
+          {analysis && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12, display: "grid", gap: 4 }}>
+                <div><strong>Duration:</strong> {analysis.duration_seconds}s · <strong>Scenes Detected:</strong> {analysis.scenes.length}</div>
+                <div>
+                  <strong>Whisper STT:</strong>{" "}
+                  <span className="ce-badge ce-badge-warn">{analysis.transcript_status}</span> — {analysis.transcript_note}
+                </div>
+              </div>
+              {analysis.scenes.map((sc) => (
+                <button
+                  key={sc.scene_index}
+                  type="button"
+                  className="ce-nav-btn"
+                  onClick={() => {
+                    setStartSec(sc.start_time);
+                    setEndSec(sc.end_time);
+                  }}
+                >
+                  <span>Candidate #{sc.scene_index + 1}</span>
+                  <span className="ce-mono" style={{ fontSize: 11 }}>{sc.start_time}s → {sc.end_time}s</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <form className="ce-card" onSubmit={handleBatchSlice} style={{ display: "grid", gap: 10 }}>
+          <strong style={{ fontSize: 13.5 }}>2. Reframe, Burn-In Overlay &amp; Package ZIP</strong>
+          <div className="ce-grid-3">
+            <div>
+              <label className="ce-label">Clip Title</label>
+              <input className="ce-input" value={clipTitle} onChange={(e) => setClipTitle(e.target.value)} />
+            </div>
+            <div>
+              <label className="ce-label">Start (sec)</label>
+              <input className="ce-input" type="number" step={0.01} min={0} value={startSec} onChange={(e) => setStartSec(Number(e.target.value))} />
+            </div>
+            <div>
+              <label className="ce-label">End (sec)</label>
+              <input className="ce-input" type="number" step={0.01} min={0.1} value={endSec} onChange={(e) => setEndSec(Number(e.target.value))} />
+            </div>
+          </div>
+          <div className="ce-grid-2">
+            <div>
+              <label className="ce-label">Primary Reframe Ratio</label>
+              <select className="ce-select" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)}>
+                <option value="9:16">9:16 Reels / Shorts</option>
+                <option value="1:1">1:1 Square</option>
+                <option value="16:9">16:9 Landscape</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Burn-In Overlay Text</label>
+              <input className="ce-input" value={overlayText} onChange={(e) => setOverlayText(e.target.value)} />
+            </div>
+          </div>
+          <div>
+            <label className="ce-label">SRT Subtitle Sidecar Track</label>
+            <textarea className="ce-textarea" rows={4} value={captionsSrt} onChange={(e) => setCaptionsSrt(e.target.value)} />
+          </div>
+          <button type="submit" className="ce-btn ce-btn-primary" disabled={busy || !selectedVideoId}>
+            {busy ? "Extracting Clips..." : "Extract Multi-Ratio Clips & Export ZIP"}
+          </button>
+
+          {clipZipUrl && (
+            <a href={clipZipUrl.url} download={clipZipUrl.name} className="ce-btn ce-btn-cyan">
+              Download {clipZipUrl.name} ({(clipZipUrl.size / 1024).toFixed(1)} KB)
+            </a>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** Studio 4: AI Video Studio (Modular Provider Registry & Fail-Closed Truth) */
+export function AIVideoStudioPanel(props: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  const { client, workspaceId, onNotify } = props;
+  const [videoGen, setVideoGen] = useState<{ providers: Array<Record<string, unknown>>; any_ready: boolean; honesty_notice: string } | null>(null);
+  const [vgProvider, setVgProvider] = useState("comfyui_local");
+  const [vgPrompt, setVgPrompt] = useState("Warm natural daylight moving across travertine limestone colonnade, 24fps film cadence");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    client.getVideoGenStatus().then((r) => setVideoGen(r.data)).catch(() => {});
+  }, []);
+
   const handleSubmitVideoGen = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!workspaceId) return;
@@ -94,113 +204,70 @@ export function ClippingAndVideoGenPanel(props: {
   };
 
   return (
-    <div className="ce-grid-2">
-      <div className="ce-card" style={{ display: "grid", gap: 10, alignContent: "start" }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>Smart Clipping Studio (PySceneDetect + Reframe + Batch ZIP)</h2>
-        <div>
-          <label className="ce-label">Video Asset ({videoAssets.length})</label>
-          <select className="ce-select" value={selectedVideoId} onChange={(e) => setSelectedVideoId(e.target.value)}>
-            <option value="">-- Select uploaded video --</option>
-            {videoAssets.map((v) => (
-              <option key={v.id} value={v.id}>{v.file_name}</option>
+    <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title="AI Video Studio — Generative Provider Registry & Dispatch"
+        paradigm="4. AI Video Studio"
+        subtitle="Inspect local ComfyUI or configured external video synthesis endpoints with strict fail-closed truthfulness."
+      />
+
+      <div className="ce-grid-2">
+        <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+          <strong style={{ fontSize: 13.5 }}>Configured Synthesis Providers</strong>
+          {videoGen && (
+            <div style={{ fontSize: 12, color: "var(--ce-muted)", padding: 10, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)" }}>
+              {videoGen.honesty_notice}
+            </div>
+          )}
+          <div style={{ display: "grid", gap: 8 }}>
+            {(videoGen?.providers || []).map((p) => (
+              <div key={String(p.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, padding: 10, borderRadius: 8, background: "var(--ce-chrome)", border: "1px solid var(--ce-border)" }}>
+                <div>
+                  <strong>{String(p.name)}</strong>
+                  <div className="ce-mono" style={{ fontSize: 10.5, color: "var(--ce-muted)", marginTop: 2 }}>
+                    Model: {String(p.default_model)} · Env: {String(p.env_var)}
+                  </div>
+                </div>
+                <span className={`ce-badge ${p.available ? "ce-badge-ok" : "ce-badge-warn"}`}>{String(p.status)}</span>
+              </div>
             ))}
-          </select>
+          </div>
         </div>
 
-        <button type="button" className="ce-btn" disabled={busy || !selectedVideoId} onClick={handleAnalyze}>
-          Analyze Scenes & Check Speech Recognition
-        </button>
-
-        {analysis && (
-          <div style={{ padding: 10, borderRadius: 8, border: "1px solid var(--ce-border)", fontSize: 12, display: "grid", gap: 4 }}>
-            <div><strong>Duration:</strong> {analysis.duration_seconds}s · <strong>Detected Scenes:</strong> {analysis.scenes.length}</div>
-            <div>
-              <strong>Whisper STT:</strong>{" "}
-              <span className="ce-badge ce-badge-warn">{analysis.transcript_status}</span> — {analysis.transcript_note}
-            </div>
-          </div>
-        )}
-
-        <form onSubmit={handleBatchSlice} style={{ display: "grid", gap: 8 }}>
-          <div className="ce-grid-3">
-            <div>
-              <label className="ce-label">Clip Title</label>
-              <input className="ce-input" value={clipTitle} onChange={(e) => setClipTitle(e.target.value)} />
-            </div>
-            <div>
-              <label className="ce-label">Start (sec)</label>
-              <input className="ce-input" type="number" step={0.01} min={0} value={startSec} onChange={(e) => setStartSec(Number(e.target.value))} />
-            </div>
-            <div>
-              <label className="ce-label">End (sec)</label>
-              <input className="ce-input" type="number" step={0.01} min={0.1} value={endSec} onChange={(e) => setEndSec(Number(e.target.value))} />
-            </div>
-          </div>
-          <div className="ce-grid-2">
-            <div>
-              <label className="ce-label">Primary Reframe Ratio</label>
-              <select className="ce-select" value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value)}>
-                <option value="9:16">9:16 Reels/Shorts</option>
-                <option value="1:1">1:1 Square</option>
-                <option value="16:9">16:9 Landscape</option>
-              </select>
-            </div>
-            <div>
-              <label className="ce-label">Burn-In Overlay Text</label>
-              <input className="ce-input" value={overlayText} onChange={(e) => setOverlayText(e.target.value)} />
-            </div>
+        <form className="ce-card" onSubmit={handleSubmitVideoGen} style={{ display: "grid", gap: 12, alignContent: "start" }}>
+          <strong style={{ fontSize: 13.5 }}>Dispatch Video Synthesis Request</strong>
+          <div>
+            <label className="ce-label">Target Provider</label>
+            <select className="ce-select" value={vgProvider} onChange={(e) => setVgProvider(e.target.value)}>
+              {(videoGen?.providers || []).map((p) => (
+                <option key={String(p.id)} value={String(p.id)}>{String(p.name)}</option>
+              ))}
+            </select>
           </div>
           <div>
-            <label className="ce-label">Manual SRT Subtitle Editor</label>
-            <textarea className="ce-textarea" rows={3} value={captionsSrt} onChange={(e) => setCaptionsSrt(e.target.value)} />
+            <label className="ce-label">Director Prompt (Fails Closed Unless Provider Is Reachable)</label>
+            <textarea className="ce-textarea" rows={5} value={vgPrompt} onChange={(e) => setVgPrompt(e.target.value)} />
           </div>
-          <button type="submit" className="ce-btn ce-btn-primary" disabled={busy || !selectedVideoId}>
-            {busy ? "Extracting Clips..." : "Extract Multi-Ratio Clips & Export ZIP"}
+          <button type="submit" className="ce-btn ce-btn-primary" disabled={busy}>
+            Submit AI Video Synthesis Request
           </button>
         </form>
-
-        {clipZipUrl && (
-          <a href={clipZipUrl.url} download={clipZipUrl.name} className="ce-btn ce-btn-primary">
-            Download {clipZipUrl.name} ({(clipZipUrl.size / 1024).toFixed(1)} KB)
-          </a>
-        )}
       </div>
+    </div>
+  );
+}
 
-      <form className="ce-card" onSubmit={handleSubmitVideoGen} style={{ display: "grid", gap: 10, alignContent: "start" }}>
-        <h2 style={{ margin: 0, fontSize: 16 }}>AI Video Generation Infrastructure (Modular Registry)</h2>
-        {videoGen && (
-          <div style={{ fontSize: 12, color: "var(--ce-muted)", padding: 10, borderRadius: 8, border: "1px solid var(--ce-border)" }}>
-            {videoGen.honesty_notice}
-          </div>
-        )}
-        <div style={{ display: "grid", gap: 6 }}>
-          {(videoGen?.providers || []).map((p) => (
-            <div key={String(p.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, padding: 8, borderRadius: 6, border: "1px solid var(--ce-border)" }}>
-              <div>
-                <strong>{String(p.name)}</strong>
-                <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Model: {String(p.default_model)} · Env: {String(p.env_var)}</div>
-              </div>
-              <span className={`ce-badge ${p.available ? "ce-badge-ok" : "ce-badge-warn"}`}>{String(p.status)}</span>
-            </div>
-          ))}
-        </div>
-
-        <div>
-          <label className="ce-label">Target Provider</label>
-          <select className="ce-select" value={vgProvider} onChange={(e) => setVgProvider(e.target.value)}>
-            {(videoGen?.providers || []).map((p) => (
-              <option key={String(p.id)} value={String(p.id)}>{String(p.name)}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="ce-label">Video Prompt (Fail-Closed Until Provider Online)</label>
-          <textarea className="ce-textarea" rows={2} value={vgPrompt} onChange={(e) => setVgPrompt(e.target.value)} />
-        </div>
-        <button type="submit" className="ce-btn" disabled={busy}>
-          Submit AI Video Synthesis Request
-        </button>
-      </form>
+/** Backwards-compatible wrapper if external imports still reference ClippingAndVideoGenPanel */
+export function ClippingAndVideoGenPanel(props: {
+  client: CreatorEngineClient;
+  workspaceId: string;
+  assets: Array<{ id: string; file_name: string; mime_type: string }>;
+  onNotify: (msg: string, isError?: boolean) => void;
+}): React.ReactElement {
+  return (
+    <div style={{ display: "grid", gap: 20 }}>
+      <ClippingStudioPanel {...props} />
+      <AIVideoStudioPanel client={props.client} workspaceId={props.workspaceId} onNotify={props.onNotify} />
     </div>
   );
 }

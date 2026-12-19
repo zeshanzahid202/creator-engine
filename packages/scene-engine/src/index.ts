@@ -103,6 +103,11 @@ export interface LayerStyle {
   fontFamily?: string;
   fontSize?: number;
   fontWeight?: string | number;
+  fontStyle?: "normal" | "italic";
+  letterSpacing?: number;
+  textDirection?: "ltr" | "rtl";
+  fontVariationSettings?: string;
+  fontLicense?: string;
   lineHeight?: number;
   align?: "left" | "center" | "right";
   gradient?: GradientSpec | null;

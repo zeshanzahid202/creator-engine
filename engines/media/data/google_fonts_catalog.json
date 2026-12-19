@@ -1,0 +1,5224 @@
+{
+  "schemaVersion": 1,
+  "sourceRepo": "https://github.com/google/fonts",
+  "sourceBranch": "main",
+  "note": "Metadata-only curated catalog built from official google/fonts METADATA.pb files. Font binaries and license texts are downloaded on demand and preserved offline.",
+  "fontCount": 65,
+  "categories": [
+    "display",
+    "handwriting",
+    "monospace",
+    "sans-serif",
+    "serif"
+  ],
+  "licenses": [
+    "APACHE2",
+    "OFL",
+    "UFL"
+  ],
+  "fonts": [
+    {
+      "slug": "abrilfatface",
+      "family": "Abril Fatface",
+      "category": "display",
+      "tags": [
+        "fashion",
+        "high-contrast",
+        "magazine",
+        "poster"
+      ],
+      "designers": [
+        "TypeTogether"
+      ],
+      "copyright": "Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com info@type-together.com), with Reserved Font Names \"Abril\" and \"Abril Fatface\"",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/abrilfatface/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/abrilfatface",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/abrilfatface/METADATA.pb",
+      "dateAdded": "2011-08-31",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "CRAFTED TYPE & BOLD MOTION 2026",
+      "files": [
+        {
+          "filename": "AbrilFatface-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Abril Fatface",
+          "postScriptName": "AbrilFatface-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/abrilfatface/AbrilFatface-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "amiri",
+      "family": "Amiri",
+      "category": "serif",
+      "tags": [
+        "arabic",
+        "book",
+        "classical",
+        "multilingual",
+        "rtl"
+      ],
+      "designers": [
+        "Khaled Hosny",
+        "Sebastian Kosch"
+      ],
+      "copyright": "Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/amiri",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/METADATA.pb",
+      "dateAdded": "2012-07-30",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": true,
+      "weights": [
+        400,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "arabic",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "أبجد هوز حطي كلمن — خط عربي كلاسيكي أصيل",
+      "files": [
+        {
+          "filename": "Amiri-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Amiri Regular",
+          "postScriptName": "Amiri-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Regular.ttf"
+        },
+        {
+          "filename": "Amiri-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Amiri Italic",
+          "postScriptName": "Amiri-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Italic.ttf"
+        },
+        {
+          "filename": "Amiri-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Amiri Bold",
+          "postScriptName": "Amiri-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-Bold.ttf"
+        },
+        {
+          "filename": "Amiri-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "Amiri Bold Italic",
+          "postScriptName": "Amiri-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/amiri/Amiri-BoldItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "anton",
+      "family": "Anton",
+      "category": "display",
+      "tags": [
+        "headline",
+        "impact",
+        "poster",
+        "ultra-bold"
+      ],
+      "designers": [
+        "Vernon Adams"
+      ],
+      "copyright": "Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/anton",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/METADATA.pb",
+      "dateAdded": "2011-02-23",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "CRAFTED TYPE & BOLD MOTION 2026",
+      "files": [
+        {
+          "filename": "Anton-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Anton Regular",
+          "postScriptName": "Anton-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "archivoblack",
+      "family": "Archivo Black",
+      "category": "sans-serif",
+      "tags": [
+        "banner",
+        "bold",
+        "headline",
+        "poster"
+      ],
+      "designers": [
+        "Omnibus-Type"
+      ],
+      "copyright": "Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/archivoblack",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/METADATA.pb",
+      "dateAdded": "2012-09-18",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "ArchivoBlack-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Archivo Black Regular",
+          "postScriptName": "ArchivoBlack-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "arvo",
+      "family": "Arvo",
+      "category": "serif",
+      "tags": [
+        "apache",
+        "geometric",
+        "headline",
+        "slab-serif"
+      ],
+      "designers": [
+        "Anton Koovit"
+      ],
+      "copyright": "Copyright 2010 Anton Koovit.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/arvo",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/METADATA.pb",
+      "dateAdded": "2010-11-17",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "latin"
+      ],
+      "subsetLabels": [
+        "Latin"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Arvo-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Arvo",
+          "postScriptName": "Arvo",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/Arvo-Regular.ttf"
+        },
+        {
+          "filename": "Arvo-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Arvo-Italic",
+          "postScriptName": "Arvo-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/Arvo-Italic.ttf"
+        },
+        {
+          "filename": "Arvo-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Arvo Bold",
+          "postScriptName": "Arvo-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/Arvo-Bold.ttf"
+        },
+        {
+          "filename": "Arvo-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "Arvo Bold Italic",
+          "postScriptName": "Arvo-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/arvo/Arvo-BoldItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "bebasneue",
+      "family": "Bebas Neue",
+      "category": "display",
+      "tags": [
+        "all-caps",
+        "condensed",
+        "headline",
+        "poster"
+      ],
+      "designers": [
+        "Ryoichi Tsunekawa"
+      ],
+      "copyright": "Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/bebasneue",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/METADATA.pb",
+      "dateAdded": "2019-10-16",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "CRAFTED TYPE & BOLD MOTION 2026",
+      "files": [
+        {
+          "filename": "BebasNeue-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Bebas Neue Regular",
+          "postScriptName": "BebasNeue-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/BebasNeue-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "bodonimoda",
+      "family": "Bodoni Moda",
+      "category": "serif",
+      "tags": [
+        "editorial",
+        "fashion",
+        "high-contrast",
+        "optical-size"
+      ],
+      "designers": [
+        "Owen Earl"
+      ],
+      "copyright": "Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/bodonimoda",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/METADATA.pb",
+      "dateAdded": "2020-11-25",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 6,
+          "max": 96,
+          "default": 14
+        },
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "math",
+        "symbols"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Symbols"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "BodoniModa[opsz,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Bodoni Moda Regular",
+          "postScriptName": "BodoniModa-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/BodoniModa%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "BodoniModa-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Bodoni Moda Italic",
+          "postScriptName": "BodoniModa-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bodonimoda/BodoniModa-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "bricolagegrotesque",
+      "family": "Bricolage Grotesque",
+      "category": "sans-serif",
+      "tags": [
+        "editorial",
+        "expressive",
+        "headline",
+        "quirky"
+      ],
+      "designers": [
+        "Mathieu Triay"
+      ],
+      "copyright": "Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/METADATA.pb",
+      "dateAdded": "2023-06-15",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 12,
+          "max": 96,
+          "default": 14
+        },
+        {
+          "tag": "wdth",
+          "min": 75,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "BricolageGrotesque[opsz,wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Bricolage Grotesque 96pt ExtraBold",
+          "postScriptName": "BricolageGrotesque-96ptExtraBold",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "cairo",
+      "family": "Cairo",
+      "category": "display",
+      "tags": [
+        "arabic",
+        "modern",
+        "multilingual",
+        "rtl",
+        "ui"
+      ],
+      "designers": [
+        "Mohamed Gaber",
+        "Accademia di Belle Arti di Urbino"
+      ],
+      "copyright": "Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/cairo",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/METADATA.pb",
+      "dateAdded": "2019-03-21",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "slnt",
+          "min": -11,
+          "max": 11,
+          "default": 0
+        },
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 1000,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "arabic",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "طباعة عربية عصرية واضحة للشاشات والملصقات",
+      "files": [
+        {
+          "filename": "Cairo[slnt,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Cairo Regular",
+          "postScriptName": "Cairo-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "caveat",
+      "family": "Caveat",
+      "category": "handwriting",
+      "tags": [
+        "casual",
+        "marker",
+        "notes",
+        "sketch"
+      ],
+      "designers": [
+        "Impallari Type"
+      ],
+      "copyright": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/caveat",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/METADATA.pb",
+      "dateAdded": "2015-09-23",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "Caveat[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Caveat Regular",
+          "postScriptName": "Caveat-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "cinzel",
+      "family": "Cinzel",
+      "category": "serif",
+      "tags": [
+        "engraved",
+        "luxury",
+        "roman",
+        "title"
+      ],
+      "designers": [
+        "Natanael Gama"
+      ],
+      "copyright": "Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/cinzel",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/METADATA.pb",
+      "dateAdded": "2012-10-24",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Cinzel[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Cinzel Regular",
+          "postScriptName": "Cinzel-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "cormorantgaramond",
+      "family": "Cormorant Garamond",
+      "category": "serif",
+      "tags": [
+        "classic",
+        "fashion",
+        "high-contrast",
+        "luxury"
+      ],
+      "designers": [
+        "Christian Thalmann"
+      ],
+      "copyright": "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/cormorantgaramond",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/METADATA.pb",
+      "dateAdded": "2017-01-18",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "CormorantGaramond[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Cormorant Garamond Light",
+          "postScriptName": "CormorantGaramond-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "CormorantGaramond-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Cormorant Garamond Light Italic",
+          "postScriptName": "CormorantGaramond-LightItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "crimsonpro",
+      "family": "Crimson Pro",
+      "category": "serif",
+      "tags": [
+        "book",
+        "clean",
+        "editorial",
+        "publishing"
+      ],
+      "designers": [
+        "Jacques Le Bailly"
+      ],
+      "copyright": "Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsonpro/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/crimsonpro",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsonpro/METADATA.pb",
+      "dateAdded": "2018-12-05",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "CrimsonPro[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Crimson Pro Regular",
+          "postScriptName": "CrimsonPro-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsonpro/CrimsonPro%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "CrimsonPro-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Crimson Pro Italic",
+          "postScriptName": "CrimsonPro-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/crimsonpro/CrimsonPro-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "dancingscript",
+      "family": "Dancing Script",
+      "category": "handwriting",
+      "tags": [
+        "bouncy",
+        "friendly",
+        "invitation",
+        "script"
+      ],
+      "designers": [
+        "Impallari Type"
+      ],
+      "copyright": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/dancingscript",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/METADATA.pb",
+      "dateAdded": "2011-05-18",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "DancingScript[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Dancing Script Regular",
+          "postScriptName": "DancingScript-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "dmsans",
+      "family": "DM Sans",
+      "category": "sans-serif",
+      "tags": [
+        "friendly",
+        "geometric",
+        "minimal",
+        "ui"
+      ],
+      "designers": [
+        "Colophon Foundry"
+      ],
+      "copyright": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/dmsans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/METADATA.pb",
+      "dateAdded": "2019-06-12",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 9,
+          "max": 40,
+          "default": 14
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 1000,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "DMSans[opsz,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "DM Sans 9pt Regular",
+          "postScriptName": "DMSans-9ptRegular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "DMSans-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "DM Sans 9pt Italic",
+          "postScriptName": "DMSans-9ptItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "dmserifdisplay",
+      "family": "DM Serif Display",
+      "category": "serif",
+      "tags": [
+        "editorial",
+        "headline",
+        "high-contrast",
+        "poster"
+      ],
+      "designers": [
+        "Colophon Foundry"
+      ],
+      "copyright": "Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/dmserifdisplay",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/METADATA.pb",
+      "dateAdded": "2019-06-12",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "DMSerifDisplay-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "DM Serif Display Regular",
+          "postScriptName": "DMSerifDisplay-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Regular.ttf"
+        },
+        {
+          "filename": "DMSerifDisplay-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "DM Serif Display Italic",
+          "postScriptName": "DMSerifDisplay-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmserifdisplay/DMSerifDisplay-Italic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "ebgaramond",
+      "family": "EB Garamond",
+      "category": "serif",
+      "tags": [
+        "academic",
+        "book",
+        "classic",
+        "renaissance"
+      ],
+      "designers": [
+        "Georg Duffner",
+        "Octavio Pardo"
+      ],
+      "copyright": "Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/ebgaramond",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/METADATA.pb",
+      "dateAdded": "2011-03-23",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "EBGaramond[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "EB Garamond Regular",
+          "postScriptName": "EBGaramond-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/EBGaramond%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "EBGaramond-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "EB Garamond Italic",
+          "postScriptName": "EBGaramond-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/EBGaramond-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "figtree",
+      "family": "Figtree",
+      "category": "sans-serif",
+      "tags": [
+        "clean",
+        "friendly",
+        "humanist",
+        "ui"
+      ],
+      "designers": [
+        "Erik Kennedy"
+      ],
+      "copyright": "Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/figtree",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/METADATA.pb",
+      "dateAdded": "2022-07-21",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Figtree[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Figtree Light",
+          "postScriptName": "Figtree-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/Figtree%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "Figtree-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Figtree Light Italic",
+          "postScriptName": "Figtree-LightItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/figtree/Figtree-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "firacode",
+      "family": "Fira Code",
+      "category": "monospace",
+      "tags": [
+        "code",
+        "developer",
+        "ligatures",
+        "popular"
+      ],
+      "designers": [
+        "The Mozilla Foundation",
+        "Telefonica S.A.",
+        "Nikita Prokopov"
+      ],
+      "copyright": "Copyright 2014-2020 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/firacode/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/firacode",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/firacode/METADATA.pb",
+      "dateAdded": "2019-03-25",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "symbols2"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Symbols 2"
+      ],
+      "languages": [],
+      "sampleText": "const type = loadFont('offline', { weight: 500 }); // 0123456789",
+      "files": [
+        {
+          "filename": "FiraCode[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Fira Code Light",
+          "postScriptName": "FiraCode-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/firacode/FiraCode%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "fraunces",
+      "family": "Fraunces",
+      "category": "serif",
+      "tags": [
+        "editorial",
+        "expressive",
+        "soft-serif",
+        "variable-rich"
+      ],
+      "designers": [
+        "Undercase Type",
+        "Phaedra Charles",
+        "Flavia Zimbardi"
+      ],
+      "copyright": "Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/fraunces",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/METADATA.pb",
+      "dateAdded": "2020-10-29",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "SOFT",
+          "min": 0,
+          "max": 100,
+          "default": 0
+        },
+        {
+          "tag": "WONK",
+          "min": 0,
+          "max": 1,
+          "default": 0
+        },
+        {
+          "tag": "opsz",
+          "min": 9,
+          "max": 144,
+          "default": 14
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Fraunces[SOFT,WONK,opsz,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Fraunces 9pt Black",
+          "postScriptName": "Fraunces-9ptBlack",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Fraunces 9pt Black Italic",
+          "postScriptName": "Fraunces-9ptBlackItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces-Italic%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "greatvibes",
+      "family": "Great Vibes",
+      "category": "handwriting",
+      "tags": [
+        "calligraphy",
+        "formal",
+        "script",
+        "wedding"
+      ],
+      "designers": [
+        "Robert Leuschke"
+      ],
+      "copyright": "Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/greatvibes",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/METADATA.pb",
+      "dateAdded": "2012-03-29",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "GreatVibes-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Great Vibes Regular",
+          "postScriptName": "GreatVibes-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "ibmplexmono",
+      "family": "IBM Plex Mono",
+      "category": "monospace",
+      "tags": [
+        "clean",
+        "code",
+        "editorial",
+        "technical"
+      ],
+      "designers": [
+        "Mike Abbink",
+        "Bold Monday"
+      ],
+      "copyright": "Copyright 2017 IBM Corp. All rights reserved.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/ibmplexmono",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/METADATA.pb",
+      "dateAdded": "2018-03-12",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "symbols2",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Symbols 2",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "const type = loadFont('offline', { weight: 500 }); // 0123456789",
+      "files": [
+        {
+          "filename": "IBMPlexMono-Thin.ttf",
+          "style": "normal",
+          "weight": 100,
+          "fullName": "IBM Plex Mono Thin",
+          "postScriptName": "IBMPlexMono-Thin",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Thin.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-ThinItalic.ttf",
+          "style": "italic",
+          "weight": 100,
+          "fullName": "IBM Plex Mono Thin Italic",
+          "postScriptName": "IBMPlexMono-ThinItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ThinItalic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-ExtraLight.ttf",
+          "style": "normal",
+          "weight": 200,
+          "fullName": "IBM Plex Mono ExtraLight",
+          "postScriptName": "IBMPlexMono-ExtraLight",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ExtraLight.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-ExtraLightItalic.ttf",
+          "style": "italic",
+          "weight": 200,
+          "fullName": "IBM Plex Mono ExtraLight Italic",
+          "postScriptName": "IBMPlexMono-ExtraLightItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-ExtraLightItalic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "IBM Plex Mono Light",
+          "postScriptName": "IBMPlexMono-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Light.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-LightItalic.ttf",
+          "style": "italic",
+          "weight": 300,
+          "fullName": "IBM Plex Mono Light Italic",
+          "postScriptName": "IBMPlexMono-LightItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-LightItalic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "IBM Plex Mono Regular",
+          "postScriptName": "IBMPlexMono-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "IBM Plex Mono Italic",
+          "postScriptName": "IBMPlexMono-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Italic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Medium.ttf",
+          "style": "normal",
+          "weight": 500,
+          "fullName": "IBM Plex Mono Medium",
+          "postScriptName": "IBMPlexMono-Medium",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Medium.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-MediumItalic.ttf",
+          "style": "italic",
+          "weight": 500,
+          "fullName": "IBM Plex Mono Medium Italic",
+          "postScriptName": "IBMPlexMono-MediumItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-MediumItalic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-SemiBold.ttf",
+          "style": "normal",
+          "weight": 600,
+          "fullName": "IBM Plex Mono SemiBold",
+          "postScriptName": "IBMPlexMono-SemiBold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-SemiBold.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-SemiBoldItalic.ttf",
+          "style": "italic",
+          "weight": 600,
+          "fullName": "IBM Plex Mono SemiBold Italic",
+          "postScriptName": "IBMPlexMono-SemiBoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-SemiBoldItalic.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "IBM Plex Mono Bold",
+          "postScriptName": "IBMPlexMono-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf"
+        },
+        {
+          "filename": "IBMPlexMono-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "IBM Plex Mono Bold Italic",
+          "postScriptName": "IBMPlexMono-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/IBMPlexMono-BoldItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "ibmplexsans",
+      "family": "IBM Plex Sans",
+      "category": "sans-serif",
+      "tags": [
+        "corporate",
+        "multilingual",
+        "neutral",
+        "technical"
+      ],
+      "designers": [
+        "Mike Abbink",
+        "Bold Monday"
+      ],
+      "copyright": "Copyright 2019 IBM Corp. All rights reserved.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/ibmplexsans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/METADATA.pb",
+      "dateAdded": "2018-03-12",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 75,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "IBMPlexSans[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "IBM Plex Sans Regular",
+          "postScriptName": "IBMPlexSans-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/IBMPlexSans%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "IBMPlexSans-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "IBM Plex Sans Italic",
+          "postScriptName": "IBMPlexSans-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsans/IBMPlexSans-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "ibmplexsansarabic",
+      "family": "IBM Plex Sans Arabic",
+      "category": "sans-serif",
+      "tags": [
+        "arabic",
+        "corporate",
+        "multilingual",
+        "rtl",
+        "ui"
+      ],
+      "designers": [
+        "Mike Abbink",
+        "Bold Monday",
+        "Khajag Apelian",
+        "Wael Morcos"
+      ],
+      "copyright": "Copyright 2019 IBM Corp. All rights reserved.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/ibmplexsansarabic",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/METADATA.pb",
+      "dateAdded": "2021-06-17",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "arabic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "نظام طباعي احترافي متعدد اللغات والاتجاهات",
+      "files": [
+        {
+          "filename": "IBMPlexSansArabic-Thin.ttf",
+          "style": "normal",
+          "weight": 100,
+          "fullName": "IBM Plex Sans Arabic Thin",
+          "postScriptName": "IBMPlexSansArabic-Thin",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Thin.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-ExtraLight.ttf",
+          "style": "normal",
+          "weight": 200,
+          "fullName": "IBM Plex Sans Arabic ExtraLight",
+          "postScriptName": "IBMPlexSansArabic-ExtraLight",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-ExtraLight.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "IBM Plex Sans Arabic Light",
+          "postScriptName": "IBMPlexSansArabic-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Light.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "IBM Plex Sans Arabic Regular",
+          "postScriptName": "IBMPlexSansArabic-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-Medium.ttf",
+          "style": "normal",
+          "weight": 500,
+          "fullName": "IBM Plex Sans Arabic Medium",
+          "postScriptName": "IBMPlexSansArabic-Medium",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-SemiBold.ttf",
+          "style": "normal",
+          "weight": 600,
+          "fullName": "IBM Plex Sans Arabic SemiBold",
+          "postScriptName": "IBMPlexSansArabic-SemiBold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf"
+        },
+        {
+          "filename": "IBMPlexSansArabic-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "IBM Plex Sans Arabic Bold",
+          "postScriptName": "IBMPlexSansArabic-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "inter",
+      "family": "Inter",
+      "category": "sans-serif",
+      "tags": [
+        "neo-grotesk",
+        "product",
+        "ui",
+        "workhorse"
+      ],
+      "designers": [
+        "Rasmus Andersson"
+      ],
+      "copyright": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/inter",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/METADATA.pb",
+      "dateAdded": "2020-01-24",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 14,
+          "max": 32,
+          "default": 14
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Inter[opsz,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Inter Regular",
+          "postScriptName": "Inter-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Inter-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Inter Italic",
+          "postScriptName": "Inter-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "jetbrainsmono",
+      "family": "JetBrains Mono",
+      "category": "monospace",
+      "tags": [
+        "code",
+        "developer",
+        "ligatures",
+        "tabular"
+      ],
+      "designers": [
+        "JetBrains",
+        "Philipp Nurullin",
+        "Konstantin Bulenkov"
+      ],
+      "copyright": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/METADATA.pb",
+      "dateAdded": "2020-11-18",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "const type = loadFont('offline', { weight: 500 }); // 0123456789",
+      "files": [
+        {
+          "filename": "JetBrainsMono[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "JetBrains Mono Regular",
+          "postScriptName": "JetBrainsMono-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "JetBrainsMono-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "JetBrains Mono Italic",
+          "postScriptName": "JetBrainsMono-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "kalam",
+      "family": "Kalam",
+      "category": "handwriting",
+      "tags": [
+        "devanagari",
+        "handwritten",
+        "multilingual",
+        "notes"
+      ],
+      "designers": [
+        "Indian Type Foundry"
+      ],
+      "copyright": "Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/kalam",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/METADATA.pb",
+      "dateAdded": "2014-10-17",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        300,
+        400,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "devanagari",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Devanagari",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "Kalam-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "Kalam Light",
+          "postScriptName": "Kalam-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/Kalam-Light.ttf"
+        },
+        {
+          "filename": "Kalam-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Kalam",
+          "postScriptName": "Kalam-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/Kalam-Regular.ttf"
+        },
+        {
+          "filename": "Kalam-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Kalam Bold",
+          "postScriptName": "Kalam-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/kalam/Kalam-Bold.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "lato",
+      "family": "Lato",
+      "category": "sans-serif",
+      "tags": [
+        "corporate",
+        "friendly",
+        "humanist",
+        "versatile"
+      ],
+      "designers": [
+        "Åukasz Dziedzic"
+      ],
+      "copyright": "Copyright (c) 2011-2015 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with Reserved Font Name \"Lato\". Licensed under the SIL Open Font License, Version 1.1 (http://scripts.sil.org/OFL). ",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/lato",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/METADATA.pb",
+      "dateAdded": "2010-12-15",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Lato-Thin.ttf",
+          "style": "normal",
+          "weight": 100,
+          "fullName": "Lato Thin",
+          "postScriptName": "Lato-Thin",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Thin.ttf"
+        },
+        {
+          "filename": "Lato-ThinItalic.ttf",
+          "style": "italic",
+          "weight": 100,
+          "fullName": "Lato Thin Italic",
+          "postScriptName": "Lato-ThinItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-ThinItalic.ttf"
+        },
+        {
+          "filename": "Lato-ExtraLight.ttf",
+          "style": "normal",
+          "weight": 200,
+          "fullName": "Lato ExtraLight",
+          "postScriptName": "Lato-ExtraLight",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-ExtraLight.ttf"
+        },
+        {
+          "filename": "Lato-ExtraLightItalic.ttf",
+          "style": "italic",
+          "weight": 200,
+          "fullName": "Lato ExtraLight Italic",
+          "postScriptName": "Lato-ExtraLightItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-ExtraLightItalic.ttf"
+        },
+        {
+          "filename": "Lato-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "Lato Light",
+          "postScriptName": "Lato-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Light.ttf"
+        },
+        {
+          "filename": "Lato-LightItalic.ttf",
+          "style": "italic",
+          "weight": 300,
+          "fullName": "Lato Light Italic",
+          "postScriptName": "Lato-LightItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-LightItalic.ttf"
+        },
+        {
+          "filename": "Lato-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Lato Regular",
+          "postScriptName": "Lato-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Regular.ttf"
+        },
+        {
+          "filename": "Lato-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Lato Italic",
+          "postScriptName": "Lato-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Italic.ttf"
+        },
+        {
+          "filename": "Lato-Medium.ttf",
+          "style": "normal",
+          "weight": 500,
+          "fullName": "Lato Medium",
+          "postScriptName": "Lato-Medium",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Medium.ttf"
+        },
+        {
+          "filename": "Lato-MediumItalic.ttf",
+          "style": "italic",
+          "weight": 500,
+          "fullName": "Lato Medium Italic",
+          "postScriptName": "Lato-MediumItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-MediumItalic.ttf"
+        },
+        {
+          "filename": "Lato-SemiBold.ttf",
+          "style": "normal",
+          "weight": 600,
+          "fullName": "Lato SemiBold",
+          "postScriptName": "Lato-SemiBold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-SemiBold.ttf"
+        },
+        {
+          "filename": "Lato-SemiBoldItalic.ttf",
+          "style": "italic",
+          "weight": 600,
+          "fullName": "Lato SemiBold Italic",
+          "postScriptName": "Lato-SemiBoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-SemiBoldItalic.ttf"
+        },
+        {
+          "filename": "Lato-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Lato Bold",
+          "postScriptName": "Lato-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Bold.ttf"
+        },
+        {
+          "filename": "Lato-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "Lato Bold Italic",
+          "postScriptName": "Lato-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-BoldItalic.ttf"
+        },
+        {
+          "filename": "Lato-ExtraBold.ttf",
+          "style": "normal",
+          "weight": 800,
+          "fullName": "Lato ExtraBold",
+          "postScriptName": "Lato-ExtraBold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-ExtraBold.ttf"
+        },
+        {
+          "filename": "Lato-ExtraBoldItalic.ttf",
+          "style": "italic",
+          "weight": 800,
+          "fullName": "Lato ExtraBold Italic",
+          "postScriptName": "Lato-ExtraBoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-ExtraBoldItalic.ttf"
+        },
+        {
+          "filename": "Lato-Black.ttf",
+          "style": "normal",
+          "weight": 900,
+          "fullName": "Lato Black",
+          "postScriptName": "Lato-Black",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-Black.ttf"
+        },
+        {
+          "filename": "Lato-BlackItalic.ttf",
+          "style": "italic",
+          "weight": 900,
+          "fullName": "Lato Black Italic",
+          "postScriptName": "Lato-BlackItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lato/Lato-BlackItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "librebaskerville",
+      "family": "Libre Baskerville",
+      "category": "serif",
+      "tags": [
+        "book",
+        "classic",
+        "editorial",
+        "web-body"
+      ],
+      "designers": [
+        "Impallari Type"
+      ],
+      "copyright": "Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/librebaskerville/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/librebaskerville",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/librebaskerville/METADATA.pb",
+      "dateAdded": "2012-11-30",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "LibreBaskerville[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Libre Baskerville Regular",
+          "postScriptName": "LibreBaskerville-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/librebaskerville/LibreBaskerville%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "LibreBaskerville-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Libre Baskerville Italic",
+          "postScriptName": "LibreBaskerville-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/librebaskerville/LibreBaskerville-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "lora",
+      "family": "Lora",
+      "category": "serif",
+      "tags": [
+        "body",
+        "calligraphic",
+        "contemporary",
+        "editorial"
+      ],
+      "designers": [
+        "Cyreal"
+      ],
+      "copyright": "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\".",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/lora",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/METADATA.pb",
+      "dateAdded": "2011-07-06",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "symbols",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Symbols",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Lora[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Lora Regular",
+          "postScriptName": "Lora-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "Lora-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Lora Italic",
+          "postScriptName": "Lora-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "manrope",
+      "family": "Manrope",
+      "category": "sans-serif",
+      "tags": [
+        "clean",
+        "fintech",
+        "modern",
+        "ui"
+      ],
+      "designers": [
+        "Mikhail Sharanda"
+      ],
+      "copyright": "Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/manrope",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/METADATA.pb",
+      "dateAdded": "2019-10-03",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Manrope[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Manrope ExtraLight",
+          "postScriptName": "Manrope-ExtraLight",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "merriweather",
+      "family": "Merriweather",
+      "category": "serif",
+      "tags": [
+        "body",
+        "editorial",
+        "reading",
+        "warm"
+      ],
+      "designers": [
+        "Sorkin Type"
+      ],
+      "copyright": "Copyright 2024 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name \"Merriweather\".",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/merriweather/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/merriweather",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/merriweather/METADATA.pb",
+      "dateAdded": "2011-05-11",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 18,
+          "max": 144,
+          "default": 18
+        },
+        {
+          "tag": "wdth",
+          "min": 87,
+          "max": 112,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Merriweather[opsz,wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Merriweather Light",
+          "postScriptName": "Merriweather-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/merriweather/Merriweather%5Bopsz%2Cwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Merriweather-Italic[opsz,wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Merriweather Light Italic",
+          "postScriptName": "Merriweather-LightItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/merriweather/Merriweather-Italic%5Bopsz%2Cwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notonastaliqurdu",
+      "family": "Noto Nastaliq Urdu",
+      "category": "serif",
+      "tags": [
+        "calligraphy",
+        "multilingual",
+        "nastaliq",
+        "rtl",
+        "urdu"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/nastaliq)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notonastaliqurdu",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/METADATA.pb",
+      "dateAdded": "2020-11-19",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "arabic",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [
+        "ur_Arab"
+      ],
+      "sampleText": "خوبصورت اردو ٹائپوگرافی اور جدید ڈیزائن",
+      "files": [
+        {
+          "filename": "NotoNastaliqUrdu[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Nastaliq Urdu Regular",
+          "postScriptName": "NotoNastaliqUrdu-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosans",
+      "family": "Noto Sans",
+      "category": "sans-serif",
+      "tags": [
+        "cyrillic",
+        "global",
+        "greek",
+        "pan-latin",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/METADATA.pb",
+      "dateAdded": "2013-02-27",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "devanagari",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Devanagari",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [
+        "aa_Latn",
+        "ab_Cyrl",
+        "abq_Cyrl",
+        "abr_Latn",
+        "ace_Latn",
+        "acf_Latn",
+        "ach_Latn",
+        "acu_Latn",
+        "ada_Latn",
+        "ady_Cyrl",
+        "af_Latn",
+        "agq_Latn"
+      ],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "NotoSans[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans Regular",
+          "postScriptName": "NotoSans-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "NotoSans-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Noto Sans Italic",
+          "postScriptName": "NotoSans-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosansarabic",
+      "family": "Noto Sans Arabic",
+      "category": "sans-serif",
+      "tags": [
+        "arabic",
+        "multilingual",
+        "rtl",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosansarabic",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/METADATA.pb",
+      "dateAdded": "2020-11-19",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "arabic",
+        "latin",
+        "latin-ext",
+        "math",
+        "symbols"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Symbols"
+      ],
+      "languages": [
+        "aeb_Arab",
+        "ar_Arab",
+        "arb_Arab",
+        "arq_Arab",
+        "ars_Arab",
+        "ary_Arab",
+        "arz_Arab",
+        "az_Arab",
+        "azb_Arab",
+        "bal_Arab",
+        "bej_Arab",
+        "ber_Arab"
+      ],
+      "sampleText": "تصميم الخطوط الحديثة يجمع بين الوضوح والجمال",
+      "files": [
+        {
+          "filename": "NotoSansArabic[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans Arabic Regular",
+          "postScriptName": "NotoSansArabic-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosansdevanagari",
+      "family": "Noto Sans Devanagari",
+      "category": "sans-serif",
+      "tags": [
+        "devanagari",
+        "hindi",
+        "indic",
+        "multilingual"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosansdevanagari",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/METADATA.pb",
+      "dateAdded": "2020-11-19",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "devanagari",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Devanagari",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [
+        "anp_Deva",
+        "awa_Deva",
+        "bap_Deva",
+        "bfy_Deva",
+        "bgc_Deva",
+        "bhb_Deva",
+        "bhi_Deva",
+        "bho_Deva",
+        "bjj_Deva",
+        "bra_Deva",
+        "brx_Deva",
+        "btv_Deva"
+      ],
+      "sampleText": "सुंदर और स्पष्ट देवनागरी टाइपोग्राफी का अनुभव",
+      "files": [
+        {
+          "filename": "NotoSansDevanagari[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans Devanagari Regular",
+          "postScriptName": "NotoSansDevanagari-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosanshebrew",
+      "family": "Noto Sans Hebrew",
+      "category": "sans-serif",
+      "tags": [
+        "hebrew",
+        "multilingual",
+        "rtl",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanshebrew/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosanshebrew",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanshebrew/METADATA.pb",
+      "dateAdded": "2020-11-19",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic-ext",
+        "greek-ext",
+        "hebrew",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Cyrillic Extended",
+        "Greek Extended",
+        "Hebrew",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [
+        "he_Hebr",
+        "jpr_Hebr",
+        "jrb_Hebr",
+        "lad_Hebr",
+        "sam_Hebr",
+        "yi_Hebr",
+        "zh_Hebr"
+      ],
+      "sampleText": "טיפוגרפיה עברית מודרנית, חדה וברורה",
+      "files": [
+        {
+          "filename": "NotoSansHebrew[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans Hebrew Thin",
+          "postScriptName": "NotoSansHebrew-Thin",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanshebrew/NotoSansHebrew%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosansjp",
+      "family": "Noto Sans JP",
+      "category": "sans-serif",
+      "tags": [
+        "cjk",
+        "japanese",
+        "multilingual",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosansjp",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/METADATA.pb",
+      "dateAdded": "2015-01-29",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "japanese",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Japanese",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [
+        "ain_Kana",
+        "ja_Jpan",
+        "ja_Hira",
+        "ja_Kana",
+        "ryu_Jpan",
+        "ryu_Kana"
+      ],
+      "sampleText": "美しく読みやすい現代的な日本語タイポグラフィ",
+      "files": [
+        {
+          "filename": "NotoSansJP[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans JP Thin",
+          "postScriptName": "NotoSansJP-Thin",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosanskr",
+      "family": "Noto Sans KR",
+      "category": "sans-serif",
+      "tags": [
+        "cjk",
+        "hangul",
+        "korean",
+        "multilingual",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosanskr",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/METADATA.pb",
+      "dateAdded": "2018-02-05",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "korean",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Korean",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [
+        "ko_Kore"
+      ],
+      "sampleText": "선명하고 균형 잡힌 현대적 한글 타이포그래피",
+      "files": [
+        {
+          "filename": "NotoSansKR[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans KR Thin",
+          "postScriptName": "NotoSansKR-Thin",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosanssc",
+      "family": "Noto Sans SC",
+      "category": "sans-serif",
+      "tags": [
+        "chinese",
+        "cjk",
+        "multilingual",
+        "simplified"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosanssc",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/METADATA.pb",
+      "dateAdded": "2018-10-22",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "chinese-simplified",
+        "cyrillic",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Chinese (Simplified)",
+        "Cyrillic",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [
+        "cjy_Hans",
+        "gan_Hans",
+        "hak_Hans",
+        "hsn_Hans",
+        "lzh_Hans",
+        "nan_Hans",
+        "wuu_Hans",
+        "yue_Hans",
+        "za_Hans",
+        "zh_Hans"
+      ],
+      "sampleText": "清晰优雅的现代简体中文排版设计体验",
+      "files": [
+        {
+          "filename": "NotoSansSC[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans SC Thin",
+          "postScriptName": "NotoSansSC-Thin",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notosansthai",
+      "family": "Noto Sans Thai",
+      "category": "sans-serif",
+      "tags": [
+        "multilingual",
+        "southeast-asian",
+        "thai",
+        "ui"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/thai)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notosansthai",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/METADATA.pb",
+      "dateAdded": "2020-11-19",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "thai"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Thai"
+      ],
+      "languages": [
+        "kdt_Thai",
+        "kxm_Thai",
+        "lcp_Thai",
+        "lwl_Thai",
+        "pi_Thai",
+        "sou_Thai",
+        "th_Thai",
+        "tts_Thai"
+      ],
+      "sampleText": "การออกแบบตัวอักษรภาษาไทยที่ทันสมัยและอ่านง่าย",
+      "files": [
+        {
+          "filename": "NotoSansThai[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Sans Thai Regular",
+          "postScriptName": "NotoSansThai-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosansthai/NotoSansThai%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "notoserif",
+      "family": "Noto Serif",
+      "category": "serif",
+      "tags": [
+        "cyrillic",
+        "editorial",
+        "global",
+        "greek"
+      ],
+      "designers": [
+        "Google"
+      ],
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/notoserif",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/METADATA.pb",
+      "dateAdded": "2013-02-27",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 62.5,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Vietnamese"
+      ],
+      "languages": [
+        "aa_Latn",
+        "ab_Cyrl",
+        "abq_Cyrl",
+        "abr_Latn",
+        "ace_Latn",
+        "acf_Latn",
+        "ach_Latn",
+        "acu_Latn",
+        "ada_Latn",
+        "ady_Cyrl",
+        "af_Latn",
+        "agq_Latn"
+      ],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "NotoSerif[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Noto Serif Regular",
+          "postScriptName": "NotoSerif-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/NotoSerif%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "NotoSerif-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Noto Serif Italic",
+          "postScriptName": "NotoSerif-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/NotoSerif-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "opensans",
+      "family": "Open Sans",
+      "category": "sans-serif",
+      "tags": [
+        "apache",
+        "humanist",
+        "neutral",
+        "readable"
+      ],
+      "designers": [
+        "Steve Matteson"
+      ],
+      "copyright": "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/opensans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/METADATA.pb",
+      "dateAdded": "2011-02-02",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 75,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "hebrew",
+        "latin",
+        "latin-ext",
+        "math",
+        "symbols",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Hebrew",
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Symbols",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "OpenSans[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Open Sans Regular",
+          "postScriptName": "OpenSans-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "OpenSans-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Open Sans Italic",
+          "postScriptName": "OpenSans-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/opensans/OpenSans-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "oswald",
+      "family": "Oswald",
+      "category": "sans-serif",
+      "tags": [
+        "condensed",
+        "headline",
+        "news",
+        "strong"
+      ],
+      "designers": [
+        "Vernon Adams",
+        "Kalapi Gajjar",
+        "Cyreal"
+      ],
+      "copyright": "Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/oswald",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/METADATA.pb",
+      "dateAdded": "2012-02-29",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Oswald[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Oswald Regular",
+          "postScriptName": "Oswald-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/Oswald%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "outfit",
+      "family": "Outfit",
+      "category": "sans-serif",
+      "tags": [
+        "brand",
+        "clean",
+        "geometric",
+        "modern"
+      ],
+      "designers": [
+        "Smartsheet Inc",
+        "Rodrigo Fuenzalida"
+      ],
+      "copyright": "Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/outfit",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/METADATA.pb",
+      "dateAdded": "2021-09-28",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Outfit[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Outfit Thin",
+          "postScriptName": "Outfit-Thin",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/outfit/Outfit%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "pacifico",
+      "family": "Pacifico",
+      "category": "handwriting",
+      "tags": [
+        "brush",
+        "logo",
+        "retro",
+        "surf"
+      ],
+      "designers": [
+        "Vernon Adams",
+        "Jacques Le Bailly",
+        "Botjo Nikoltchev",
+        "Ani Petrova"
+      ],
+      "copyright": "Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/pacifico",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/METADATA.pb",
+      "dateAdded": "2011-03-09",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "Pacifico-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Pacifico Regular",
+          "postScriptName": "Pacifico-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "patrickhand",
+      "family": "Patrick Hand",
+      "category": "handwriting",
+      "tags": [
+        "casual",
+        "clean-hand",
+        "comic",
+        "notes"
+      ],
+      "designers": [
+        "Patrick Wagesreiter"
+      ],
+      "copyright": "Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/patrickhand/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/patrickhand",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/patrickhand/METADATA.pb",
+      "dateAdded": "2011-07-06",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "PatrickHand-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Patrick Hand",
+          "postScriptName": "PatrickHand-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/patrickhand/PatrickHand-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "permanentmarker",
+      "family": "Permanent Marker",
+      "category": "handwriting",
+      "tags": [
+        "apache",
+        "bold",
+        "handwriting",
+        "marker"
+      ],
+      "designers": [
+        "Font Diner"
+      ],
+      "copyright": "Copyright (c) 2010 by Font Diner, Inc. All rights reserved.",
+      "license": "APACHE2",
+      "licenseDir": "apache",
+      "licenseFile": "LICENSE.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/permanentmarker/LICENSE.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/apache/permanentmarker",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/permanentmarker/METADATA.pb",
+      "dateAdded": "2011-01-06",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin"
+      ],
+      "subsetLabels": [
+        "Latin"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "PermanentMarker-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Permanent Marker Regular",
+          "postScriptName": "PermanentMarker-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/permanentmarker/PermanentMarker-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "playfairdisplay",
+      "family": "Playfair Display",
+      "category": "serif",
+      "tags": [
+        "editorial",
+        "headline",
+        "high-contrast",
+        "luxury"
+      ],
+      "designers": [
+        "Claus Eggers SÃ¸rensen"
+      ],
+      "copyright": "Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\".",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/playfairdisplay",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/METADATA.pb",
+      "dateAdded": "2011-11-16",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "PlayfairDisplay[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Playfair Display Regular",
+          "postScriptName": "PlayfairDisplay-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "PlayfairDisplay-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Playfair Display Italic",
+          "postScriptName": "PlayfairDisplay-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "plusjakartasans",
+      "family": "Plus Jakarta Sans",
+      "category": "sans-serif",
+      "tags": [
+        "geometric",
+        "modern",
+        "startup",
+        "ui"
+      ],
+      "designers": [
+        "Tokotype"
+      ],
+      "copyright": "Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/plusjakartasans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/METADATA.pb",
+      "dateAdded": "2022-03-24",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "PlusJakartaSans[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Plus Jakarta Sans Regular",
+          "postScriptName": "PlusJakartaSans-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/PlusJakartaSans%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "PlusJakartaSans-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Plus Jakarta Sans Italic",
+          "postScriptName": "PlusJakartaSans-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/PlusJakartaSans-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "righteous",
+      "family": "Righteous",
+      "category": "display",
+      "tags": [
+        "geometric",
+        "logo",
+        "poster",
+        "retro"
+      ],
+      "designers": [
+        "Astigmatic"
+      ],
+      "copyright": "Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name \"Righteous\"",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/righteous/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/righteous",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/righteous/METADATA.pb",
+      "dateAdded": "2011-11-23",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "CRAFTED TYPE & BOLD MOTION 2026",
+      "files": [
+        {
+          "filename": "Righteous-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Righteous",
+          "postScriptName": "Righteous-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/righteous/Righteous-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "roboto",
+      "family": "Roboto",
+      "category": "sans-serif",
+      "tags": [
+        "android",
+        "system",
+        "ui",
+        "versatile"
+      ],
+      "designers": [
+        "Christian Robertson",
+        "ParaType",
+        "Font Bureau"
+      ],
+      "copyright": "Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/roboto",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/METADATA.pb",
+      "dateAdded": "2013-01-09",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wdth",
+          "min": 75,
+          "max": 100,
+          "default": 100
+        },
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext",
+        "math",
+        "symbols",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended",
+        "Math",
+        "Symbols",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Roboto[wdth,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Roboto Regular",
+          "postScriptName": "Roboto-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto%5Bwdth%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "Roboto-Italic[wdth,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Roboto Italic",
+          "postScriptName": "Roboto-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/roboto/Roboto-Italic%5Bwdth%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "robotomono",
+      "family": "Roboto Mono",
+      "category": "monospace",
+      "tags": [
+        "apache",
+        "code",
+        "developer",
+        "monospace"
+      ],
+      "designers": [
+        "Christian Robertson"
+      ],
+      "copyright": "Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/robotomono",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/METADATA.pb",
+      "dateAdded": "2015-05-13",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "const type = loadFont('offline', { weight: 500 }); // 0123456789",
+      "files": [
+        {
+          "filename": "RobotoMono[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Roboto Mono Regular",
+          "postScriptName": "RobotoMono-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/RobotoMono%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "RobotoMono-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Roboto Mono Italic",
+          "postScriptName": "RobotoMono-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/robotomono/RobotoMono-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "rubik",
+      "family": "Rubik",
+      "category": "sans-serif",
+      "tags": [
+        "geometric",
+        "modern",
+        "multilingual",
+        "rounded"
+      ],
+      "designers": [
+        "Hubert and Fischer",
+        "Meir Sadan",
+        "Cyreal",
+        "Daniel Grumer",
+        "Omaima Dajani"
+      ],
+      "copyright": "Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/rubik",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/METADATA.pb",
+      "dateAdded": "2015-07-22",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "arabic",
+        "cyrillic",
+        "cyrillic-ext",
+        "hebrew",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Hebrew",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Rubik[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Rubik Light",
+          "postScriptName": "Rubik-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "Rubik-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Rubik Light Italic",
+          "postScriptName": "Rubik-LightItalic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "sacramento",
+      "family": "Sacramento",
+      "category": "handwriting",
+      "tags": [
+        "monoline",
+        "retro",
+        "script",
+        "signature"
+      ],
+      "designers": [
+        "Astigmatic"
+      ],
+      "copyright": "Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Sacramento'",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sacramento/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/sacramento",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sacramento/METADATA.pb",
+      "dateAdded": "2012-11-01",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "Sacramento-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Sacramento",
+          "postScriptName": "Sacramento-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sacramento/Sacramento-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "shadowsintolight",
+      "family": "Shadows Into Light",
+      "category": "handwriting",
+      "tags": [
+        "casual",
+        "journal",
+        "narrow",
+        "notes"
+      ],
+      "designers": [
+        "Kimberly Geswein"
+      ],
+      "copyright": "Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/shadowsintolight/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/shadowsintolight",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/shadowsintolight/METADATA.pb",
+      "dateAdded": "2011-06-08",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin"
+      ],
+      "subsetLabels": [
+        "Latin"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "ShadowsIntoLight.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Shadows Into Light",
+          "postScriptName": "ShadowsIntoLight",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/shadowsintolight/ShadowsIntoLight.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "sourceserif4",
+      "family": "Source Serif 4",
+      "category": "serif",
+      "tags": [
+        "editorial",
+        "long-form",
+        "optical-size",
+        "ui"
+      ],
+      "designers": [
+        "Frank GrieÃhammer"
+      ],
+      "copyright": "Â© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name âSourceâ.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/sourceserif4",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/METADATA.pb",
+      "dateAdded": "2021-11-16",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "opsz",
+          "min": 8,
+          "max": 60,
+          "default": 14
+        },
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "SourceSerif4[opsz,wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Source Serif 4 Regular",
+          "postScriptName": "SourceSerif4Roman-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf"
+        },
+        {
+          "filename": "SourceSerif4-Italic[opsz,wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Source Serif 4 Italic",
+          "postScriptName": "SourceSerif4Italic-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4-Italic%5Bopsz%2Cwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "spacegrotesk",
+      "family": "Space Grotesk",
+      "category": "sans-serif",
+      "tags": [
+        "distinctive",
+        "headline",
+        "neo-grotesk",
+        "tech"
+      ],
+      "designers": [
+        "Florian Karsten"
+      ],
+      "copyright": "Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/spacegrotesk",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/METADATA.pb",
+      "dateAdded": "2020-10-07",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 300,
+          "max": 700,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "SpaceGrotesk[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Space Grotesk Light",
+          "postScriptName": "SpaceGrotesk-Light",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "spacemono",
+      "family": "Space Mono",
+      "category": "monospace",
+      "tags": [
+        "editorial",
+        "mono",
+        "poster",
+        "retro-tech"
+      ],
+      "designers": [
+        "Colophon Foundry"
+      ],
+      "copyright": "Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/spacemono",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/METADATA.pb",
+      "dateAdded": "2016-06-20",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        400,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "const type = loadFont('offline', { weight: 500 }); // 0123456789",
+      "files": [
+        {
+          "filename": "SpaceMono-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Space Mono Regular",
+          "postScriptName": "SpaceMono-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Regular.ttf"
+        },
+        {
+          "filename": "SpaceMono-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Space Mono Italic",
+          "postScriptName": "SpaceMono-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Italic.ttf"
+        },
+        {
+          "filename": "SpaceMono-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Space Mono Bold",
+          "postScriptName": "SpaceMono-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-Bold.ttf"
+        },
+        {
+          "filename": "SpaceMono-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "Space Mono Bold Italic",
+          "postScriptName": "SpaceMono-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/spacemono/SpaceMono-BoldItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "syne",
+      "family": "Syne",
+      "category": "display",
+      "tags": [
+        "art",
+        "avant-garde",
+        "bold",
+        "poster"
+      ],
+      "designers": [
+        "Bonjour Monde",
+        "Lucas Descroix",
+        "George Triantafyllakos"
+      ],
+      "copyright": "Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/syne/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/syne",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/syne/METADATA.pb",
+      "dateAdded": "2020-08-25",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 400,
+          "max": 800,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "greek",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Greek",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "CRAFTED TYPE & BOLD MOTION 2026",
+      "files": [
+        {
+          "filename": "Syne[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Syne Regular",
+          "postScriptName": "Syne-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/syne/Syne%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "tajawal",
+      "family": "Tajawal",
+      "category": "sans-serif",
+      "tags": [
+        "arabic",
+        "clean",
+        "geometric",
+        "multilingual",
+        "rtl"
+      ],
+      "designers": [
+        "Boutros Fonts",
+        "Mourad Boutros",
+        "Soulaf Khalifeh"
+      ],
+      "copyright": "(c) 2017 by Boutros International. All rights reserved.",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/tajawal",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/METADATA.pb",
+      "dateAdded": "2018-04-04",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": true,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        700,
+        800,
+        900
+      ],
+      "axes": [],
+      "subsets": [
+        "arabic",
+        "latin"
+      ],
+      "subsetLabels": [
+        "Arabic",
+        "Latin"
+      ],
+      "languages": [],
+      "sampleText": "تصميم عربي متوازن ومريح للقراءة اليومية",
+      "files": [
+        {
+          "filename": "Tajawal-ExtraLight.ttf",
+          "style": "normal",
+          "weight": 200,
+          "fullName": "Tajawal ExtraLight",
+          "postScriptName": "Tajawal-ExtraLight",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-ExtraLight.ttf"
+        },
+        {
+          "filename": "Tajawal-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "Tajawal Light",
+          "postScriptName": "Tajawal-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Light.ttf"
+        },
+        {
+          "filename": "Tajawal-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Tajawal",
+          "postScriptName": "Tajawal-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Regular.ttf"
+        },
+        {
+          "filename": "Tajawal-Medium.ttf",
+          "style": "normal",
+          "weight": 500,
+          "fullName": "Tajawal Medium",
+          "postScriptName": "Tajawal-Medium",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Medium.ttf"
+        },
+        {
+          "filename": "Tajawal-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Tajawal Bold",
+          "postScriptName": "Tajawal-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Bold.ttf"
+        },
+        {
+          "filename": "Tajawal-ExtraBold.ttf",
+          "style": "normal",
+          "weight": 800,
+          "fullName": "Tajawal ExtraBold",
+          "postScriptName": "Tajawal-ExtraBold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-ExtraBold.ttf"
+        },
+        {
+          "filename": "Tajawal-Black.ttf",
+          "style": "normal",
+          "weight": 900,
+          "fullName": "Tajawal Black",
+          "postScriptName": "Tajawal-Black",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Black.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "ubuntu",
+      "family": "Ubuntu",
+      "category": "sans-serif",
+      "tags": [
+        "distinctive",
+        "humanist",
+        "linux",
+        "ufl"
+      ],
+      "designers": [
+        "Dalton Maag"
+      ],
+      "copyright": "Copyright 2011 Canonical Ltd. Licensed under the Ubuntu Font Licence 1.0",
+      "license": "UFL",
+      "licenseDir": "ufl",
+      "licenseFile": "UFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/UFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ufl/ubuntu",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/METADATA.pb",
+      "dateAdded": "2010-12-15",
+      "isVariable": false,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        300,
+        400,
+        500,
+        700
+      ],
+      "axes": [],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "greek-ext",
+        "latin",
+        "latin-ext"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Greek",
+        "Greek Extended",
+        "Latin",
+        "Latin Extended"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Ubuntu-Light.ttf",
+          "style": "normal",
+          "weight": 300,
+          "fullName": "Ubuntu Light",
+          "postScriptName": "Ubuntu-Light",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-Light.ttf"
+        },
+        {
+          "filename": "Ubuntu-LightItalic.ttf",
+          "style": "italic",
+          "weight": 300,
+          "fullName": "Ubuntu Light Italic",
+          "postScriptName": "Ubuntu-LightItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-LightItalic.ttf"
+        },
+        {
+          "filename": "Ubuntu-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Ubuntu Regular",
+          "postScriptName": "Ubuntu-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-Regular.ttf"
+        },
+        {
+          "filename": "Ubuntu-Italic.ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Ubuntu Italic",
+          "postScriptName": "Ubuntu-Italic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-Italic.ttf"
+        },
+        {
+          "filename": "Ubuntu-Medium.ttf",
+          "style": "normal",
+          "weight": 500,
+          "fullName": "Ubuntu Medium",
+          "postScriptName": "Ubuntu-Medium",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-Medium.ttf"
+        },
+        {
+          "filename": "Ubuntu-MediumItalic.ttf",
+          "style": "italic",
+          "weight": 500,
+          "fullName": "Ubuntu Medium Italic",
+          "postScriptName": "Ubuntu-MediumItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-MediumItalic.ttf"
+        },
+        {
+          "filename": "Ubuntu-Bold.ttf",
+          "style": "normal",
+          "weight": 700,
+          "fullName": "Ubuntu Bold",
+          "postScriptName": "Ubuntu-Bold",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-Bold.ttf"
+        },
+        {
+          "filename": "Ubuntu-BoldItalic.ttf",
+          "style": "italic",
+          "weight": 700,
+          "fullName": "Ubuntu Bold Italic",
+          "postScriptName": "Ubuntu-BoldItalic",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ufl/ubuntu/Ubuntu-BoldItalic.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "unbounded",
+      "family": "Unbounded",
+      "category": "sans-serif",
+      "tags": [
+        "brand",
+        "futuristic",
+        "web3",
+        "wide"
+      ],
+      "designers": [
+        "NaN"
+      ],
+      "copyright": "Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/unbounded",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/METADATA.pb",
+      "dateAdded": "2022-11-07",
+      "isVariable": true,
+      "isMultilingual": true,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 200,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Cyrillic",
+        "Cyrillic Extended",
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "Unbounded[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Unbounded Regular",
+          "postScriptName": "Unbounded-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "worksans",
+      "family": "Work Sans",
+      "category": "sans-serif",
+      "tags": [
+        "clean",
+        "editorial",
+        "grotesk",
+        "ui"
+      ],
+      "designers": [
+        "Wei Huang"
+      ],
+      "copyright": "Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)",
+      "license": "OFL",
+      "licenseDir": "ofl",
+      "licenseFile": "OFL.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/OFL.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/ofl/worksans",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/METADATA.pb",
+      "dateAdded": "2015-07-08",
+      "isVariable": true,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": true,
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "axes": [
+        {
+          "tag": "wght",
+          "min": 100,
+          "max": 900,
+          "default": 400
+        }
+      ],
+      "subsets": [
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "subsetLabels": [
+        "Latin",
+        "Latin Extended",
+        "Vietnamese"
+      ],
+      "languages": [],
+      "sampleText": "The quick brown fox jumps over the lazy dog — 0123456789",
+      "files": [
+        {
+          "filename": "WorkSans[wght].ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Work Sans Regular",
+          "postScriptName": "WorkSans-Regular",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/WorkSans%5Bwght%5D.ttf"
+        },
+        {
+          "filename": "WorkSans-Italic[wght].ttf",
+          "style": "italic",
+          "weight": 400,
+          "fullName": "Work Sans Italic",
+          "postScriptName": "WorkSans-Italic",
+          "isVariable": true,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/ofl/worksans/WorkSans-Italic%5Bwght%5D.ttf"
+        }
+      ]
+    },
+    {
+      "slug": "yellowtail",
+      "family": "Yellowtail",
+      "category": "handwriting",
+      "tags": [
+        "apache",
+        "brush",
+        "retro",
+        "script"
+      ],
+      "designers": [
+        "Astigmatic"
+      ],
+      "copyright": "Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence. http://www.apache.org/licenses/LICENSE-2.0.html",
+      "license": "APACHE2",
+      "licenseDir": "apache",
+      "licenseFile": "LICENSE.txt",
+      "licenseUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/yellowtail/LICENSE.txt",
+      "repoUrl": "https://github.com/google/fonts/tree/main/apache/yellowtail",
+      "metadataUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/yellowtail/METADATA.pb",
+      "dateAdded": "2011-07-20",
+      "isVariable": false,
+      "isMultilingual": false,
+      "isRtl": false,
+      "hasItalic": false,
+      "weights": [
+        400
+      ],
+      "axes": [],
+      "subsets": [
+        "latin"
+      ],
+      "subsetLabels": [
+        "Latin"
+      ],
+      "languages": [],
+      "sampleText": "Warm notes, graceful curves & timeless signatures.",
+      "files": [
+        {
+          "filename": "Yellowtail-Regular.ttf",
+          "style": "normal",
+          "weight": 400,
+          "fullName": "Yellowtail Regular",
+          "postScriptName": "Yellowtail-Regular",
+          "isVariable": false,
+          "rawUrl": "https://raw.githubusercontent.com/google/fonts/main/apache/yellowtail/Yellowtail-Regular.ttf"
+        }
+      ]
+    }
+  ]
+}

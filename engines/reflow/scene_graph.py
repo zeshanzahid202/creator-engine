@@ -207,6 +207,11 @@ class LayerStyle(BaseModel):
     fontFamily: Optional[str] = None
     fontSize: Optional[float] = None
     fontWeight: Optional[Union[str, int]] = None
+    fontStyle: Optional[Literal["normal", "italic"]] = None
+    letterSpacing: Optional[float] = None
+    textDirection: Optional[Literal["ltr", "rtl"]] = None
+    fontVariationSettings: Optional[str] = None
+    fontLicense: Optional[str] = None
     lineHeight: Optional[float] = None
     align: Optional[Literal["left", "center", "right"]] = None
     gradient: Optional[GradientSpec] = None

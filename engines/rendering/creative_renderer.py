@@ -183,6 +183,9 @@ def render_scene_to_svg(
             lh = float(layer.style.lineHeight or 1.2)
             font_fam = html.escape(_resolve_font(layer.style.fontFamily, brand_dna))
             fw = html.escape(str(layer.style.fontWeight or "700"))
+            fstyle_attr = f' font-style="{html.escape(layer.style.fontStyle)}"' if layer.style.fontStyle == "italic" else ""
+            lspace_attr = f' letter-spacing="{float(layer.style.letterSpacing):.2f}"' if layer.style.letterSpacing else ""
+            dir_attr = f' direction="{html.escape(layer.style.textDirection)}"' if layer.style.textDirection == "rtl" else ""
             align = layer.style.align or "left"
             anchor = "middle" if align == "center" else ("end" if align == "right" else "start")
             anchor_x = cx if align == "center" else (g.x + g.width if align == "right" else g.x)
@@ -194,7 +197,7 @@ def render_scene_to_svg(
                 y_pos = g.y + fs + idx * fs * lh
                 tspans.append(f'<tspan x="{anchor_x:.1f}" y="{y_pos:.1f}">{html.escape(ln)}</tspan>')
             svg_body.append(
-                f'  <text id="{html.escape(layer.id)}" text-anchor="{anchor}" fill="{fill}" font-family="{font_fam}" font-size="{fs:.1f}" font-weight="{fw}"{opacity}{transform}>{"".join(tspans)}</text>'
+                f'  <text id="{html.escape(layer.id)}" text-anchor="{anchor}" fill="{fill}" font-family="{font_fam}" font-size="{fs:.1f}" font-weight="{fw}"{fstyle_attr}{lspace_attr}{dir_attr}{opacity}{transform}>{"".join(tspans)}</text>'
             )
 
     svg_parts: List[str] = [

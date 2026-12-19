@@ -10,28 +10,29 @@ export default {
     extend: {
       colors: {
         obsidian: {
-          bg: "#0B1220",
-          surface: "#151D2B",
-          elevated: "#1B2538",
-          accent: "#0057FF",
-          ai: "#00C8E8",
-          text: "#F7F9FC",
-          muted: "#8C9AAF",
-          border: "#253147"
+          bg: "#111110",
+          surface: "#191816",
+          elevated: "#23221E",
+          accent: "#2563EB",
+          ai: "#38BDF8",
+          text: "#F4F1EB",
+          muted: "#A6A095",
+          border: "#312F2A"
         },
         pearl: {
-          bg: "#F7F9FC",
+          bg: "#FAF8F4",
           surface: "#FFFFFF",
-          elevated: "#EDF2F8",
-          accent: "#0057FF",
-          ai: "#00A8C6",
-          text: "#0B1220",
-          muted: "#526178",
-          border: "#D7E0EC"
+          elevated: "#EFECE4",
+          accent: "#1D4ED8",
+          ai: "#0284C7",
+          text: "#151412",
+          muted: "#6A655E",
+          border: "#DFD9CD"
         }
       },
       fontFamily: {
-        heading: ["'Inter'", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        serif: ["Georgia", "'Times New Roman'", "serif"],
+        heading: ["Georgia", "'Times New Roman'", "serif"],
         sans: ["'Inter'", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["'JetBrains Mono'", "Consolas", "monospace"]
       }

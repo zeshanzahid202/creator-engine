@@ -19,6 +19,9 @@ export interface CreatorDesktopBridge {
   selectAssetFiles: () => Promise<{ canceled: boolean; filePaths: string[] }>;
   writeRecoverySnapshot: (payload: Record<string, unknown>) => Promise<{ ok: boolean; recPath: string }>;
   readRecoverySnapshot: () => Promise<Record<string, unknown> | null>;
+  getRecentProjects?: () => Promise<Array<{ filePath: string; title: string; updatedAt: string }>>;
+  openRecentProject?: (filePath: string) => Promise<{ canceled: boolean; filePath?: string; data?: Record<string, unknown> }>;
+  windowAction?: (action: "minimize" | "maximize" | "close") => Promise<{ isMaximized: boolean }>;
   toggleFullscreen: () => Promise<boolean>;
   onMenuAction: (callback: (action: string) => void) => () => void;
 }

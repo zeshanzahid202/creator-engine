@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   Download,
   Film,
@@ -18,54 +17,92 @@ const STUDIO_WEB_URL = "http://127.0.0.1:3002/";
 
 export function Home() {
   const [activeStudio, setActiveStudio] = useState("design");
+  const [activeBrand, setActiveBrand] = useState("maison");
+
+  const brandCampaigns = {
+    maison: {
+      brand: "Maison",
+      sector: "Luxury & Fashion",
+      headline: "Restorative lipid rituals, distilled in glass.",
+      kicker: "EDITION NO. 09 · BOTANICAL ELIXIR",
+      ratio: "1:1 / 4:5 / 9:16 / 16:9",
+      score: "QG 100/100 · Contrast 12.4:1",
+    },
+    forma: {
+      brand: "Forma",
+      sector: "Architecture",
+      headline: "Daylight carved through raw limestone.",
+      kicker: "MONOGRAPH IV · ZURICH PAVILION",
+      ratio: "1:1 / 4:5 / 9:16 / 16:9",
+      score: "QG 100/100 · Contrast 13.2:1",
+    },
+    orbit: {
+      brand: "Orbit",
+      sector: "Technology",
+      headline: "Zero coloration. Pure reference acoustic path.",
+      kicker: "REFERENT-01 · ANODIZED SERIES",
+      ratio: "1:1 / 4:5 / 9:16 / 16:9",
+      score: "QG 100/100 · Contrast 14.1:1",
+    },
+    horizon: {
+      brand: "Horizon",
+      sector: "Travel & Cinema",
+      headline: "Three vessels across winter latitudes.",
+      kicker: "DOCUMENTARY FEATURE · 4K MASTER",
+      ratio: "2.39:1 / 9:16 / 16:9",
+      score: "QG 99/100 · Contrast 13.5:1",
+    },
+  };
 
   const studioSpecs = {
     design: {
-      title: "Interactive Konva Stage & Smart Snapping",
+      title: "Interactive Konva Stage & SceneGraph v1.0",
       detail:
-        "Multi-layer SceneGraph v1.0 compositions with OpenReel MIT alignment guides, BrandDNA contrast locks, and simultaneous SVG/PNG/JPEG/PDF/ZIP exports.",
-      badges: ["QualityGate 100/100", "400-op Reflow: 630ms", "Zero Font Drift"],
+        "Multi-layer interactive canvas with smart snapping, BrandDNA contrast enforcement, safe-zone reticles, and simultaneous SVG, PNG, JPEG, PDF & ZIP exports.",
+      badges: ["QualityGate v1.0", "Deterministic Reflow", "Konva + SVG"],
     },
     video: {
-      title: "Multi-Clip Timeline & Active Aspect Reframe",
+      title: "Multi-Clip Timeline & Active Reframe Engine",
       detail:
-        "Split clips at playhead, tune per-clip speed (0.5x–2.0x), apply FFmpeg xfade transitions, and export royalty-free WebM VP9/Opus at 9:16, 16:9, or 1:1.",
-      badges: ["Multi-Clip + xfade", "Audio Track Mux", "LGPL Container Ready"],
+        "Trim, split at playhead, tune per-clip speed (0.5x–2.0x), apply FFmpeg xfade transitions, mux audio stems, and render WebM VP9/Opus locally.",
+      badges: ["9 FFmpeg Transitions", "Audio Track Mux", "Local Timeline"],
     },
     audio: {
-      title: "WaveSurfer Region Editor & WAV Mastering",
+      title: "WaveSurfer Region Editor & PCM WAV Mastering",
       detail:
-        "Real-time browser waveform playback, draggable trim regions, in-browser mic voice-over capture, noise high-pass filtering, and lossless PCM WAV export.",
-      badges: ["96-Bin PCM Peaks", "Browser Mic Recorder", "Zero Patent Encoders"],
+        "Interactive browser waveform playback, draggable trim regions, microphone voice-over capture, high-pass filtering, and uncompressed WAV export.",
+      badges: ["96-Bin PCM Peaks", "Browser Mic Capture", "Lossless WAV"],
     },
     campaign: {
       title: "One-Click Brand-Governed Campaign Factory",
       detail:
-        "Transform a single creative brief into synchronized 1:1, 9:16, and 16:9 SceneGraph deliverables, Markdown copy, and verified SHA-256 export archives.",
-      badges: ["3-Channel Pack", "CSV Batch Engine", "PKR 0 Deterministic Mode"],
+        "Turn a single structured creative brief into synchronized multi-format deliverables, compliant Markdown copy, and signed campaign ZIP archives.",
+      badges: ["3–6 Channel Matrix", "CSV Batch Automation", "PKR 0 Deterministic Mode"],
     },
   };
 
+  const selectedBrand = brandCampaigns[activeBrand];
+
   return (
     <div className="space-y-20 pb-20">
-      {/* Hero Split */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      {/* Editorial Hero Split */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-6 space-y-6 ce-reveal">
           <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-pearl-accent/15 text-pearl-accent dark:text-white border border-pearl-accent/35">
-              v1.1.0-RC.3 Release Architecture
+            <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-accent/12 text-pearl-accent dark:text-obsidian-ai border border-pearl-accent/30">
+              ATELIER DESIGN SYSTEM · v1.1.0-RC.4
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-600 dark:text-obsidian-ai border border-cyan-500/35">
-              Electron Desktop + Browser Studio
+            <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted border border-pearl-border dark:border-obsidian-border">
+              15 Creative Studios · Windows Desktop + Web
             </span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-pearl-text dark:text-white">
-            Brand-Governed Creative Production. Built to Own.
+          <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-pearl-text dark:text-white">
+            Brand-Governed Creative Production. Engineered to Own.
           </h1>
 
           <p className="text-base sm:text-lg text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-            Unify interactive SceneGraph design, BrandDNA governance, WaveSurfer audio mastering, multi-clip WebM timelines, and Campaign Factory automation inside one clean-room platform.
+            Creator Engine unites an interactive SceneGraph canvas, BrandDNA governance, WaveSurfer WAV mastering, multi-clip video timelines, TypeVault offline fonts, and Campaign Factory automation inside one transferable platform.
           </p>
 
           <div className="flex flex-wrap gap-3">
@@ -74,13 +111,13 @@ export function Home() {
               className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white"
             >
               <Download className="w-4 h-4" />
-              <span>Download Desktop</span>
+              <span>Download Desktop Software</span>
             </Link>
             <a
               href={STUDIO_WEB_URL}
               className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface text-pearl-text dark:text-white"
             >
-              <span>Launch Online</span>
+              <span>Launch Web Workspace</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
@@ -89,7 +126,7 @@ export function Home() {
             {[
               ["SceneGraph v1.0", "Python ↔ TS Parity"],
               ["BrandDNA v1.0", "WCAG & Lexicon Rules"],
-              ["109 API Routes", "Local SQLite + FastAPI"],
+              ["Local-First", "FastAPI + SQLite + Electron"],
             ].map(([k, v]) => (
               <div
                 key={k}
@@ -102,37 +139,56 @@ export function Home() {
           </div>
         </div>
 
-        {/* Live Campaign Factory Multi-Format Showcase */}
-        <div className="lg:col-span-6 rounded-2xl p-5 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface shadow-xl space-y-4 ce-reveal ce-stagger-1">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs text-cyan-600 dark:text-obsidian-ai">
-              CAMPAIGN FACTORY · LIVE OUTPUT SHOWCASE
+        {/* Interactive Multi-Brand Specimen Showcase */}
+        <div className="lg:col-span-6 rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface shadow-xl space-y-4 ce-reveal ce-stagger-1">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <span className="font-mono text-xs text-pearl-accent dark:text-obsidian-ai">
+              SPECIMEN PROOF · {selectedBrand.kicker}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-              QualityGate 100/100
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+              {selectedBrand.score}
             </span>
           </div>
 
-          <div className="ce-artgrid rounded-xl p-4 bg-obsidian-bg border border-obsidian-border grid grid-cols-3 gap-3 items-end">
+          {/* Interactive 4-brand selector */}
+          <div className="flex gap-2 flex-wrap">
+            {Object.entries(brandCampaigns).map(([key, item]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveBrand(key)}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  activeBrand === key
+                    ? "bg-pearl-accent dark:bg-obsidian-accent text-white"
+                    : "border border-pearl-border dark:border-obsidian-border bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted"
+                }`}
+              >
+                {item.brand}
+              </button>
+            ))}
+          </div>
+
+          {/* Multi-Format Synchronized Proof Grid */}
+          <div className="ce-artgrid rounded-xl p-5 bg-obsidian-bg border border-obsidian-border grid grid-cols-3 gap-3 items-end">
             <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-accent h-36 flex flex-col justify-between">
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-obsidian-accent/20 text-blue-300 w-fit">1:1 Feed</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-accent/25 text-blue-200 w-fit">1:1 Feed</span>
               <div>
-                <div className="font-bold text-xs text-white">NovaForge Aero</div>
-                <div className="text-[10px] text-obsidian-muted">1080×1080 PNG/SVG</div>
+                <div className="font-serif font-bold text-xs text-white line-clamp-2">{selectedBrand.headline}</div>
+                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.brand} · 1080×1080</div>
               </div>
             </div>
             <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-ai h-44 flex flex-col justify-between">
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-cyan-500/20 text-obsidian-ai w-fit">9:16 Reel</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-obsidian-ai w-fit">9:16 SafeZone</span>
               <div>
-                <div className="font-bold text-xs text-white">Autonomous Flight</div>
-                <div className="text-[10px] text-obsidian-muted">1080×1920 SafeZone</div>
+                <div className="font-serif font-bold text-xs text-white line-clamp-3">{selectedBrand.headline}</div>
+                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.sector} · 1080×1920</div>
               </div>
             </div>
             <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-border h-28 flex flex-col justify-between">
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-obsidian-elevated text-obsidian-muted w-fit">16:9 Web</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-elevated text-obsidian-muted w-fit">16:9 Master</span>
               <div>
-                <div className="font-bold text-xs text-white">Campaign Pack</div>
-                <div className="text-[10px] text-obsidian-muted">1920×1080 ZIP</div>
+                <div className="font-serif font-bold text-xs text-white">{selectedBrand.brand} Pack</div>
+                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.ratio}</div>
               </div>
             </div>
           </div>
@@ -172,26 +228,31 @@ export function Home() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 ce-reveal ce-stagger-2">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-pearl-text dark:text-white">
-              Purpose-Built Studios on One Shared Graph
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pearl-text dark:text-white">
+              Fifteen Purpose-Built Studios on One Shared Graph
             </h2>
             <p className="text-sm text-pearl-muted dark:text-obsidian-muted mt-1">
-              Every module reads and writes validated SceneGraph, BrandDNA, and workspace storage schemas.
+              Every module reads and writes validated SceneGraph, BrandDNA, TypeVault, and local SQLite workspace records.
             </p>
           </div>
-          <Link to="/features" className="text-sm font-semibold text-pearl-accent dark:text-obsidian-ai hover:underline">
-            Explore full architecture →
-          </Link>
+          <div className="flex gap-4">
+            <Link to="/showcase" className="text-sm font-semibold text-pearl-accent dark:text-obsidian-ai hover:underline">
+              Explore Templates &amp; Assets →
+            </Link>
+            <Link to="/features" className="text-sm font-semibold text-pearl-accent dark:text-obsidian-ai hover:underline">
+              All 15 Studios →
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[
-            { icon: PenTool, title: "Design Studio (Konva)", desc: "Interactive transform handles, OpenReel smart snap guides, safe-zone overlays, and vector/raster export." },
-            { icon: Film, title: "Multi-Clip Video Studio", desc: "Split clips at playhead, per-clip speed control (0.5x–2.0x), FFmpeg xfade transitions & WebM VP9 renders." },
-            { icon: Mic, title: "WaveSurfer Audio Studio", desc: "Interactive waveform playback, draggable trim regions, browser mic capture & 96-bin PCM WAV mastering." },
-            { icon: Rocket, title: "Campaign Factory", desc: "One-click generation of 1:1, 9:16 & 16:9 SceneGraphs, governed Markdown copy & SHA-256 export ZIPs." },
-            { icon: Bot, title: "Creative AI Assistant", desc: "Rule-bounded assistant orchestrating BrandDNA audits, reflows & campaigns with explicit confirmation gates." },
-            { icon: Workflow, title: "Automation DAG & Batch", desc: "Stateful 7-step workflow execution with step retry/cancel plus CSV/JSON batch asset generation." },
+            { icon: PenTool, title: "Design Studio (Konva)", desc: "Interactive transform handles, smart snap guides, safe-zone overlays, and vector/raster export." },
+            { icon: Film, title: "Multi-Clip Video Studio", desc: "Split clips at playhead, tune speed (0.5x–2.0x), apply 9 FFmpeg xfade transitions & WebM VP9 renders." },
+            { icon: Mic, title: "WaveSurfer Audio Studio", desc: "Interactive waveform playback, draggable trim regions, mic voice capture & PCM WAV mastering." },
+            { icon: Rocket, title: "Campaign Factory", desc: "One-click generation of 1:1, 9:16 & 16:9 SceneGraphs, governed Markdown copy & signed ZIPs." },
+            { icon: Layers, title: "15-Category Asset & TypeVault", desc: "Openverse, Unsplash, Pixabay, Iconify discovery plus TypeVault 65+ offline curated Google Fonts." },
+            { icon: Workflow, title: "Automation DAG & CSV Batch", desc: "Stateful 7-step workflow execution with step retry/cancel plus CSV/JSON batch rendering." },
           ].map((card) => {
             const Icon = card.icon;
             return (
@@ -210,27 +271,27 @@ export function Home() {
         </div>
       </section>
 
-      {/* Bottom Desktop + Web CTA */}
+      {/* Bottom Desktop + Documentation CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ce-reveal ce-stagger-3">
         <div className="rounded-2xl p-8 border border-pearl-accent/35 dark:border-obsidian-accent/45 bg-pearl-surface dark:bg-obsidian-surface flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-600 dark:text-emerald-400">
-              <ShieldCheck className="w-4 h-4" /> Verified on Windows 11 · Zero Required Paid Cloud APIs
+              <ShieldCheck className="w-4 h-4" /> Windows x64 Electron Desktop + Local FastAPI Sidecar
             </div>
-            <h2 className="text-2xl font-bold text-pearl-text dark:text-white">
-              Ready to test Creator Engine in Web or Desktop?
+            <h2 className="font-serif text-2xl font-bold text-pearl-text dark:text-white">
+              Inspect Documentation, Hardware Specs, or Launch Live Studio
             </h2>
             <p className="text-sm text-pearl-muted dark:text-obsidian-muted">
-              Open the interactive Studio workspace online or review desktop installation specifications.
+              Verified offline on Intel i5-8350U / 8 GB RAM with zero mandatory paid cloud APIs.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
-            <a href={STUDIO_WEB_URL} className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border">
-              <Layers className="w-4 h-4" /> Launch Online
-            </a>
-            <Link to="/download" className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white">
-              <CheckCircle2 className="w-4 h-4" /> Download Center
+            <Link to="/docs" className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border">
+              Documentation &amp; Requirements
             </Link>
+            <a href={STUDIO_WEB_URL} className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white">
+              <CheckCircle2 className="w-4 h-4" /> Launch Online Studio
+            </a>
           </div>
         </div>
       </section>

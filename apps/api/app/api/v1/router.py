@@ -24,6 +24,8 @@ from app.api.v1.endpoints.images import router as images_router
 from app.api.v1.endpoints.video_gen import router as video_gen_router
 from app.api.v1.endpoints.publishing import router as publishing_router
 from app.api.v1.endpoints.stock import router as stock_router
+from app.api.v1.endpoints.providers import providers_router, external_assets_router
+from app.api.v1.endpoints.fonts import router as fonts_router
 
 api_router = APIRouter()
 
@@ -50,3 +52,6 @@ api_router.include_router(images_router, prefix="/images", tags=["Image Studio &
 api_router.include_router(video_gen_router, prefix="/video-gen", tags=["AI Video Generation Infrastructure"])
 api_router.include_router(publishing_router, prefix="/publishing", tags=["Social Publishing & Calendar"])
 api_router.include_router(stock_router, prefix="/stock", tags=["Clean-Room Stock Media Library"])
+api_router.include_router(providers_router, prefix="/providers", tags=["Provider Registry & Live Discovery"])
+api_router.include_router(external_assets_router, prefix="/assets/external", tags=["External Licensed Asset Discovery"])
+api_router.include_router(fonts_router, prefix="/fonts", tags=["Curated Offline Google Fonts Library"])

@@ -5,6 +5,10 @@ import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
 import { KonvaSceneStage } from "./KonvaSceneStage";
 import { StudioThreeColumnDock } from "./StudioThreeColumnDock";
+import { InspectorTabs, WorkspaceHeaderBar } from "./WorkspaceFramework";
+import { useTypographyLibrary } from "../typography/useTypographyLibrary";
+import { WEIGHT_LABELS } from "../typography/fontConstants";
+import { loadFaceForCanvas } from "../typography/fontLoader";
 
 interface Props {
   client: CreatorEngineClient;
@@ -96,7 +100,38 @@ export function DesignCanvasStudio({
   const [canvasZoom, setCanvasZoom] = useState(1);
   const [customW, setCustomW] = useState(1080);
   const [customH, setCustomH] = useState(1080);
+  const [inspectorTab, setInspectorTab] = useState<"layer" | "governance">("layer");
+  const [dragHover, setDragHover] = useState(false);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const typography = useTypographyLibrary({ client, onNotify });
+  const [fontTick, setFontTick] = useState(0);
+
+  const sortedFonts = useMemo(() => {
+    return [...typography.catalogFonts].sort((a, b) => {
+      const aScore = (typography.installedFonts[a.slug] ? 2 : 0) + (typography.favorites.includes(a.slug) ? 1 : 0);
+      const bScore = (typography.installedFonts[b.slug] ? 2 : 0) + (typography.favorites.includes(b.slug) ? 1 : 0);
+      if (aScore !== bScore) return bScore - aScore;
+      return a.family.localeCompare(b.family);
+    });
+  }, [typography.catalogFonts, typography.installedFonts, typography.favorites]);
+
+  useEffect(() => {
+    if (!draft) return;
+    let active = true;
+    const textLayers = draft.layers.filter((l) => l.type === "text" && l.style?.fontFamily && !l.style.fontFamily.startsWith("$"));
+    if (!textLayers.length) return;
+    Promise.all(
+      textLayers.map((l) =>
+        loadFaceForCanvas(l.style!.fontFamily!, l.style?.fontWeight || 400, l.style?.fontStyle === "italic", l.style?.fontSize || 32)
+      )
+    ).then(() => {
+      if (active) setFontTick((t) => t + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [draft, typography.installedFonts]);
 
   const loadList = async () => {
     try {
@@ -433,8 +468,70 @@ export function DesignCanvasStudio({
 
   const safeInsets = draft ? PLATFORM_SAFE_ZONES[draft.canvas.safeZonePreset] : undefined;
 
+  const insertDroppedOrPickedAsset = (spec: { assetId?: string; layerSpec?: { type: "rect" | "ellipse" | "text" | "image"; fill?: string; text?: string; width?: number; height?: number; assetId?: string }; title?: string }) => {
+    if (!draft) return;
+    mutateDraft((scn) => {
+      const id = `lyr_ast_${Math.random().toString(36).slice(2, 7)}`;
+      const maxZ = scn.layers.reduce((m, l) => Math.max(m, l.geometry.zIndex), 0);
+      const ls = spec.layerSpec;
+      const lyrType = ls?.type || (spec.assetId ? "image" : "rect");
+      scn.layers.push({
+        id,
+        type: lyrType,
+        role: lyrType === "text" ? "subtext" : lyrType === "image" ? "hero_media" : "decorative",
+        priority: 3,
+        visible: true,
+        geometry: {
+          x: 90,
+          y: 120,
+          width: ls?.width || 360,
+          height: ls?.height || (lyrType === "text" ? 90 : 240),
+          rotation: 0,
+          opacity: 1,
+          zIndex: maxZ + 1,
+        },
+        constraints: {
+          pinX: "left",
+          pinY: "top",
+          marginPx: { top: 24, right: 24, bottom: 24, left: 24 },
+          preserveAspect: true,
+          lockBrandToken: false,
+        },
+        style: {
+          fill: ls?.fill || (lyrType === "text" ? "$dna.color.text_primary" : "$dna.color.accent"),
+          fontSize: lyrType === "text" ? 30 : undefined,
+          lineHeight: 1.25,
+        },
+        content: {
+          text: ls?.text,
+          assetId: ls?.assetId || spec.assetId || null,
+        },
+      });
+      setSelectedLayerId(id);
+      return scn;
+    });
+    onNotify(`Inserted "${spec.title || "resource"}" onto SceneGraph canvas.`);
+  };
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      <WorkspaceHeaderBar
+        title={draft ? `Design Studio — ${draft.layers.length} Layers (${draft.canvas.aspectRatio})` : "Design Studio — SceneGraph v1.0 & Konva"}
+        paradigm="Canvas-First · Deterministic Reflow"
+        subtitle="Multi-layer interactive composition, safe-zone governance, drag-and-drop asset insertion & simultaneous exports."
+        canUndo={undoStack.length > 0}
+        canRedo={redoStack.length > 0}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        zoom={canvasZoom}
+        onZoomChange={setCanvasZoom}
+        showGrid={showSafeZones}
+        onToggleGrid={() => setShowSafeZones((v) => !v)}
+        onFullscreen={draft ? () => setFullscreenOpen(true) : undefined}
+        exportLabel="Export ZIP"
+        onOpenExport={draft ? () => void handleExport(["png", "jpeg", "svg", "pdf"], true) : undefined}
+      />
+
       <div className="ce-card" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end", justifyContent: "space-between" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "end" }}>
           <div>
@@ -541,12 +638,22 @@ export function DesignCanvasStudio({
             </div>
 
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
-              <strong style={{ fontSize: 12 }}>Creative Asset Drawer ({assets.length})</strong>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, maxHeight: 110, overflowY: "auto" }}>
-                {assets.slice(0, 6).map((as) => (
-                  <div key={as.id} style={{ padding: 6, borderRadius: 6, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", fontSize: 10.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={as.file_name}>
-                    {as.file_name}
-                  </div>
+              <strong style={{ fontSize: 12 }}>Creative Asset Drawer ({assets.length}) — Click or Drag to Stage</strong>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 8, maxHeight: 130, overflowY: "auto" }}>
+                {assets.slice(0, 8).map((as) => (
+                  <button
+                    key={as.id}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("application/x-ce-asset", JSON.stringify({ assetId: `asset://${as.id}`, title: as.file_name }));
+                    }}
+                    onClick={() => insertDroppedOrPickedAsset({ assetId: `asset://${as.id}`, title: as.file_name })}
+                    style={{ padding: 6, borderRadius: 6, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", fontSize: 10.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", cursor: "pointer" }}
+                    title={`Insert or drag ${as.file_name}`}
+                  >
+                    + {as.file_name}
+                  </button>
                 ))}
               </div>
             </div>
@@ -629,9 +736,34 @@ export function DesignCanvasStudio({
               </button>
             </div>
 
-            <div className="ce-artgrid" style={{ backgroundColor: "#0B1220", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto", border: "1px solid var(--ce-border)" }}>
+            <div
+              className={`ce-artgrid ${dragHover ? "ce-dropzone-active" : ""}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragHover(true);
+              }}
+              onDragLeave={() => setDragHover(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragHover(false);
+                const raw = e.dataTransfer.getData("application/x-ce-asset");
+                if (!raw) return;
+                try {
+                  const parsed = JSON.parse(raw) as { assetId?: string; mediaAssetId?: string; layerSpec?: { type: "rect" | "ellipse" | "text" | "image"; fill?: string; text?: string; width?: number; height?: number; assetId?: string }; title?: string };
+                  insertDroppedOrPickedAsset({
+                    assetId: parsed.assetId || (parsed.mediaAssetId ? `asset://${parsed.mediaAssetId}` : undefined),
+                    layerSpec: parsed.layerSpec,
+                    title: parsed.title,
+                  });
+                } catch {
+                  // ignore malformed drops
+                }
+              }}
+              style={{ backgroundColor: "#111110", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto", border: "1px solid var(--ce-border)", transition: "border-color 140ms ease, box-shadow 140ms ease" }}
+            >
               {stageMode === "konva" ? (
                 <KonvaSceneStage
+                  fontRevision={fontTick}
                   draft={draft}
                   activeBrandDna={activeBrandDna}
                   selectedLayerId={selectedLayerId}
@@ -694,8 +826,12 @@ export function DesignCanvasStudio({
                           {isSel && <rect x={g.x} y={g.y} width={g.width} height={g.height} fill="transparent" {...strokeProps} />}
                           <text
                             fill={fill}
+                            fontFamily={lyr.style?.fontFamily && !lyr.style.fontFamily.startsWith("$") ? `"${lyr.style.fontFamily}", sans-serif` : undefined}
                             fontSize={fs}
                             fontWeight={String(lyr.style?.fontWeight || 700)}
+                            fontStyle={lyr.style?.fontStyle === "italic" ? "italic" : undefined}
+                            letterSpacing={lyr.style?.letterSpacing || undefined}
+                            direction={lyr.style?.textDirection === "rtl" ? "rtl" : undefined}
                             opacity={g.opacity ?? 1}
                           >
                             {wrapped.map((ln, idx) => (
@@ -778,6 +914,16 @@ export function DesignCanvasStudio({
           )}
           right={(
           <div className="ce-card" style={{ display: "grid", gap: 14 }}>
+            <InspectorTabs
+              tabs={[
+                { id: "layer", label: "Layer Properties" },
+                { id: "governance", label: "BrandDNA & QG" },
+              ]}
+              active={inspectorTab}
+              onChange={setInspectorTab}
+            />
+            {inspectorTab === "layer" && (
+            <>
             <strong style={{ fontSize: 13 }}>Layer Inspector</strong>
             {selectedLayer ? (
               <div style={{ display: "grid", gap: 10 }}>
@@ -833,6 +979,181 @@ export function DesignCanvasStudio({
                     />
                   </div>
                 )}
+
+                {selectedLayer.type === "text" && (() => {
+                  const activeFam = selectedLayer.style?.fontFamily || "";
+                  const matched = typography.catalogFonts.find(
+                    (f) => f.family.toLowerCase() === activeFam.toLowerCase()
+                  );
+                  const isCached = matched ? Boolean(typography.installedFonts[matched.slug]) : false;
+                  return (
+                    <div style={{ display: "grid", gap: 8, padding: 10, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <strong style={{ fontSize: 11.5 }}>Typography (google/fonts)</strong>
+                        {matched && (
+                          <span className={`ce-badge ${isCached ? "ce-badge-ok" : "ce-badge-cobalt"}`} style={{ fontSize: 9.5 }}>
+                            {isCached ? "Offline" : matched.license}
+                          </span>
+                        )}
+                      </div>
+                      <select
+                        className="ce-select"
+                        value={matched?.slug || ""}
+                        onChange={async (e) => {
+                          const slug = e.target.value;
+                          if (!slug) {
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.style = { ...(t.style || {}), fontFamily: undefined, fontLicense: undefined };
+                              return scn;
+                            });
+                            return;
+                          }
+                          const font = typography.catalogFonts.find((f) => f.slug === slug);
+                          if (!font) return;
+                          if (!typography.installedFonts[font.slug]) {
+                            const saved = await typography.quickDownload(font);
+                            if (!saved) return;
+                          }
+                          const w = font.weights.includes(Number(selectedLayer.style?.fontWeight))
+                            ? Number(selectedLayer.style?.fontWeight)
+                            : font.weights.includes(700)
+                            ? 700
+                            : font.weights[0] || 400;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) {
+                              t.style = {
+                                ...(t.style || {}),
+                                fontFamily: font.family,
+                                fontWeight: w,
+                                fontStyle: font.hasItalic ? t.style?.fontStyle : "normal",
+                                textDirection: font.isRtl ? "rtl" : "ltr",
+                                fontLicense: `${font.license} (${font.licenseFile})`,
+                              };
+                            }
+                            return scn;
+                          });
+                          await loadFaceForCanvas(font.family, w, selectedLayer.style?.fontStyle === "italic", selectedLayer.style?.fontSize || 32);
+                          setFontTick((n) => n + 1);
+                        }}
+                      >
+                        <option value="">BrandDNA Default Font</option>
+                        {sortedFonts.map((f) => (
+                          <option key={f.slug} value={f.slug}>
+                            {typography.installedFonts[f.slug] ? "● " : "○ "}
+                            {typography.favorites.includes(f.slug) ? "★ " : ""}
+                            {f.family} ({f.license})
+                          </option>
+                        ))}
+                      </select>
+
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                        <select
+                          className="ce-select"
+                          value={String(selectedLayer.style?.fontWeight || 700)}
+                          onChange={(e) => {
+                            const w = Number(e.target.value);
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.style = { ...(t.style || {}), fontWeight: w };
+                              return scn;
+                            });
+                          }}
+                        >
+                          {(matched?.weights || [400, 500, 600, 700, 800]).map((w) => (
+                            <option key={w} value={String(w)}>
+                              {w} {WEIGHT_LABELS[w] || ""}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          className="ce-input"
+                          type="number"
+                          min={10}
+                          max={240}
+                          aria-label="Font Size"
+                          value={Number(selectedLayer.style?.fontSize || 32)}
+                          onChange={(e) => {
+                            const fs = Number(e.target.value);
+                            if (!Number.isFinite(fs) || fs < 8) return;
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.style = { ...(t.style || {}), fontSize: fs };
+                              return scn;
+                            });
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: "flex", gap: 5 }}>
+                        <button
+                          type="button"
+                          className={`ce-btn ${selectedLayer.style?.fontStyle === "italic" ? "ce-btn-primary" : ""}`}
+                          style={{ flex: 1, fontSize: 11, fontStyle: "italic", padding: "4px 6px" }}
+                          onClick={() =>
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) {
+                                t.style = {
+                                  ...(t.style || {}),
+                                  fontStyle: t.style?.fontStyle === "italic" ? "normal" : "italic",
+                                };
+                              }
+                              return scn;
+                            })
+                          }
+                        >
+                          Italic
+                        </button>
+                        <button
+                          type="button"
+                          className={`ce-btn ${selectedLayer.style?.textDirection === "rtl" ? "ce-btn-primary" : ""}`}
+                          style={{ flex: 1, fontSize: 11, padding: "4px 6px" }}
+                          onClick={() =>
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) {
+                                t.style = {
+                                  ...(t.style || {}),
+                                  textDirection: t.style?.textDirection === "rtl" ? "ltr" : "rtl",
+                                };
+                              }
+                              return scn;
+                            })
+                          }
+                        >
+                          {selectedLayer.style?.textDirection === "rtl" ? "RTL" : "LTR"}
+                        </button>
+                      </div>
+
+                      <label className="ce-label" style={{ margin: 0 }}>
+                        Letter Spacing ({(selectedLayer.style?.letterSpacing ?? 0).toFixed(1)}px)
+                        <input
+                          style={{ width: "100%" }}
+                          type="range"
+                          min={-4}
+                          max={16}
+                          step={0.5}
+                          value={selectedLayer.style?.letterSpacing ?? 0}
+                          onChange={(e) => {
+                            const ls = Number(e.target.value);
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.style = { ...(t.style || {}), letterSpacing: ls };
+                              return scn;
+                            });
+                          }}
+                        />
+                      </label>
+                      {matched && (
+                        <div style={{ fontSize: 10, color: "var(--ce-muted)" }}>
+                          License preserved: {matched.license} · {matched.licenseFile}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                   {(["x", "y", "width", "height", "rotation", "zIndex"] as const).map((field) => (
@@ -909,6 +1230,11 @@ export function DesignCanvasStudio({
             ) : (
               <p style={{ fontSize: 12, color: "var(--ce-muted)" }}>Select a layer to edit geometry, text, or visibility.</p>
             )}
+            </>
+            )}
+
+            {inspectorTab === "governance" && (
+            <div style={{ display: "grid", gap: 12 }}>
 
             {activeBrandDna && (
               <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12, display: "grid", gap: 8 }}>
@@ -957,12 +1283,42 @@ export function DesignCanvasStudio({
                 )}
               </div>
             </div>
+            </div>
+            )}
           </div>
           )}
         />
       ) : (
         <div className="ce-card">
           <p style={{ color: "var(--ce-muted)", fontSize: 13 }}>No scene selected. Create a scene from a template above to start designing.</p>
+        </div>
+      )}
+
+      {fullscreenOpen && draft && (
+        <div className="ce-modal-backdrop" onClick={() => setFullscreenOpen(false)}>
+          <div className="ce-modal-card" style={{ width: "min(960px, 95vw)" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong className="ce-serif" style={{ fontSize: 18 }}>
+                Scene Fullscreen Proof ({draft.canvas.width}×{draft.canvas.height} · {draft.canvas.aspectRatio})
+              </strong>
+              <button type="button" className="ce-btn" onClick={() => setFullscreenOpen(false)}>Close</button>
+            </div>
+            <div style={{ background: "#111110", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
+              <KonvaSceneStage
+                draft={draft}
+                activeBrandDna={activeBrandDna}
+                selectedLayerId={selectedLayerId}
+                showSafeZones={showSafeZones}
+                safeInsets={safeInsets}
+                snapEnabled={snapEnabled}
+                snapGrid={snapGrid}
+                zoom={Math.min(1.0, 560 / draft.canvas.height)}
+                resolveColor={resolveColor}
+                onSelectLayer={setSelectedLayerId}
+                onCommitGeometry={handleCommitGeometry}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

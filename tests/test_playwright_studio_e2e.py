@@ -56,7 +56,12 @@ def test_playwright_studio_dist_headless_smoke(tmp_path):
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
             page.on("pageerror", lambda e: page_errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{port}/", wait_until="networkidle")
+            # Bind & close an unused ephemeral port so static bundle smoke never collides with a host API on :8000
+            import socket
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.bind(("127.0.0.1", 0))
+                closed_api_port = s.getsockname()[1]
+            page.goto(f"http://127.0.0.1:{port}/?apiBase=http://127.0.0.1:{closed_api_port}/api/v1", wait_until="networkidle")
             heading = page.locator("h1").first.inner_text()
             assert "Creator Engine" in heading
             page.get_by_role("button", name="Light Mode").click()

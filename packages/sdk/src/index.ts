@@ -641,6 +641,247 @@ export class CreatorEngineClient {
     });
   }
 
+  // Curated Offline Google Fonts Library (On-Demand + Preserved Licenses)
+  listFonts(params?: { category?: string; script?: string; license?: string; q?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.category) qs.set("category", params.category);
+    if (params?.script) qs.set("script", params.script);
+    if (params?.license) qs.set("license", params.license);
+    if (params?.q) qs.set("q", params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return this.request<{
+      schemaVersion: number;
+      sourceRepo: string;
+      sourceBranch: string;
+      fontCount: number;
+      totalCatalogCount: number;
+      categories: string[];
+      licenses: string[];
+      fonts: Array<Record<string, unknown>>;
+    }>(`/fonts${suffix}`);
+  }
+
+  listInstalledFonts() {
+    return this.request<{
+      familyCount: number;
+      fileCount: number;
+      totalBytes: number;
+      fonts: Array<Record<string, unknown>>;
+    }>("/fonts/installed");
+  }
+
+  getFontFileUrl(licenseDir: string, slug: string, filename: string): string {
+    return `${this.baseUrl}/fonts/file/${encodeURIComponent(licenseDir)}/${encodeURIComponent(slug)}/${encodeURIComponent(filename)}`;
+  }
+
+  getFontLicense(slug: string, licenseDir?: string, licenseFile?: string) {
+    const qs = new URLSearchParams();
+    if (licenseDir) qs.set("licenseDir", licenseDir);
+    if (licenseFile) qs.set("licenseFile", licenseFile);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return this.request<{
+      slug: string;
+      licenseDir: string;
+      licenseFile: string;
+      license: string;
+      source: string;
+      upstreamUrl: string;
+      localCached: boolean;
+      text: string;
+    }>(`/fonts/license/${encodeURIComponent(slug)}${suffix}`);
+  }
+
+  downloadFont(payload: Record<string, unknown>) {
+    return this.request<{
+      entry: Record<string, unknown>;
+      downloadedCount: number;
+      summary: {
+        familyCount: number;
+        fileCount: number;
+        totalBytes: number;
+        fonts: Array<Record<string, unknown>>;
+      };
+    }>("/fonts/download", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  removeFont(slug: string, filename?: string) {
+    const qs = filename ? `?filename=${encodeURIComponent(filename)}` : "";
+    return this.request<{
+      ok: boolean;
+      summary: {
+        familyCount: number;
+        fileCount: number;
+        totalBytes: number;
+        fonts: Array<Record<string, unknown>>;
+      };
+    }>(`/fonts/remove/${encodeURIComponent(slug)}${qs}`, { method: "DELETE" });
+  }
+
+  lookupFontFromGitHub(query: string) {
+    return this.request<{ ok: boolean; font: Record<string, unknown> }>("/fonts/lookup", {
+      method: "POST",
+      body: JSON.stringify({ query }),
+    });
+  }
+
+  exportFontManifest() {
+    return this.request<{
+      generatedAt: string;
+      sourceRepo: string;
+      registry: Record<string, unknown>;
+      markdown: string;
+    }>("/fonts/export-manifest");
+  }
+
+  getFontPreferences() {
+    return this.request<{
+      favorites: string[];
+      customFonts: Array<Record<string, unknown>>;
+      updatedAt?: string;
+    }>("/fonts/preferences");
+  }
+
+  saveFontPreferences(prefs: { favorites: string[]; customFonts: Array<Record<string, unknown>> }) {
+    return this.request<{ ok: boolean; prefs: Record<string, unknown> }>("/fonts/preferences", {
+      method: "PUT",
+      body: JSON.stringify(prefs),
+    });
+  }
+
+  // External Provider Registry & Live Discovery
+  listExternalProviders() {
+    return this.request<{
+      providers: Array<Record<string, unknown>>;
+      settings: {
+        offline_mode: boolean;
+        free_only_mode: boolean;
+        ai_fallback_order: string[];
+        selected_models: Record<string, string>;
+        disabled_providers: string[];
+      };
+    }>("/providers/");
+  }
+
+  updateExternalProviderSettings(payload: {
+    workspace_id: string;
+    offline_mode?: boolean;
+    free_only_mode?: boolean;
+    ai_fallback_order?: string[];
+    selected_models?: Record<string, string>;
+  }) {
+    return this.request<{ settings: Record<string, unknown> }>("/providers/settings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  saveExternalCredential(providerId: string, workspaceId: string, apiKey: string) {
+    return this.request<Record<string, unknown>>(`/providers/${encodeURIComponent(providerId)}/credential`, {
+      method: "PUT",
+      body: JSON.stringify({ workspace_id: workspaceId, api_key: apiKey }),
+    });
+  }
+
+  deleteExternalCredential(providerId: string, workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/providers/${encodeURIComponent(providerId)}/credential?workspace_id=${encodeURIComponent(workspaceId)}`,
+      { method: "DELETE" }
+    );
+  }
+
+  testExternalProvider(providerId: string, workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/providers/${encodeURIComponent(providerId)}/test?workspace_id=${encodeURIComponent(workspaceId)}`,
+      { method: "POST" }
+    );
+  }
+
+  discoverProviderModels(providerId: string, workspaceId: string, freeOnly?: boolean) {
+    const fo = freeOnly === undefined ? "" : `&free_only=${String(freeOnly)}`;
+    return this.request<{
+      provider_id: string;
+      status: string;
+      free_only: boolean;
+      total_count: number;
+      models: Array<{ id: string; name: string; is_free: boolean; pricing_label: string; context_length?: number; size_mb?: number }>;
+      error?: string;
+    }>(`/providers/${encodeURIComponent(providerId)}/models?workspace_id=${encodeURIComponent(workspaceId)}${fo}`);
+  }
+
+  generateLiveAI(payload: {
+    workspace_id: string;
+    prompt: string;
+    system_prompt?: string;
+    provider_id?: string | null;
+    model?: string | null;
+    temperature?: number;
+    max_tokens?: number;
+    json_mode?: boolean;
+  }) {
+    return this.request<{
+      provider: string;
+      provider_name: string;
+      model: string;
+      local: boolean;
+      text: string;
+      latency_ms: number;
+      attempts: Array<{ provider: string; error: string }>;
+    }>("/providers/ai/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  searchExternalAssets(params: {
+    q: string;
+    asset_type?: string;
+    source?: string;
+    commercial_only?: boolean;
+    page?: number;
+    page_size?: number;
+  }) {
+    const qs = new URLSearchParams({
+      q: params.q || "studio",
+      asset_type: params.asset_type || "all",
+      source: params.source || "all",
+      commercial_only: String(params.commercial_only ?? true),
+      page: String(params.page || 1),
+      page_size: String(params.page_size || 12),
+    });
+    return this.request<{
+      query: string;
+      offline_mode: boolean;
+      results: Array<Record<string, unknown>>;
+      source_status: Record<string, { status: string; count: number; message: string; cached?: boolean }>;
+    }>(`/assets/external/search?${qs.toString()}`);
+  }
+
+  trackUnsplashDownload(workspaceId: string, downloadLocation: string) {
+    return this.request<{ tracked: boolean; status_code: number; url?: string }>("/assets/external/unsplash/download", {
+      method: "POST",
+      body: JSON.stringify({ workspace_id: workspaceId, download_location: downloadLocation }),
+    });
+  }
+
+  importExternalAsset(workspaceId: string, asset: Record<string, unknown>, projectId?: string) {
+    return this.request<{
+      id: string;
+      file_name: string;
+      mime_type: string;
+      file_size_bytes: number;
+      stream_url: string;
+      source?: string;
+      license?: string;
+      attribution_text?: string;
+    }>("/assets/external/import", {
+      method: "POST",
+      body: JSON.stringify({ workspace_id: workspaceId, project_id: projectId || undefined, asset }),
+    });
+  }
+
   getSdkMetadata(brand?: Partial<BrandConfigContract>): { sdkVersion: string; productName: string } {
     return {
       sdkVersion: "1.0.0",

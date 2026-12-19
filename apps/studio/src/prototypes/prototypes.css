@@ -1,0 +1,304 @@
+/* Isolated Styling Tokens & Layout Primitives for the 3 Reconciliation Prototypes:
+   1. ATELIER (.ce-proto-atelier) — Premium Editorial
+   2. NEXUS   (.ce-proto-nexus)   — Calibrated Cinematic NLE
+   3. SPECTRUM (.ce-proto-spectrum) — Expressive Spatial Bento
+   Strictly avoids Studio Violet (#5031A6 / #8B5CF6) per founder direction. */
+
+.ce-proto-switcher {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 20px;
+  background: #0d1014;
+  color: #f4f4f5;
+  border-bottom: 1px solid #262b33;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+
+.ce-proto-switcher-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ce-proto-switch-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #303642;
+  background: #161a22;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+.ce-proto-switch-btn:hover {
+  transform: translateY(-1px);
+  border-color: #64748b;
+}
+.ce-proto-switch-btn.active-atelier {
+  background: #c2410c;
+  color: #fffaf5;
+  border-color: #ea580c;
+}
+.ce-proto-switch-btn.active-nexus {
+  background: #f59e0b;
+  color: #090b0e;
+  border-color: #fbbf24;
+}
+.ce-proto-switch-btn.active-spectrum {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #3b82f6;
+}
+
+.ce-proto-viewbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ce-proto-view-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #2d3340;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.ce-proto-view-pill.is-active {
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* ===========================
+   1. ATELIER (Editorial Craft)
+   =========================== */
+.ce-proto-atelier {
+  --at-bg: #fbf9f5;
+  --at-surface: #f4efe6;
+  --at-card: #ffffff;
+  --at-ink: #171614;
+  --at-muted: #645e55;
+  --at-line: #dfd7cb;
+  --at-accent: #c2410c;
+  --at-accent-soft: rgba(194, 65, 12, 0.1);
+  --at-studio-dark: #171513;
+  --at-studio-panel: #201d1a;
+  background: var(--at-bg);
+  color: var(--at-ink);
+  min-height: calc(100vh - 52px);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.ce-proto-atelier[data-mode="dark"] {
+  --at-bg: #161412;
+  --at-surface: #1e1b18;
+  --at-card: #24201c;
+  --at-ink: #f5f1ea;
+  --at-muted: #a69d91;
+  --at-line: #342f29;
+  --at-accent: #ea580c;
+  --at-accent-soft: rgba(234, 88, 12, 0.16);
+}
+.ce-at-serif {
+  font-family: Georgia, "Times New Roman", Cambria, serif;
+  letter-spacing: -0.025em;
+}
+.ce-at-mono {
+  font-family: Consolas, "Courier New", monospace;
+}
+.ce-at-rule {
+  border-top: 1px solid var(--at-line);
+}
+.ce-at-btn {
+  padding: 9px 16px;
+  border-radius: 2px;
+  border: 1px solid var(--at-line);
+  background: var(--at-card);
+  color: var(--at-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+.ce-at-btn:hover {
+  border-color: var(--at-ink);
+}
+.ce-at-btn-primary {
+  background: var(--at-accent);
+  color: #fffaf5;
+  border-color: var(--at-accent);
+}
+.ce-at-btn-primary:hover {
+  background: #9a3412;
+  border-color: #9a3412;
+}
+.ce-at-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--at-accent);
+  color: var(--at-accent);
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+
+/* ===========================
+   2. NEXUS (Cinematic NLE)
+   =========================== */
+.ce-proto-nexus {
+  --nx-bg: #090b0e;
+  --nx-rack: #11141a;
+  --nx-panel: #161b22;
+  --nx-elevated: #1e252e;
+  --nx-text: #e6edf3;
+  --nx-muted: #8b949e;
+  --nx-line: #28303b;
+  --nx-amber: #f59e0b;
+  --nx-teal: #06b6d4;
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  min-height: calc(100vh - 52px);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.ce-proto-nexus[data-mode="light"] {
+  --nx-bg: #eef1f5;
+  --nx-rack: #e2e7ee;
+  --nx-panel: #ffffff;
+  --nx-elevated: #f6f8fa;
+  --nx-text: #0f172a;
+  --nx-muted: #475569;
+  --nx-line: #cbd5e1;
+}
+.ce-nx-mono {
+  font-family: Consolas, "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+}
+.ce-nx-pane {
+  background: var(--nx-panel);
+  border: 1px solid var(--nx-line);
+  border-radius: 4px;
+}
+.ce-nx-btn {
+  padding: 6px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--nx-line);
+  background: var(--nx-elevated);
+  color: var(--nx-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.ce-nx-btn:hover {
+  border-color: var(--nx-teal);
+}
+.ce-nx-btn-amber {
+  background: var(--nx-amber);
+  color: #090b0e;
+  border-color: var(--nx-amber);
+}
+
+/* ===========================
+   3. SPECTRUM (Expressive Bento)
+   =========================== */
+.ce-proto-spectrum {
+  --sp-bg: #f4f6fb;
+  --sp-surface: #ffffff;
+  --sp-ink: #0f172a;
+  --sp-muted: #526077;
+  --sp-line: #dfe5f1;
+  --sp-blue: #2563eb;
+  --sp-coral: #ff5a36;
+  --sp-ochre: #eab308;
+  background: var(--sp-bg);
+  background-image: radial-gradient(rgba(37, 99, 235, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  color: var(--sp-ink);
+  min-height: calc(100vh - 52px);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  padding-bottom: 84px;
+}
+.ce-proto-spectrum[data-mode="dark"] {
+  --sp-bg: #0c111b;
+  --sp-surface: #151d2e;
+  --sp-ink: #f8fafc;
+  --sp-muted: #94a3b8;
+  --sp-line: #243047;
+  background-image: radial-gradient(rgba(255, 90, 54, 0.08) 1px, transparent 1px);
+}
+.ce-sp-card {
+  background: var(--sp-surface);
+  border: 1px solid var(--sp-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+.ce-sp-card:hover {
+  transform: translateY(-2px);
+}
+.ce-sp-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--sp-line);
+  background: var(--sp-surface);
+  color: var(--sp-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 150ms ease, background 150ms ease;
+}
+.ce-sp-btn:hover {
+  transform: translateY(-1px);
+}
+.ce-sp-btn-blue {
+  background: var(--sp-blue);
+  color: #ffffff;
+  border-color: var(--sp-blue);
+}
+.ce-sp-btn-coral {
+  background: var(--sp-coral);
+  color: #ffffff;
+  border-color: var(--sp-coral);
+}
+.ce-sp-dock {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-proto-switch-btn,
+  .ce-at-btn,
+  .ce-nx-btn,
+  .ce-sp-card,
+  .ce-sp-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}

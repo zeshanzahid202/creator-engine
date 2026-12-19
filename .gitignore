@@ -58,6 +58,11 @@ storage/exports/*
 !storage/exports/.gitkeep
 storage/temporary/*
 !storage/temporary/.gitkeep
+storage/providers/*
+storage/typevault/*
+storage/cache/*
+*.enc
+.vault.key
 apps/brand-studio/storage/
 _backups/
 AUDIT_OUTPUT/

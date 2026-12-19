@@ -7,10 +7,10 @@
     border-color: theme('colors.obsidian.border');
   }
   .dark * {
-    border-color: #253147;
+    border-color: #312F2A;
   }
   html:not(.dark) * {
-    border-color: #D7E0EC;
+    border-color: #DFD9CD;
   }
   html {
     scroll-behavior: smooth;
@@ -64,7 +64,7 @@
   }
 }
 
-/* Custom Cobalt/Ink & Arctic Scrollbar */
+/* Custom ATELIER Graphite & Ivory Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -73,16 +73,16 @@
   background: transparent;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #1B2538;
+  background: #23221E;
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #253147;
+  background: #312F2A;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb {
-  background: #D7E0EC;
+  background: #DFD9CD;
   border-radius: 4px;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: #B9C6D8;
+  background: #C6BEB0;
 }

@@ -1,0 +1,801 @@
+"""
+Creator Engine — Unified External Provider Registry (`engines.intelligence.external_providers`)
+Manages live provider discovery, verified free-tier capability filtering, encrypted vault
+credentials, quota telemetry, Offline Mode, Free-Only Mode, and real AI generation.
+
+Strict guarantees:
+- NO outdated hardcoded AI model presets — models are discovered LIVE from each provider.
+- Verified free-tier filtering (e.g., OpenRouter exact prompt=0 & completion=0 pricing check).
+- Pexels remains explicitly DISABLED until API access is confirmed.
+- Ollama remains optional and gracefully reports offline status without blocking the app.
+- Zero simulated AI outputs.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import shutil
+import time
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+from engines.intelligence.vault import CredentialVault, credential_vault, mask_secret
+
+logger = logging.getLogger("creatorengine.providers")
+
+
+@dataclass(frozen=True)
+class ProviderDefinition:
+    id: str
+    name: str
+    category: str  # "ai" | "voice" | "media" | "icons" | "animation" | "typography"
+    description: str
+    license: str
+    license_url: str
+    env_var: Optional[str] = None
+    requires_key: bool = False
+    local: bool = False
+    optional: bool = False
+    free_tier: bool = True
+    default_disabled: bool = False
+    disabled_reason: Optional[str] = None
+    base_url: str = ""
+    docs_url: str = ""
+    capabilities: List[str] = field(default_factory=list)
+    commercial_use: bool = True
+    attribution_required: bool = False
+    key_placeholder: str = ""
+
+
+PROVIDER_DEFINITIONS: Dict[str, ProviderDefinition] = {
+    "ollama": ProviderDefinition(
+        id="ollama",
+        name="Ollama (Local AI)",
+        category="ai",
+        description="Optional on-device LLM inference at http://127.0.0.1:11434. Models discovered live via /api/tags.",
+        license="MIT License",
+        license_url="https://github.com/ollama/ollama/blob/main/LICENSE",
+        env_var="OLLAMA_BASE_URL",
+        requires_key=False,
+        local=True,
+        optional=True,
+        free_tier=True,
+        base_url="http://127.0.0.1:11434",
+        docs_url="https://ollama.com/library",
+        capabilities=["text_generation", "live_model_discovery", "offline", "json_mode"],
+        commercial_use=True,
+        attribution_required=False,
+    ),
+    "gemini": ProviderDefinition(
+        id="gemini",
+        name="Google Gemini",
+        category="ai",
+        description="Multimodal reasoning & structured generation. Models discovered live from /v1beta/models.",
+        license="Google Gemini API Terms",
+        license_url="https://ai.google.dev/gemini-api/terms",
+        env_var="GEMINI_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://generativelanguage.googleapis.com/v1beta",
+        docs_url="https://aistudio.google.com/apikey",
+        capabilities=["text_generation", "live_model_discovery", "json_mode"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="AIza...",
+    ),
+    "groq": ProviderDefinition(
+        id="groq",
+        name="Groq",
+        category="ai",
+        description="Low-latency OpenAI-compatible inference. Models and rate limits discovered live.",
+        license="Groq Terms of Service",
+        license_url="https://groq.com/terms-of-use/",
+        env_var="GROQ_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://api.groq.com/openai/v1",
+        docs_url="https://console.groq.com/keys",
+        capabilities=["text_generation", "live_model_discovery", "quota_telemetry"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="gsk_...",
+    ),
+    "openrouter": ProviderDefinition(
+        id="openrouter",
+        name="OpenRouter",
+        category="ai",
+        description="Multi-model router with live pricing inspection — Free-Only mode restricts strictly to verified $0 prompt/$0 completion models.",
+        license="OpenRouter Terms",
+        license_url="https://openrouter.ai/terms",
+        env_var="OPENROUTER_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://openrouter.ai/api/v1",
+        docs_url="https://openrouter.ai/keys",
+        capabilities=["text_generation", "live_model_discovery", "verified_free_filter", "quota_telemetry"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="sk-or-v1-...",
+    ),
+    "huggingface": ProviderDefinition(
+        id="huggingface",
+        name="Hugging Face",
+        category="ai",
+        description="Open-weights inference & live model discovery via Hugging Face Hub / Router API.",
+        license="Model-specific (Apache 2.0 / MIT / Llama)",
+        license_url="https://huggingface.co/terms-of-service",
+        env_var="HUGGINGFACE_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://router.huggingface.co",
+        docs_url="https://huggingface.co/settings/tokens",
+        capabilities=["text_generation", "live_model_discovery"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="hf_...",
+    ),
+    "elevenlabs": ProviderDefinition(
+        id="elevenlabs",
+        name="ElevenLabs",
+        category="voice",
+        description="Voice synthesis & character-quota telemetry. Models discovered live via /v1/models.",
+        license="ElevenLabs Terms (commercial rights depend on tier)",
+        license_url="https://elevenlabs.io/terms-of-use",
+        env_var="ELEVENLABS_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://api.elevenlabs.io/v1",
+        docs_url="https://elevenlabs.io/app/settings/api-keys",
+        capabilities=["tts", "live_model_discovery", "quota_telemetry"],
+        commercial_use=False,
+        attribution_required=True,
+        key_placeholder="sk_...",
+    ),
+    "openverse": ProviderDefinition(
+        id="openverse",
+        name="Openverse",
+        category="media",
+        description="Openly licensed CC0 & Creative Commons image/audio discovery. No API key required.",
+        license="CC0 / CC-BY / CC-BY-SA (per asset)",
+        license_url="https://openverse.org/about",
+        requires_key=False,
+        free_tier=True,
+        base_url="https://api.openverse.org/v1",
+        docs_url="https://api.openverse.org/v1/",
+        capabilities=["image_search", "audio_search", "commercial_filter"],
+        commercial_use=True,
+        attribution_required=True,
+    ),
+    "unsplash": ProviderDefinition(
+        id="unsplash",
+        name="Unsplash",
+        category="media",
+        description="Editorial stock photography with mandatory photographer attribution & download-event tracking.",
+        license="Unsplash License",
+        license_url="https://unsplash.com/license",
+        env_var="UNSPLASH_ACCESS_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://api.unsplash.com",
+        docs_url="https://unsplash.com/oauth/applications",
+        capabilities=["image_search", "attribution", "download_tracking", "quota_telemetry"],
+        commercial_use=True,
+        attribution_required=True,
+        key_placeholder="Unsplash Access Key",
+    ),
+    "pixabay": ProviderDefinition(
+        id="pixabay",
+        name="Pixabay",
+        category="media",
+        description="Royalty-free stock photos & videos with 24-hour local response caching per Pixabay API terms.",
+        license="Pixabay Content License",
+        license_url="https://pixabay.com/service/license-summary/",
+        env_var="PIXABAY_API_KEY",
+        requires_key=True,
+        free_tier=True,
+        base_url="https://pixabay.com/api",
+        docs_url="https://pixabay.com/api/docs/",
+        capabilities=["image_search", "video_search", "24h_cache", "quota_telemetry"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="Pixabay API Key",
+    ),
+    "pexels": ProviderDefinition(
+        id="pexels",
+        name="Pexels",
+        category="media",
+        description="Stock photo/video provider — explicitly disabled until API access becomes available.",
+        license="Pexels License",
+        license_url="https://www.pexels.com/license/",
+        env_var="PEXELS_API_KEY",
+        requires_key=True,
+        default_disabled=True,
+        disabled_reason="Kept disabled until Pexels API access becomes available.",
+        base_url="https://api.pexels.com",
+        docs_url="https://www.pexels.com/api/",
+        capabilities=["image_search", "video_search"],
+        commercial_use=True,
+        attribution_required=False,
+    ),
+    "iconify": ProviderDefinition(
+        id="iconify",
+        name="Iconify",
+        category="icons",
+        description="Searchable editable vector icons with bundled offline Lucide collection and live API search.",
+        license="MIT (framework) / ISC (Lucide offline set)",
+        license_url="https://github.com/iconify/iconify/blob/main/license.txt",
+        requires_key=False,
+        local=True,
+        free_tier=True,
+        base_url="https://api.iconify.design",
+        docs_url="https://iconify.design/docs/api/",
+        capabilities=["icon_search", "svg_export", "offline"],
+        commercial_use=True,
+        attribution_required=False,
+    ),
+    "dotlottie": ProviderDefinition(
+        id="dotlottie",
+        name="dotLottie",
+        category="animation",
+        description="Motion graphics playback & local .lottie/.json import via @lottiefiles/dotlottie-react.",
+        license="MIT License",
+        license_url="https://github.com/LottieFiles/dotlottie-web/blob/main/LICENSE",
+        requires_key=False,
+        local=True,
+        free_tier=True,
+        docs_url="https://developers.lottiefiles.com/docs/dotlottie-player/",
+        capabilities=["animation_playback", "local_import", "offline"],
+        commercial_use=True,
+        attribution_required=False,
+    ),
+    "google_fonts": ProviderDefinition(
+        id="google_fonts",
+        name="Google Fonts / TypeVault",
+        category="typography",
+        description="Curated 65-family on-demand offline typography library from google/fonts with preserved licenses + optional Google Fonts API sync.",
+        license="SIL OFL 1.1 / Apache 2.0 / UFL",
+        license_url="https://github.com/google/fonts",
+        env_var="GOOGLE_FONTS_API_KEY",
+        requires_key=False,
+        local=True,
+        free_tier=True,
+        base_url="https://www.googleapis.com/webfonts/v1/webfonts",
+        docs_url="https://developers.google.com/fonts/docs/developer_api",
+        capabilities=["font_catalog", "on_demand_offline", "license_preservation", "variable_axes"],
+        commercial_use=True,
+        attribution_required=False,
+        key_placeholder="AIza... (optional for live directory sync)",
+    ),
+}
+
+AI_PROVIDER_ORDER = ["ollama", "groq", "gemini", "openrouter", "huggingface"]
+
+
+def filter_verified_free_models(provider_id: str, raw_models: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Strictly annotate and filter discovered models using live provider metadata.
+    Never guesses free-tier status for unverified models when pricing metadata exists.
+    """
+    out: List[Dict[str, Any]] = []
+    for m in raw_models:
+        mid = str(m.get("id") or "").strip()
+        if not mid:
+            continue
+        if provider_id == "openrouter":
+            pricing = m.get("pricing") or {}
+            prompt_cost = str(pricing.get("prompt", "")).strip()
+            comp_cost = str(pricing.get("completion", "")).strip()
+            is_free = prompt_cost in ("0", "0.0", "0.00") and comp_cost in ("0", "0.0", "0.00")
+            free_label = "Verified $0/$0" if is_free else "Paid/Metered"
+        elif provider_id == "ollama":
+            is_free = True
+            free_label = "Local Free"
+        elif provider_id == "groq":
+            is_free = True
+            free_label = "Rate-Limited Free Tier"
+        elif provider_id == "gemini":
+            is_free = True
+            free_label = "AI Studio Free/Metered Tier"
+        elif provider_id == "huggingface":
+            is_free = bool(m.get("is_free", True))
+            free_label = "HF Inference Tier"
+        else:
+            is_free = bool(m.get("is_free", False))
+            free_label = m.get("pricing_label") or "Provider Tier"
+
+        out.append({
+            "id": mid,
+            "name": m.get("name") or mid,
+            "is_free": is_free,
+            "pricing_label": free_label,
+            "context_length": m.get("context_length"),
+            "size_mb": m.get("size_mb"),
+        })
+    return out
+
+
+class ExternalProviderRegistry:
+    """Central live-discovery provider registry for Creator Engine."""
+
+    def __init__(self, vault: Optional[CredentialVault] = None, timeout: float = 20.0):
+        self.vault = vault or credential_vault
+        self.timeout = timeout
+        self._last_probe: Dict[str, Dict[str, Any]] = {}
+
+    def get_ollama_url(self) -> str:
+        return os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+
+    def get_secret(self, provider_id: str) -> Optional[str]:
+        spec = PROVIDER_DEFINITIONS.get(provider_id)
+        if not spec or not spec.env_var or provider_id == "ollama":
+            return None
+        return self.vault.get_secret(spec.env_var, provider_id=provider_id)
+
+    def get_settings(self) -> Dict[str, Any]:
+        return self.vault.get_settings()
+
+    def is_disabled(self, provider_id: str) -> bool:
+        spec = PROVIDER_DEFINITIONS.get(provider_id)
+        if not spec or provider_id == "pexels":
+            return True
+        settings = self.get_settings()
+        if provider_id in settings.get("disabled_providers", []):
+            return True
+        if settings.get("offline_mode") and not spec.local:
+            return True
+        return False
+
+    def get_selected_model(self, provider_id: str) -> Optional[str]:
+        return self.get_settings().get("selected_models", {}).get(provider_id)
+
+    def _serialize(self, spec: ProviderDefinition, probe: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        settings = self.get_settings()
+        free_only = bool(settings.get("free_only_mode", True))
+        secret = self.get_secret(spec.id)
+        source = (
+            self.vault.get_secret_source(spec.env_var, spec.id)
+            if spec.env_var and spec.id != "ollama"
+            else None
+        )
+        configured = bool(secret) if spec.requires_key else True
+        policy_disabled = spec.id == "pexels" or spec.id in settings.get("disabled_providers", [])
+        offline_blocked = bool(settings.get("offline_mode") and not spec.local)
+
+        if policy_disabled:
+            status = "disabled"
+        elif offline_blocked:
+            status = "offline_blocked"
+        elif probe and probe.get("status"):
+            status = probe["status"]
+        elif spec.requires_key and not configured:
+            status = "not_configured"
+        elif spec.id in ("openverse", "iconify", "dotlottie", "google_fonts"):
+            status = "ready"
+        elif spec.id == "ollama":
+            status = "offline"
+        else:
+            status = "configured" if configured else "not_configured"
+
+        all_models: List[Dict[str, Any]] = list(probe.get("discovered_models", [])) if probe else []
+        visible_models = [m for m in all_models if m.get("is_free")] if free_only else all_models
+
+        return {
+            "id": spec.id,
+            "name": spec.name,
+            "category": spec.category,
+            "description": spec.description,
+            "license": spec.license,
+            "license_url": spec.license_url,
+            "env_var": spec.env_var,
+            "requires_key": spec.requires_key,
+            "configured": configured,
+            "secret_source": source,
+            "secret_preview": mask_secret(secret) if secret else "",
+            "local": spec.local,
+            "optional": spec.optional,
+            "free_tier": spec.free_tier,
+            "disabled": policy_disabled or offline_blocked,
+            "policy_disabled": policy_disabled,
+            "disabled_reason": (
+                spec.disabled_reason
+                if policy_disabled
+                else ("Paused while Offline Mode is enabled." if offline_blocked else None)
+            ),
+            "status": status,
+            "docs_url": spec.docs_url,
+            "base_url": self.get_ollama_url() if spec.id == "ollama" else spec.base_url,
+            "selected_model": self.get_selected_model(spec.id),
+            "discovered_models": visible_models,
+            "total_discovered_models": len(all_models),
+            "free_only_filtered": free_only,
+            "capabilities": list(spec.capabilities),
+            "commercial_use": spec.commercial_use,
+            "attribution_required": spec.attribution_required,
+            "key_placeholder": spec.key_placeholder,
+            "latency_ms": probe.get("latency_ms") if probe else None,
+            "error": probe.get("error") if probe else None,
+            "quota": probe.get("quota") if probe else None,
+            "checked_at": probe.get("checked_at") if probe else None,
+        }
+
+    async def list_providers(self, probe_ollama: bool = True) -> Dict[str, Any]:
+        if probe_ollama:
+            await self.probe_ollama()
+        return {
+            "providers": [self._serialize(spec, self._last_probe.get(spec.id)) for spec in PROVIDER_DEFINITIONS.values()],
+            "settings": self.get_settings(),
+        }
+
+    async def probe_ollama(self) -> Dict[str, Any]:
+        base = self.get_ollama_url()
+        t0 = time.perf_counter()
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                res = await client.get(f"{base}/api/tags")
+                latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+                if res.status_code == 200:
+                    raw = res.json().get("models", [])
+                    models = filter_verified_free_models(
+                        "ollama",
+                        [
+                            {
+                                "id": m.get("name"),
+                                "name": m.get("name"),
+                                "size_mb": round(int(m.get("size", 0) or 0) / (1024 * 1024), 1),
+                            }
+                            for m in raw
+                            if m.get("name")
+                        ],
+                    )
+                    total_mb = round(sum(m.get("size_mb") or 0 for m in models), 1)
+                    probe = {
+                        "status": "connected" if models else "ready_no_models",
+                        "latency_ms": latency_ms,
+                        "discovered_models": models,
+                        "quota": {
+                            "label": "Local Disk",
+                            "used": f"{total_mb} MB",
+                            "limit": f"{len(models)} installed model(s)",
+                            "cost": "$0.00",
+                        },
+                        "error": None if models else "Ollama is online, but no models are installed yet.",
+                        "checked_at": now,
+                    }
+                    self._last_probe["ollama"] = probe
+                    return probe
+                probe = {"status": "error", "latency_ms": latency_ms, "discovered_models": [], "error": f"Ollama HTTP {res.status_code}", "checked_at": now}
+        except Exception:
+            probe = {
+                "status": "offline",
+                "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "discovered_models": [],
+                "error": f"Optional local Ollama server not detected at {base}.",
+                "checked_at": now,
+            }
+        self._last_probe["ollama"] = probe
+        return probe
+
+    async def test_provider(self, provider_id: str) -> Dict[str, Any]:
+        spec = PROVIDER_DEFINITIONS.get(provider_id)
+        if not spec:
+            raise ValueError(f"Unknown provider '{provider_id}'.")
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+        if provider_id == "pexels":
+            probe = {"status": "disabled", "discovered_models": [], "error": spec.disabled_reason, "checked_at": now}
+            self._last_probe[provider_id] = probe
+            return self._serialize(spec, probe)
+
+        if self.get_settings().get("offline_mode") and not spec.local:
+            probe = {"status": "offline_blocked", "discovered_models": [], "error": "Offline Mode is active.", "checked_at": now}
+            self._last_probe[provider_id] = probe
+            return self._serialize(spec, probe)
+
+        if provider_id == "ollama":
+            return self._serialize(spec, await self.probe_ollama())
+
+        if provider_id == "dotlottie":
+            probe = {"status": "ready", "latency_ms": 0.1, "discovered_models": [], "quota": {"label": "Local Player", "used": "Ready", "limit": "MIT", "cost": "$0.00"}, "error": None, "checked_at": now}
+            self._last_probe[provider_id] = probe
+            return self._serialize(spec, probe)
+
+        secret = self.get_secret(provider_id)
+        if spec.requires_key and not secret:
+            probe = {"status": "not_configured", "discovered_models": [], "error": f"Configure {spec.env_var} in the encrypted local vault.", "checked_at": now}
+            self._last_probe[provider_id] = probe
+            return self._serialize(spec, probe)
+
+        t0 = time.perf_counter()
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                if provider_id == "openverse":
+                    r = await client.get("https://api.openverse.org/v1/images/", params={"q": "studio", "page_size": 1}, headers={"User-Agent": "CreatorEngine/1.0"})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Anonymous Access", "used": f"{r.json().get('result_count', 0)} sample hits", "limit": "Rate-limited open API", "cost": "$0.00"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Openverse HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "iconify":
+                    r = await client.get("https://api.iconify.design/search", params={"query": "play", "limit": 3})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Icon API + Offline Lucide", "used": f"{r.json().get('total', 0)} matches", "limit": "Free / MIT", "cost": "$0.00"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Iconify HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "google_fonts":
+                    if secret:
+                        r = await client.get(spec.base_url, params={"key": secret, "sort": "popularity"})
+                        lat = round((time.perf_counter() - t0) * 1000, 1)
+                        if r.status_code == 200:
+                            cnt = len(r.json().get("items", []))
+                            probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Live API + TypeVault", "used": f"{cnt} families live", "limit": "Free API", "cost": "$0.00"}, "error": None, "checked_at": now}
+                        else:
+                            probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Google Fonts API HTTP {r.status_code}", "checked_at": now}
+                    else:
+                        probe = {"status": "ready", "latency_ms": 0.2, "discovered_models": [], "quota": {"label": "TypeVault Catalog", "used": "65 curated OFL/Apache/UFL families", "limit": "Add key for live API sync", "cost": "$0.00"}, "error": None, "checked_at": now}
+
+                elif provider_id == "unsplash":
+                    r = await client.get(f"{spec.base_url}/photos/random", params={"count": 1}, headers={"Authorization": f"Client-ID {secret}", "Accept-Version": "v1"})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Rate Limit", "used": f"{r.headers.get('X-Ratelimit-Remaining', 'n/a')} left", "limit": r.headers.get("X-Ratelimit-Limit", "50/hr"), "cost": "$0.00"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Unsplash HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "pixabay":
+                    r = await client.get(f"{spec.base_url}/", params={"key": secret, "q": "studio", "per_page": 3})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": [], "quota": {"label": "Rate Limit (24h cached)", "used": f"{r.headers.get('X-RateLimit-Remaining', 'n/a')} left", "limit": r.headers.get("X-RateLimit-Limit", "100/60s"), "cost": "$0.00"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Pixabay HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "gemini":
+                    r = await client.get(f"{spec.base_url}/models", headers={"x-goog-api-key": secret})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        raw_models = [
+                            {
+                                "id": str(m.get("name", "")).replace("models/", ""),
+                                "name": m.get("displayName") or str(m.get("name", "")).replace("models/", ""),
+                                "context_length": m.get("inputTokenLimit"),
+                            }
+                            for m in r.json().get("models", [])
+                            if "generateContent" in m.get("supportedGenerationMethods", [])
+                        ]
+                        discovered = filter_verified_free_models("gemini", raw_models)
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Live Discovery", "used": f"{len(discovered)} generateContent model(s)", "limit": "AI Studio Tier", "cost": "Free/Metered"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Gemini HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "groq":
+                    r = await client.get(f"{spec.base_url}/models", headers={"Authorization": f"Bearer {secret}"})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        raw_models = [{"id": m.get("id"), "name": m.get("id"), "context_length": m.get("context_window")} for m in r.json().get("data", []) if m.get("id")]
+                        discovered = filter_verified_free_models("groq", raw_models)
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": "Rate Limit (Req)", "used": f"{r.headers.get('x-ratelimit-remaining-requests', 'n/a')} left", "limit": r.headers.get("x-ratelimit-limit-requests", "n/a"), "cost": "Free/Usage"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Groq HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "openrouter":
+                    r_key = await client.get(f"{spec.base_url}/auth/key", headers={"Authorization": f"Bearer {secret}"})
+                    r_mod = await client.get(f"{spec.base_url}/models")
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r_key.status_code == 200:
+                        info = r_key.json().get("data", {})
+                        raw_models = r_mod.json().get("data", []) if r_mod.status_code == 200 else []
+                        discovered = filter_verified_free_models("openrouter", raw_models)
+                        free_count = sum(1 for m in discovered if m["is_free"])
+                        probe = {
+                            "status": "connected",
+                            "latency_ms": lat,
+                            "discovered_models": discovered,
+                            "quota": {
+                                "label": f"Credits ({free_count} verified $0 models)",
+                                "used": f"${info.get('usage', 0):.4f}",
+                                "limit": f"${info.get('limit'):.2f}" if info.get("limit") is not None else "Account limit",
+                                "cost": "$0 filter active",
+                            },
+                            "error": None,
+                            "checked_at": now,
+                        }
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"OpenRouter HTTP {r_key.status_code}", "checked_at": now}
+
+                elif provider_id == "huggingface":
+                    r = await client.get("https://huggingface.co/api/whoami-v2", headers={"Authorization": f"Bearer {secret}"})
+                    r_mod = await client.get("https://huggingface.co/api/models", params={"pipeline_tag": "text-generation", "inference": "warm", "sort": "downloads", "limit": 20})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r.status_code == 200:
+                        user = r.json().get("name", "authenticated")
+                        raw_models = [{"id": m.get("id"), "name": m.get("id"), "is_free": True} for m in (r_mod.json() if r_mod.status_code == 200 else []) if isinstance(m, dict)]
+                        discovered = filter_verified_free_models("huggingface", raw_models)
+                        probe = {"status": "connected", "latency_ms": lat, "discovered_models": discovered, "quota": {"label": f"Account ({user})", "used": f"{len(discovered)} live models", "limit": "HF Inference Tier", "cost": "Free/Usage"}, "error": None, "checked_at": now}
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"Hugging Face HTTP {r.status_code}", "checked_at": now}
+
+                elif provider_id == "elevenlabs":
+                    r_sub = await client.get(f"{spec.base_url}/user/subscription", headers={"xi-api-key": secret})
+                    r_mod = await client.get(f"{spec.base_url}/models", headers={"xi-api-key": secret})
+                    lat = round((time.perf_counter() - t0) * 1000, 1)
+                    if r_sub.status_code == 200:
+                        sub = r_sub.json()
+                        discovered = filter_verified_free_models(
+                            "elevenlabs",
+                            [{"id": m.get("model_id"), "name": m.get("name"), "is_free": sub.get("tier") == "free", "pricing_label": str(sub.get("tier", "tier"))} for m in (r_mod.json() if r_mod.status_code == 200 else []) if isinstance(m, dict)],
+                        )
+                        probe = {
+                            "status": "connected",
+                            "latency_ms": lat,
+                            "discovered_models": discovered,
+                            "quota": {
+                                "label": "Character Quota",
+                                "used": f"{sub.get('character_count', 0):,}",
+                                "limit": f"{sub.get('character_limit', 0):,}",
+                                "cost": str(sub.get("tier", "free")),
+                            },
+                            "error": None,
+                            "checked_at": now,
+                        }
+                    else:
+                        probe = {"status": "error", "latency_ms": lat, "discovered_models": [], "error": f"ElevenLabs HTTP {r_sub.status_code}", "checked_at": now}
+                else:
+                    probe = {"status": "error", "discovered_models": [], "error": "Unsupported provider.", "checked_at": now}
+        except Exception as exc:
+            probe = {"status": "error", "latency_ms": round((time.perf_counter() - t0) * 1000, 1), "discovered_models": [], "error": f"{spec.name} error: {type(exc).__name__}", "checked_at": now}
+
+        self._last_probe[provider_id] = probe
+        return self._serialize(spec, probe)
+
+    async def discover_models(self, provider_id: str, free_only: Optional[bool] = None) -> Dict[str, Any]:
+        """Run live model discovery for an AI/voice provider with optional verified free-tier filter."""
+        refreshed = await self.test_provider(provider_id)
+        probe = self._last_probe.get(provider_id, {})
+        all_models = list(probe.get("discovered_models", []))
+        apply_free = self.get_settings().get("free_only_mode", True) if free_only is None else free_only
+        models = [m for m in all_models if m.get("is_free")] if apply_free else all_models
+        return {
+            "provider_id": provider_id,
+            "status": refreshed["status"],
+            "free_only": apply_free,
+            "total_count": len(all_models),
+            "models": models,
+            "error": refreshed.get("error"),
+        }
+
+    async def generate_live(
+        self,
+        prompt: str,
+        system_prompt: str = "You are a concise creative strategist.",
+        provider_id: Optional[str] = None,
+        model: Optional[str] = None,
+        temperature: float = 0.4,
+        max_tokens: int = 384,
+        json_mode: bool = False,
+    ) -> Dict[str, Any]:
+        """Execute a REAL AI generation using discovered models and active mode policies."""
+        settings = self.get_settings()
+        free_only = bool(settings.get("free_only_mode", True))
+        order = [provider_id] if provider_id else list(settings.get("ai_fallback_order", AI_PROVIDER_ORDER))
+        attempts: List[Dict[str, str]] = []
+
+        for pid in order:
+            spec = PROVIDER_DEFINITIONS.get(pid)
+            if not spec or spec.category != "ai":
+                continue
+            if self.is_disabled(pid):
+                attempts.append({"provider": pid, "error": "Disabled by active mode/policy."})
+                continue
+            if spec.requires_key and not self.get_secret(pid):
+                attempts.append({"provider": pid, "error": f"Missing {spec.env_var}."})
+                continue
+
+            selected = model if (provider_id == pid and model) else self.get_selected_model(pid)
+            if not selected:
+                disc = await self.discover_models(pid, free_only=free_only)
+                if disc["models"]:
+                    selected = disc["models"][0]["id"]
+            if not selected:
+                attempts.append({"provider": pid, "error": "No eligible live model discovered."})
+                continue
+
+            if free_only and pid == "openrouter":
+                probe = self._last_probe.get(pid)
+                if not probe:
+                    await self.discover_models(pid, free_only=True)
+                    probe = self._last_probe.get(pid, {})
+                free_ids = {m["id"] for m in probe.get("discovered_models", []) if m.get("is_free")}
+                if free_ids and selected not in free_ids:
+                    attempts.append({"provider": pid, "error": f"Model '{selected}' is not verified $0 free-tier."})
+                    continue
+
+            t0 = time.perf_counter()
+            try:
+                text = await self._call_ai(pid, spec, selected, prompt, system_prompt, temperature, max_tokens, json_mode)
+                return {
+                    "provider": pid,
+                    "provider_name": spec.name,
+                    "model": selected,
+                    "local": spec.local,
+                    "text": text,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+                    "attempts": attempts,
+                }
+            except Exception as exc:
+                attempts.append({"provider": pid, "error": str(exc)})
+
+        raise RuntimeError(f"No live AI provider succeeded. Attempts: {attempts}")
+
+    async def _call_ai(
+        self,
+        pid: str,
+        spec: ProviderDefinition,
+        model: str,
+        prompt: str,
+        system_prompt: str,
+        temperature: float,
+        max_tokens: int,
+        json_mode: bool,
+    ) -> str:
+        secret = self.get_secret(pid)
+        async with httpx.AsyncClient(timeout=90.0 if pid == "ollama" else self.timeout) as client:
+            if pid == "ollama":
+                payload: Dict[str, Any] = {
+                    "model": model,
+                    "prompt": f"{system_prompt}\n\n{prompt}",
+                    "stream": False,
+                    "options": {"temperature": temperature, "num_predict": max_tokens},
+                }
+                if json_mode:
+                    payload["format"] = "json"
+                r = await client.post(f"{self.get_ollama_url()}/api/generate", json=payload)
+                r.raise_for_status()
+                return (r.json().get("response") or "").strip()
+
+            if pid == "gemini":
+                payload = {
+                    "contents": [{"parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}],
+                    "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+                }
+                if json_mode:
+                    payload["generationConfig"]["responseMimeType"] = "application/json"
+                r = await client.post(
+                    f"{spec.base_url}/models/{model}:generateContent",
+                    headers={"x-goog-api-key": secret or "", "Content-Type": "application/json"},
+                    json=payload,
+                )
+                r.raise_for_status()
+                parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                return "".join(p.get("text", "") for p in parts).strip()
+
+            url = (
+                f"{spec.base_url}/chat/completions"
+                if pid in ("groq", "openrouter")
+                else f"{spec.base_url}/v1/chat/completions"
+            )
+            headers = {"Authorization": f"Bearer {secret}", "Content-Type": "application/json"}
+            if pid == "openrouter":
+                headers["HTTP-Referer"] = "http://127.0.0.1:3002"
+                headers["X-Title"] = "Creator Engine"
+            r = await client.post(
+                url,
+                headers=headers,
+                json={
+                    "model": model,
+                    "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": prompt}],
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                },
+            )
+            r.raise_for_status()
+            return (r.json()["choices"][0]["message"]["content"] or "").strip()
+
+
+external_provider_registry = ExternalProviderRegistry()

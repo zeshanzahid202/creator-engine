@@ -10,30 +10,27 @@ export function Navbar() {
   const location = useLocation();
 
   const navLinks = [
-    { label: "Features", path: "/features" },
-    { label: "AI Clipping", path: "/clipping" },
-    { label: "Video Studio", path: "/editor" },
-    { label: "For Agencies", path: "/solutions/agencies" },
+    { label: "15 Studios", path: "/features" },
+    { label: "Templates & Assets", path: "/showcase" },
+    { label: "Documentation", path: "/docs" },
     { label: "Download", path: "/download" },
-    { label: "Support", path: "/contact" },
-    { label: "Pricing", path: "/pricing" }
+    { label: "Account", path: "/login" },
   ];
 
   return (
-    <header className="sticky top-0 z-50 backdrop-blur-xl bg-pearl-bg/90 dark:bg-obsidian-bg/90 border-b border-pearl-border dark:border-obsidian-border transition-colors">
+    <header className="sticky top-0 z-50 backdrop-blur-xl bg-pearl-bg/92 dark:bg-obsidian-bg/92 border-b border-pearl-border dark:border-obsidian-border transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" className="transition-transform group-hover:scale-105">
-            <rect x="2" y="2" width="28" height="28" rx="7" fill="#0057FF" />
-            <path d="M9 11h14v3.2H12.4v3.6H21v3.1h-8.6v3.1H9V11z" fill="#FFFFFF" />
-            <circle cx="22.5" cy="21.5" r="2.8" fill="#00C8E8" />
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" className="transition-transform group-hover:scale-105">
+            <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
+            <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
           </svg>
           <div className="flex flex-col">
-            <span className="font-heading font-bold text-base tracking-tight text-pearl-text dark:text-white">
+            <span className="font-serif font-bold text-base tracking-tight text-pearl-text dark:text-white">
               Creator Engine
             </span>
             <span className="text-[10px] font-mono tracking-wider uppercase text-pearl-muted dark:text-obsidian-muted -mt-1">
-              By UniEraX
+              ATELIER · By UniEraX
             </span>
           </div>
         </Link>

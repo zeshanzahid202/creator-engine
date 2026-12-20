@@ -161,9 +161,19 @@ async def run_tests():
         blocked_silent = True
     assert_test(blocked_silent, "DeterministicFallbackProvider refuses silent invocation")
 
+    fb_res = await fb.transcribe(wav_path, max_duration=10.0, explicit_demo=True)
+    assert_test(
+        fb_res.get("is_synthetic_demo") is True and fb_res.get("provider") == "synthetic-demo-only",
+        "Explicit demo transcript is clearly labeled synthetic",
+    )
+
     demo_engine = TranscriptionEngine(model_size="base", allow_synthetic_demo=True)
     demo_res = await demo_engine.transcribe_video(test_video, max_duration=10.0)
-    assert_test(demo_res.get("is_synthetic_demo") is True, "Explicit demo transcript is clearly labeled synthetic")
+    expected_syn = demo_res.get("provider") == "synthetic-demo-only"
+    assert_test(
+        demo_res.get("is_synthetic_demo") is expected_syn,
+        "TranscriptionEngine accurately labels real vs synthetic-demo transcripts",
+    )
 
     # Test real/unconfigured engine raises explicit error when synthetic demo disabled
     real_engine = TranscriptionEngine(model_size="base", allow_synthetic_demo=False)

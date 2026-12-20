@@ -14,10 +14,12 @@ import {
   type SmartGuideLine,
 } from "@creator-engine/scene-engine";
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
+import type { CreatorEngineClient } from "@creator-engine/sdk";
 
 export type CanvasToolMode = "select" | "pen" | "freehand";
 
 interface Props {
+  client?: CreatorEngineClient;
   draft: SceneGraphV1;
   activeBrandDna?: BrandDNAV1;
   selectedLayerId: string;
@@ -425,7 +427,7 @@ export function KonvaSceneStage({
             imgCacheRef.current.set(cleanAssetId, "loading");
             client
               .fetchBinary(`/media/${encodeURIComponent(cleanAssetId)}/stream`)
-              .then((blob) => {
+              .then((blob: Blob) => {
                 const url = URL.createObjectURL(blob);
                 objectUrlsRef.current.push(url);
                 const img = new Image();

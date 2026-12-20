@@ -291,6 +291,7 @@ class LayerStyle(BaseModel):
 class LayerContent(BaseModel):
     text: Optional[str] = None
     assetId: Optional[str] = None
+    fit: Optional[Literal["cover", "contain", "fill"]] = None
     crop: Optional[CropBox] = None
     mediaStartMs: Optional[int] = None
     mediaEndMs: Optional[int] = None

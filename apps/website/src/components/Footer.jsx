@@ -72,7 +72,7 @@ export function Footer() {
           <div className="flex items-center gap-3 font-mono">
             <span>ATELIER · FastAPI + React + Electron</span>
             <span>•</span>
-            <span className="text-pearl-accent dark:text-obsidian-ai">v1.1.0-RC.4</span>
+            <span className="text-pearl-accent dark:text-obsidian-ai">v1.1.0-RC.3</span>
           </div>
         </div>
       </div>

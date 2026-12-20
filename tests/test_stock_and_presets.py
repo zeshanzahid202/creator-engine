@@ -74,11 +74,12 @@ def _cobalt_brand():
 
 def test_stock_catalog_materialization(tmp_path):
     all_items = list_stock_items()
-    assert len(all_items) == len(STOCK_CATALOG) == 14
+    assert len(all_items) == len(STOCK_CATALOG) == 19
     assert len(list_stock_items(kind="image")) == 6
-    assert len(list_stock_items(kind="svg")) == 5
-    assert len(list_stock_items(kind="audio")) == 3
+    assert len(list_stock_items(kind="svg")) == 8
+    assert len(list_stock_items(kind="audio")) == 5
     assert len(list_stock_items(query="cobalt")) >= 2
+    assert all(item.get("license") == "Original Clean-Room CC0 (UniEraX)" for item in all_items)
 
     # Materialize image, svg, and audio stems deterministically
     png_path = materialize_stock_asset("stk_cobalt_mesh", tmp_path)
@@ -154,7 +155,7 @@ def test_stock_api_list_preview_and_workspace_import(tmp_path, monkeypatch):
         await db_mod.init_db()
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
             cat = await client.get("/api/v1/stock?kind=all")
-            assert cat.status_code == 200 and len(cat.json()["data"]) == 14
+            assert cat.status_code == 200 and len(cat.json()["data"]) == 19
 
             prev = await client.get("/api/v1/stock/stk_cobalt_mesh/preview")
             assert prev.status_code == 200 and prev.content.startswith(b"\x89PNG\r\n\x1a\n")

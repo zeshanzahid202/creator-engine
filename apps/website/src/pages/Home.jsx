@@ -90,10 +90,10 @@ export function Home() {
         <div className="lg:col-span-6 space-y-6 ce-reveal">
           <div className="flex flex-wrap gap-2">
             <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-accent/12 text-pearl-accent dark:text-obsidian-ai border border-pearl-accent/30">
-              ATELIER DESIGN SYSTEM · v1.1.0-RC.4
+              ATELIER DESIGN SYSTEM · v1.1.0-RC.3
             </span>
             <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted border border-pearl-border dark:border-obsidian-border">
-              15 Creative Studios · Windows Desktop + Web
+              15 Creative Studios + Providers &amp; Vault · Windows Desktop + Web
             </span>
           </div>
 

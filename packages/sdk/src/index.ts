@@ -985,12 +985,19 @@ export class CreatorEngineClient {
     brand_version_id?: string;
     scene_id?: string;
     confirmed?: boolean;
+    studio_context?: string;
+    use_live_ai?: boolean;
+    provider_id?: string;
+    messages?: Array<{ role: "user" | "assistant"; content: string }>;
   }) {
     return this.request<{
       intent: string;
       status: string;
       requires_confirmation: boolean;
       summary: string;
+      reply?: string;
+      studio_context?: string;
+      capabilities_used?: string[];
       pending_action?: Record<string, unknown> | null;
       result?: Record<string, unknown>;
       warnings?: string[];

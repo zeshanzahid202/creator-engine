@@ -345,8 +345,29 @@ export function ProviderControlPanel({
 
   const badgeClass = (status: string) => {
     if (status === "connected" || status === "ready") return "ce-badge ce-badge-ok";
+    if (status === "rate_limited") return "ce-badge ce-badge-warn";
     if (status === "disabled" || status === "error") return "ce-badge ce-badge-err";
     return "ce-badge";
+  };
+
+  const formatStatusLabel = (status?: string) => {
+    switch ((status || "").toLowerCase()) {
+      case "connected":
+      case "ready":
+        return "CONNECTED";
+      case "not_configured":
+        return "NOT CONFIGURED";
+      case "offline":
+        return "OFFLINE";
+      case "disabled":
+        return "DISABLED";
+      case "rate_limited":
+        return "RATE LIMITED";
+      case "error":
+        return "ERROR";
+      default:
+        return loading ? "LOADING" : "NOT CONFIGURED";
+    }
   };
 
   const activeCount = providers.filter((p) => p.status === "connected" || p.status === "ready").length;
@@ -396,7 +417,7 @@ export function ProviderControlPanel({
           <div className="ce-mono" style={{ fontSize: 10, color: "var(--ce-muted)" }}>ACTIVE / READY</div>
           <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>{loading && providers.length === 0 ? "…" : activeCount}</div>
           <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>
-            {loading && providers.length === 0 ? "Loading provider registry..." : `of ${providers.length} registered`}
+            {loading && providers.length === 0 ? "Loading..." : providers.length === 0 ? "Registry unavailable" : `of ${providers.length} registered`}
           </div>
         </div>
         <div className="ce-card" style={{ padding: 14 }}>
@@ -441,8 +462,8 @@ export function ProviderControlPanel({
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span className="ce-mono" style={{ fontSize: 10, color: "var(--ce-muted)" }}>0{idx + 1}</span>
                   <span>{p?.name || pid}</span>
-                  <span className={badgeClass(p?.status || "offline")} style={{ fontSize: 9 }}>
-                    {(p?.status || "offline").toUpperCase()}
+                  <span className={badgeClass(p?.status || (loading ? "loading" : "not_configured"))} style={{ fontSize: 9 }}>
+                    {formatStatusLabel(p?.status)}
                   </span>
                 </span>
                 <span style={{ display: "flex", gap: 4 }}>
@@ -553,7 +574,7 @@ export function ProviderControlPanel({
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <strong style={{ fontSize: 13 }}>{p.name}</strong>
-                  <span className={badgeClass(p.status)} style={{ fontSize: 9 }}>{p.status.toUpperCase()}</span>
+                  <span className={badgeClass(p.status)} style={{ fontSize: 9 }}>{formatStatusLabel(p.status)}</span>
                   {p.optional && <span className="ce-badge" style={{ fontSize: 9 }}>OPTIONAL</span>}
                 </div>
                 <div style={{ fontSize: 11, color: "var(--ce-muted)", marginTop: 4 }}>{p.description}</div>

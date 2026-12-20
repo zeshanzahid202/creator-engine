@@ -293,7 +293,7 @@ async def compose_video_timeline(
     hw = get_hardware_profile()
     eff_quality = (quality_preset or hw["default_quality_preset"] or "balanced").strip().lower()
     raw_w, raw_h = ASPECT_EXPORT_DIMS[aspect_ratio]
-    if eff_quality in ("low", "preview"):
+    if eff_quality == "preview":
         target_w = max(360, ((int(round(raw_w * 0.67))) // 2) * 2)
         target_h = max(360, ((int(round(raw_h * 0.67))) // 2) * 2)
     else:
@@ -487,11 +487,14 @@ async def compose_video_timeline(
         else:
             map_args.append("-an")
 
-        script_path = os.path.join(tmp_dir, "compose.ffscript")
-        with open(script_path, "w", encoding="utf-8") as fh_sc:
-            fh_sc.write(";".join(filter_parts))
-
-        cmd.extend(["-filter_complex_script", script_path, *map_args, *profile.output_args, output_path])
+        filter_graph = ";".join(filter_parts)
+        if len(filter_graph) < 4096:
+            cmd.extend(["-filter_complex", filter_graph, *map_args, *profile.output_args, output_path])
+        else:
+            script_path = os.path.join(tmp_dir, "compose.ffscript")
+            with open(script_path, "w", encoding="utf-8") as fh_sc:
+                fh_sc.write(filter_graph)
+            cmd.extend(["-/filter_complex", script_path, *map_args, *profile.output_args, output_path])
         await run_async_command(cmd, timeout_seconds=300.0)
 
     if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:

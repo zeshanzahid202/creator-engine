@@ -27,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 EXCLUDED_PREFIXES = (
     "apps/brand-studio/",
+    "_quarantine/",
     "_backups/",
     "dist_rc/",
     "storage/",

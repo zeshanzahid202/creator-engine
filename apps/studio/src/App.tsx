@@ -1049,6 +1049,7 @@ export function App(): React.ReactElement {
               projectId={activeProjectId}
               brandVersionId={activeBrandId}
               targetSceneId={targetSceneId}
+              studioContext={tab}
               onActionCompleted={async (tabHint, newSceneId) => {
                 await hydrateWorkspaceData(activeWorkspaceId);
                 if (newSceneId) setTargetSceneId(newSceneId);

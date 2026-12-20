@@ -410,6 +410,10 @@ class CreativeAssistantRequest(BaseModel):
     brand_version_id: Optional[str] = None
     scene_id: Optional[str] = None
     confirmed: bool = False
+    studio_context: Optional[str] = "design"
+    use_live_ai: bool = False
+    provider_id: Optional[str] = None
+    messages: Optional[List[Dict[str, str]]] = None
 
 
 @router.post("/assistant", summary="Centralized Rule-Bounded Creative AI Assistant & Orchestrator")
@@ -435,6 +439,10 @@ async def creative_assistant_endpoint(
         confirmed=req.confirmed,
         db=db,
         user_id=user.user_id,
+        studio_context=req.studio_context or "design",
+        use_live_ai=req.use_live_ai,
+        provider_id=req.provider_id,
+        messages=req.messages,
     )
     db.add(
         UsageEvent(

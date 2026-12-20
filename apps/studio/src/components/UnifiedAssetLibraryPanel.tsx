@@ -102,6 +102,7 @@ export function UnifiedAssetLibraryPanel({
   });
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     client.listStockMedia("all").then((r) => setStockItems(r.data || [])).catch(() => {});
@@ -493,13 +494,20 @@ export function UnifiedAssetLibraryPanel({
                       </button>
                     </div>
 
-                    {item.previewUrl ? (
+                    {item.previewUrl && !failedPreviews[item.id] ? (
                       <img
                         src={item.previewUrl}
                         alt={item.title}
-                        loading="lazy"
-                        decoding="async"
-                        style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 6, border: "1px solid var(--ce-border)", background: "var(--ce-bg)" }}
+                        onError={() => setFailedPreviews((prev) => ({ ...prev, [item.id]: true }))}
+                        style={{
+                          width: "100%",
+                          height: 110,
+                          objectFit: item.sublabel.includes("image/svg+xml") ? "contain" : "cover",
+                          padding: item.sublabel.includes("image/svg+xml") ? 8 : 0,
+                          borderRadius: 6,
+                          border: "1px solid var(--ce-border)",
+                          background: "var(--ce-elevated)",
+                        }}
                       />
                     ) : (
                       <div

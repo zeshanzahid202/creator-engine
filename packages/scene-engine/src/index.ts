@@ -164,6 +164,7 @@ export interface LayerStyle {
 export interface LayerContent {
   text?: string | null;
   assetId?: string | null;
+  fit?: "cover" | "contain" | "fill" | null;
   crop?: CropBox | null;
   mediaStartMs?: number | null;
   mediaEndMs?: number | null;

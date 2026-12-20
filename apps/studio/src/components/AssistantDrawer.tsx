@@ -15,6 +15,7 @@ interface Props {
   projectId: string;
   brandVersionId: string;
   targetSceneId?: string;
+  studioContext?: string;
   onActionCompleted: (tabHint?: string, newSceneId?: string) => Promise<void>;
   onNotify: (msg: string, isError?: boolean) => void;
 }
@@ -45,11 +46,14 @@ export function AssistantDrawer({
   projectId,
   brandVersionId,
   targetSceneId,
+  studioContext = "design",
   onActionCompleted,
   onNotify,
 }: Props): React.ReactElement | null {
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [useLiveAi, setUseLiveAi] = useState(false);
+  const [providerId, setProviderId] = useState("");
   const [messages, setMessages] = useState<MessageEntry[]>([
     {
       id: "welcome",
@@ -68,6 +72,10 @@ export function AssistantDrawer({
       setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", text: clean }]);
     }
     try {
+      const historyPayload = messages
+        .filter((m) => m.id !== "welcome")
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.text }));
       const res = await client.askAssistant({
         workspace_id: workspaceId,
         prompt: clean,
@@ -75,6 +83,10 @@ export function AssistantDrawer({
         brand_version_id: brandVersionId || undefined,
         scene_id: targetSceneId || undefined,
         confirmed,
+        studio_context: studioContext || "design",
+        use_live_ai: useLiveAi,
+        provider_id: useLiveAi && providerId ? providerId : undefined,
+        messages: historyPayload,
       });
       const d = res.data;
       setMessages((prev) => [
@@ -136,19 +148,50 @@ export function AssistantDrawer({
         </button>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        {QUICK_PROMPTS.map((qp) => (
-          <button
-            key={qp}
-            type="button"
-            className="ce-btn"
-            style={{ fontSize: 11, padding: "4px 8px" }}
-            disabled={busy}
-            onClick={() => submitCommand(qp, false)}
-          >
-            {qp}
-          </button>
-        ))}
+      <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 11 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={useLiveAi}
+              onChange={(e) => setUseLiveAi(e.target.checked)}
+            />
+            <span>Live AI</span>
+          </label>
+          {useLiveAi && (
+            <select
+              className="ce-input"
+              aria-label="Assistant AI Provider"
+              value={providerId}
+              onChange={(e) => setProviderId(e.target.value)}
+              style={{ fontSize: 11, padding: "2px 6px", width: "auto" }}
+            >
+              <option value="">Auto (Configured / Local)</option>
+              <option value="ollama">Ollama (Local)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="huggingface">Hugging Face</option>
+            </select>
+          )}
+          <span className="ce-badge" style={{ fontSize: 10, marginLeft: "auto" }}>
+            Context: {studioContext}
+          </span>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {QUICK_PROMPTS.map((qp) => (
+            <button
+              key={qp}
+              type="button"
+              className="ce-btn"
+              style={{ fontSize: 11, padding: "4px 8px" }}
+              disabled={busy}
+              onClick={() => submitCommand(qp, false)}
+            >
+              {qp}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div style={{ overflowY: "auto", display: "grid", gap: 10, alignContent: "start", paddingRight: 4 }}>

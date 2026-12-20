@@ -49,7 +49,7 @@ export function AuthModal() {
                 {isRegister ? "Create UniEraX Account" : "Sign In to UniEraX"}
               </h3>
               <p className="text-[11px] text-pearl-muted dark:text-obsidian-muted">
-                FastAPI & Supabase Multi-Tenant Auth
+                FastAPI &amp; SQLAlchemy Multi-Tenant Auth
               </p>
             </div>
           </div>

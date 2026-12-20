@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Icon } from "@iconify/react";
 import { Copy, Download, ExternalLink, Lock, PlayCircle, Search, ShieldCheck, Upload } from "lucide-react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
 

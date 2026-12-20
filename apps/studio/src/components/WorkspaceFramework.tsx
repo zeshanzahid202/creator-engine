@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Bot,
   ChevronDown,
@@ -234,6 +234,8 @@ export function StudioSettingsModal({
   onToggleReducedMotion,
   autosaveEnabled,
   onToggleAutosave,
+  defaultAspect = "1:1",
+  onDefaultAspectChange,
   exportDirectory,
   onSelectExportDir,
   onWindowAction,
@@ -249,6 +251,8 @@ export function StudioSettingsModal({
   onToggleReducedMotion: () => void;
   autosaveEnabled: boolean;
   onToggleAutosave: () => void;
+  defaultAspect?: string;
+  onDefaultAspectChange?: (next: string) => void;
   exportDirectory: string;
   onSelectExportDir?: () => void;
   onWindowAction?: (action: "minimize" | "maximize" | "close") => void;
@@ -270,7 +274,7 @@ export function StudioSettingsModal({
     setLoadingProviders(true);
     setProviderError(null);
     client
-      .listExternalProviders()
+      .listExternalProviders(workspaceId)
       .then((r) => {
         setProviders(r.data.providers || []);
         setOfflineMode(Boolean(r.data.settings?.offline_mode));
@@ -288,6 +292,15 @@ export function StudioSettingsModal({
     if (!open || !client || !workspaceId) return;
     loadProvidersRegistry();
   }, [open, client, workspaceId, loadProvidersRegistry]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -316,7 +329,7 @@ export function StudioSettingsModal({
     try {
       await client.saveExternalCredential(providerId, workspaceId, val);
       setKeyDrafts((p) => ({ ...p, [providerId]: "" }));
-      const r = await client.listExternalProviders();
+      const r = await client.listExternalProviders(workspaceId);
       setProviders(r.data.providers || []);
       onNotify?.(`Encrypted and verified ${providerId} credential in local vault.`);
     } catch (err) {
@@ -376,12 +389,34 @@ export function StudioSettingsModal({
             <div style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <strong style={{ fontSize: 13 }}>Workspace Recovery Autosave</strong>
-                <div style={{ fontSize: 11.5, color: "var(--ce-muted)" }}>Persist active scene, project, and studio state locally</div>
+                <div style={{ fontSize: 11.5, color: "var(--ce-muted)" }}>Persist active scene, project, and studio state in browser &amp; desktop</div>
               </div>
               <button type="button" className={`ce-btn ${autosaveEnabled ? "ce-btn-primary" : ""}`} onClick={onToggleAutosave}>
                 {autosaveEnabled ? "Autosave On" : "Manual Only"}
               </button>
             </div>
+
+            {onDefaultAspectChange && (
+              <div style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                <div>
+                  <strong style={{ fontSize: 13 }}>Default Canvas Aspect Ratio</strong>
+                  <div style={{ fontSize: 11.5, color: "var(--ce-muted)" }}>Persisted to workspace studio settings API</div>
+                </div>
+                <select
+                  className="ce-select"
+                  aria-label="Default Canvas Aspect Ratio"
+                  style={{ width: 130 }}
+                  value={defaultAspect}
+                  onChange={(e) => onDefaultAspectChange(e.target.value)}
+                >
+                  <option value="1:1">1:1 Square</option>
+                  <option value="4:5">4:5 Portrait</option>
+                  <option value="9:16">9:16 Vertical</option>
+                  <option value="16:9">16:9 Widescreen</option>
+                  <option value="1.91:1">1.91:1 Ad Banner</option>
+                </select>
+              </div>
+            )}
 
             {onSelectExportDir && (
               <div style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 8 }}>
@@ -497,6 +532,15 @@ export function KeyboardShortcutsModal({
   open: boolean;
   onClose: () => void;
 }): React.ReactElement | null {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   const rows: Array<[string, string]> = [
     ["Ctrl + K", "Open Global Command Palette (All 15 Studios)"],
@@ -544,6 +588,90 @@ export function KeyboardShortcutsModal({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+export interface ContextualMenuItem {
+  id: string;
+  label: string;
+  shortcut?: string;
+  danger?: boolean;
+  onSelect: () => void;
+}
+
+export function ContextualMenu({
+  label,
+  icon,
+  items,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  items: ContextualMenuItem[];
+}): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="ce-menu-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className="ce-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {icon}
+        <span>{label}</span>
+        <ChevronDown size={13} />
+      </button>
+      {open && (
+        <div className="ce-menu-popover" role="menu" aria-label={label}>
+          {items.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              role="menuitem"
+              className="ce-menu-item"
+              style={it.danger ? { color: "var(--ce-danger)" } : undefined}
+              onClick={() => {
+                setOpen(false);
+                it.onSelect();
+              }}
+            >
+              <span>{it.label}</span>
+              {it.shortcut && <kbd className="ce-mono" style={{ fontSize: 10, color: "var(--ce-muted)" }}>{it.shortcut}</kbd>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LoadingSkeletonBlock({ lines = 3, height = 140 }: { lines?: number; height?: number }): React.ReactElement {
+  return (
+    <div className="ce-card" aria-busy="true" aria-label="Loading workspace studio" style={{ display: "grid", gap: 10 }}>
+      <div className="ce-skeleton" style={{ height: Math.max(48, Math.round(height * 0.55)) }} />
+      {Array.from({ length: lines }).map((_, idx) => (
+        <div key={idx} className="ce-skeleton" style={{ height: 16, width: idx === lines - 1 ? "64%" : "100%" }} />
+      ))}
     </div>
   );
 }

@@ -27,6 +27,12 @@ export function ClippingStudioPanel(props: {
     if (!selectedVideoId && videoAssets.length > 0) setSelectedVideoId(videoAssets[0].id);
   }, [assets]);
 
+  useEffect(() => {
+    return () => {
+      if (clipZipUrl?.url) URL.revokeObjectURL(clipZipUrl.url);
+    };
+  }, [clipZipUrl]);
+
   const handleAnalyze = async () => {
     if (!selectedVideoId) return;
     setBusy(true);
@@ -59,6 +65,7 @@ export function ClippingStudioPanel(props: {
         ],
       });
       const blob = await client.fetchBinary(res.download_url);
+      if (clipZipUrl?.url) URL.revokeObjectURL(clipZipUrl.url);
       setClipZipUrl({ url: URL.createObjectURL(blob), name: res.zip_name, size: res.zip_size_bytes });
       onNotify(`Exported ${res.clips_count} reframed clips + SRT (${(res.zip_size_bytes / 1024).toFixed(1)} KB).`);
     } catch (err) {
@@ -215,8 +222,11 @@ export function AIVideoStudioPanel(props: {
         <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
           <strong style={{ fontSize: 13.5 }}>Configured Synthesis Providers</strong>
           {videoGen && (
-            <div style={{ fontSize: 12, color: "var(--ce-muted)", padding: 10, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)" }}>
-              {videoGen.honesty_notice}
+            <div style={{ fontSize: 12, color: "var(--ce-muted)", padding: 10, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 4 }}>
+              <div>{videoGen.honesty_notice}</div>
+              <div className="ce-mono" style={{ fontSize: 10.5 }}>
+                Hardware Requirement (Local Weights): 16 GB+ RAM, 8 GB+ VRAM GPU, ~8 GB disk. On 8 GB UHD 620 laptops, use Animation Studio (WebM VP9) or external APIs.
+              </div>
             </div>
           )}
           <div style={{ display: "grid", gap: 8 }}>

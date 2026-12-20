@@ -47,6 +47,8 @@ from app.models.creative import (
     WorkflowRun,
     BatchJob,
     BatchItem,
+    CreativeGenomeProfile,
+    WorkflowDefinition,
 )
 from app.models.publishing import (
     SocialAccount,
@@ -92,6 +94,8 @@ __all__ = [
     "WorkflowRun",
     "BatchJob",
     "BatchItem",
+    "CreativeGenomeProfile",
+    "WorkflowDefinition",
     "SocialAccount",
     "PublishingPost",
 ]

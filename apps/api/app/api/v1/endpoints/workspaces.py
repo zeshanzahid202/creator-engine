@@ -1,12 +1,17 @@
+import json
+import os
 import uuid
-from typing import List
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 
+from app.config.settings import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_user, AuthenticatedUser, get_user_workspace_role, require_workspace_permission
-from app.models.identity import Workspace, WorkspaceMember, Profile
+from app.core.storage_security import resolve_safe_storage_path
+from app.models.identity import Workspace, WorkspaceMember, Profile, UserPreference
 from app.schemas.workspace import (
     WorkspaceCreate,
     WorkspaceUpdate,
@@ -218,3 +223,74 @@ async def add_workspace_member(
         ),
         message="Member added successfully."
     )
+
+
+class WorkspaceSettingsPayload(BaseModel):
+    theme: str = "dark"
+    reduced_motion: bool = False
+    autosave_enabled: bool = True
+    autosave_interval_sec: int = Field(default=15, ge=5, le=300)
+    default_aspect: str = "1:1"
+    default_caption_style: str = "viral_karaoke"
+    active_brand_version_id: Optional[str] = None
+    last_project_id: Optional[str] = None
+    editor_preferences: Dict[str, Any] = Field(default_factory=dict)
+
+
+def _workspace_settings_file(workspace_id: str) -> str:
+    safe_dir = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, "workspace_settings")
+    os.makedirs(safe_dir, exist_ok=True)
+    return resolve_safe_storage_path(safe_dir, f"{workspace_id}.json")
+
+
+@router.get("/{workspace_id}/settings", response_model=APIResponse[Dict[str, Any]], summary="Get Persistent Workspace Studio Settings")
+async def get_workspace_settings(
+    workspace_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    defaults = WorkspaceSettingsPayload().model_dump()
+    settings_path = _workspace_settings_file(workspace_id)
+    if os.path.isfile(settings_path):
+        try:
+            with open(settings_path, "r", encoding="utf-8") as fh:
+                loaded = json.load(fh)
+            if isinstance(loaded, dict):
+                defaults.update(loaded)
+        except Exception:
+            pass
+    else:
+        pref = (
+            await db.execute(select(UserPreference).where(UserPreference.user_id == user.user_id))
+        ).scalar_one_or_none()
+        if pref and pref.theme:
+            defaults["theme"] = pref.theme
+    return APIResponse(data=defaults)
+
+
+@router.put("/{workspace_id}/settings", response_model=APIResponse[Dict[str, Any]], summary="Save Persistent Workspace Studio Settings")
+async def update_workspace_settings(
+    workspace_id: str,
+    req: WorkspaceSettingsPayload,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions to update workspace settings.")
+
+    payload = req.model_dump()
+    settings_path = _workspace_settings_file(workspace_id)
+    with open(settings_path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+
+    pref = (
+        await db.execute(select(UserPreference).where(UserPreference.user_id == user.user_id))
+    ).scalar_one_or_none()
+    if pref:
+        pref.theme = req.theme
+    else:
+        db.add(UserPreference(id=str(uuid.uuid4()), user_id=user.user_id, theme=req.theme))
+    await db.commit()
+    return APIResponse(data=payload, message="Workspace studio settings saved persistently.")

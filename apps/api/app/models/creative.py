@@ -99,6 +99,9 @@ class Campaign(Base, TimestampMixin):
     offer: Mapped[str] = mapped_column(Text, nullable=False)
     audience: Mapped[str] = mapped_column(String(255), nullable=False)
     channels_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    research_inputs_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    content_plan_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    stage_trace_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="generated", nullable=False)
     created_by_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
 
@@ -123,6 +126,11 @@ class CampaignDeliverable(Base, TimestampMixin):
     cta: Mapped[str] = mapped_column(String(128), nullable=False)
     quality_score: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     quality_passed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    quality_report_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    selected_asset_ids_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    media_outputs_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    approval_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    revision_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="ready", nullable=False)
 
 
@@ -172,6 +180,7 @@ class WorkflowRun(Base, TimestampMixin):
     workspace_id: Mapped[str] = mapped_column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
     project_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
     brand_version_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("brand_dna_versions.id", ondelete="SET NULL"), nullable=True)
+    definition_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     campaign_name: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     brief_json: Mapped[str] = mapped_column(Text, nullable=False)
@@ -180,6 +189,11 @@ class WorkflowRun(Base, TimestampMixin):
     quality_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     zip_export_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("exports.id", ondelete="SET NULL"), nullable=True)
     cancel_requested: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    resumed_from_step: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    graph_snapshot_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    notifications_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     created_by_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
 
 
@@ -216,6 +230,11 @@ class BatchItem(Base, TimestampMixin):
     row_index: Mapped[int] = mapped_column(Integer, nullable=False)
     slug: Mapped[str] = mapped_column(String(128), nullable=False)
     aspect_ratio: Mapped[str] = mapped_column(String(16), default="1:1", nullable=False)
+    campaign_mode: Mapped[str] = mapped_column(String(48), default="catalog", nullable=False)
+    target_locale: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+    target_format: Mapped[Optional[str]] = mapped_column(String(48), nullable=True)
+    approval_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    preview_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     input_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     quality_score: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
@@ -223,3 +242,39 @@ class BatchItem(Base, TimestampMixin):
     svg_export_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("exports.id", ondelete="SET NULL"), nullable=True)
     png_export_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("exports.id", ondelete="SET NULL"), nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+
+class CreativeGenomeProfile(Base, TimestampMixin):
+    __tablename__ = "creative_genome_profiles"
+    __table_args__ = (
+        Index("idx_genome_workspace", "workspace_id", "brand_kit_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id: Mapped[str] = mapped_column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    brand_kit_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("brand_kits.id", ondelete="SET NULL"), nullable=True)
+    source_project_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(160), default="Workspace Creative Genome", nullable=False)
+    approved_only: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    source_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    profile_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    last_synthesized_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_by_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
+
+
+class WorkflowDefinition(Base, TimestampMixin):
+    __tablename__ = "workflow_definitions"
+    __table_args__ = (
+        Index("idx_wf_def_workspace", "workspace_id", "project_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    workspace_id: Mapped[str] = mapped_column(String(36), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    project_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("projects.id", ondelete="SET NULL"), nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    trigger_type: Mapped[str] = mapped_column(String(48), default="manual", nullable=False)
+    is_template: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    nodes_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    edges_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
+    created_by_id: Mapped[Optional[str]] = mapped_column(String(36), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)

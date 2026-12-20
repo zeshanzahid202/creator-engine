@@ -134,7 +134,7 @@ export function ProviderControlPanel({
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await client.listExternalProviders();
+      const res = await client.listExternalProviders(workspaceId || undefined);
       setProviders((res.data.providers || []) as unknown as ProviderEntry[]);
       if (res.data.settings) {
         setSettings(res.data.settings);
@@ -146,7 +146,7 @@ export function ProviderControlPanel({
     } finally {
       setLoading(false);
     }
-  }, [client]);
+  }, [client, workspaceId]);
 
   useEffect(() => {
     void loadAll();

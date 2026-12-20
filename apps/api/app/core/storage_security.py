@@ -25,33 +25,54 @@ def sanitize_filename(filename: Optional[str], default: str = "media_file") -> s
     return cleaned[:120]
 
 
+_WINDOWS_RESERVED_NAMES = {
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+}
+
+
 def resolve_safe_storage_path(base_dir: str, target_path: str) -> str:
     """Resolve target_path safely and guarantee containment strictly inside base_dir."""
     if not target_path or "\x00" in target_path:
         raise ValueError("Invalid storage path.")
 
+    # Block Windows Alternate Data Streams (e.g. file.txt:stream) while permitting valid drive prefix C:\
+    check_ads = target_path[2:] if len(target_path) >= 2 and target_path[1] == ":" else target_path
+    if ":" in check_ads:
+        raise ValueError("Invalid alternate stream syntax in storage path.")
+
     real_base = os.path.realpath(base_dir)
     normalized = target_path.replace("\\", "/")
 
-    # Reject raw traversal segments immediately
-    if ".." in Path(normalized).parts:
+    # Reject raw traversal segments or reserved Windows device names immediately
+    parts = Path(normalized).parts
+    if ".." in parts:
         raise ValueError("Path traversal detected.")
+    for part in parts:
+        stem = part.split(".", 1)[0].strip().upper()
+        if stem in _WINDOWS_RESERVED_NAMES:
+            raise ValueError(f"Reserved filesystem device name rejected: '{part}'.")
 
     if os.path.isabs(target_path):
         candidate = os.path.realpath(target_path)
     else:
         rel = normalized.lstrip("/")
         base_name = os.path.basename(real_base).replace("\\", "/")
-        if rel.startswith(f"storage/") and base_name == "storage":
+        if rel.startswith("storage/") and base_name == "storage":
             candidate = os.path.realpath(os.path.join(os.path.dirname(real_base), rel))
         elif rel.startswith(f"{base_name}/"):
             candidate = os.path.realpath(os.path.join(os.path.dirname(real_base), rel))
         else:
-            candidate = os.path.realpath(target_path)
-            if not (candidate == real_base or candidate.startswith(real_base + os.sep)):
-                candidate = os.path.realpath(os.path.join(real_base, rel))
+            candidate = os.path.realpath(os.path.join(real_base, rel))
 
-    if not (candidate == real_base or candidate.startswith(real_base + os.sep)):
+    # Enforce strict case-normalized containment via commonpath (Windows-safe against Foo vs fooBar prefixes)
+    try:
+        common = os.path.commonpath([os.path.normcase(real_base), os.path.normcase(candidate)])
+    except ValueError as exc:
+        raise ValueError("Path escapes authorized storage root.") from exc
+
+    if common != os.path.normcase(real_base):
         raise ValueError("Path escapes authorized storage root.")
     return candidate
 

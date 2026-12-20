@@ -5,6 +5,7 @@
 
 import {
   PLATFORM_SAFE_ZONES,
+  type AdaptiveLayoutFormat,
   type AspectRatioPreset,
   type SafeZonePreset,
 } from "@creator-engine/shared-contracts";
@@ -20,6 +21,10 @@ export const VALID_NODE_TYPES = [
   "video_clip",
   "caption_track",
   "group",
+  "path",
+  "table",
+  "chart",
+  "qr",
 ] as const;
 
 export type SceneLayerType = (typeof VALID_NODE_TYPES)[number];
@@ -34,6 +39,7 @@ export type SceneLayerRole =
   | "cta_container"
   | "cta_text"
   | "disclaimer"
+  | "surface"
   | "decorative";
 
 export type PinX = "left" | "center" | "right" | "stretch";
@@ -51,14 +57,24 @@ export interface CanvasBackground {
   value: string;
 }
 
+export interface CanvasGuide {
+  axis: "x" | "y";
+  position: number;
+}
+
 export interface SceneCanvas {
   width: number;
   height: number;
-  aspectRatio: AspectRatioPreset;
+  aspectRatio: AspectRatioPreset | "custom";
   fps: number;
   durationMs: number;
   background: CanvasBackground;
   safeZonePreset: SafeZonePreset;
+  gridEnabled?: boolean;
+  gridSize?: number;
+  rulersEnabled?: boolean;
+  guides?: CanvasGuide[] | null;
+  formatProfile?: AdaptiveLayoutFormat | string;
 }
 
 export interface LayerGeometry {
@@ -98,14 +114,45 @@ export interface CropBox {
   height: number;
 }
 
+export interface ShadowSpec {
+  enabled: boolean;
+  color?: string;
+  blur?: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+export interface TableDataSpec {
+  headers: string[];
+  rows: string[][];
+  headerBg?: string;
+  striped?: boolean;
+}
+
+export interface ChartDataSpec {
+  kind: "bar" | "line" | "pie";
+  title?: string;
+  labels: string[];
+  values: number[];
+  unit?: string;
+}
+
 export interface LayerStyle {
   fill?: string;
+  stroke?: string | null;
+  strokeWidth?: number | null;
+  strokeDash?: number[] | null;
+  cornerRadius?: number | null;
+  blendMode?: "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | null;
+  shadow?: ShadowSpec | null;
+  patternFill?: "none" | "dots" | "stripes" | "grid" | null;
   fontFamily?: string;
   fontSize?: number;
   fontWeight?: string | number;
   fontStyle?: "normal" | "italic";
   letterSpacing?: number;
   textDirection?: "ltr" | "rtl";
+  textTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
   fontVariationSettings?: string;
   fontLicense?: string;
   lineHeight?: number;
@@ -123,6 +170,15 @@ export interface LayerContent {
   clipStartMs?: number | null;
   clipEndMs?: number | null;
   cameraTrackId?: string | null;
+  pathData?: string | null;
+  shapeKind?: "rect" | "polygon" | "star" | "line" | "arrow" | "path" | null;
+  points?: number[] | null;
+  sides?: number | null;
+  textOnPath?: string | null;
+  qrPayload?: string | null;
+  chartSpec?: ChartDataSpec | null;
+  tableData?: TableDataSpec | null;
+  styleTokenId?: string | null;
 }
 
 export interface SceneLayer {
@@ -143,6 +199,10 @@ export interface ScenePage {
   id: string;
   name: string;
   layers: SceneLayer[];
+  notes?: string | null;
+  layoutType?: string | null;
+  theme?: string | null;
+  background?: CanvasBackground | null;
 }
 
 export interface SceneProvenance {
@@ -155,7 +215,8 @@ export interface SceneProvenance {
 export interface AnimationKeyframe {
   timeMs: number;
   value: number;
-  easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "bounceOut";
+  easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" | "bounceOut" | "cubicBezier";
+  bezierPoints?: [number, number, number, number] | null;
 }
 
 export interface AnimationTrack {
@@ -183,7 +244,7 @@ export class SceneGraphValidationError extends Error {
   }
 }
 
-const ASSET_REF_RE = /^(?:asset:\/\/)?[A-Za-z0-9][A-Za-z0-9._-]{1,127}$/;
+const ASSET_REF_RE = /^(?:(?:asset|stock|element):\/\/)?[A-Za-z0-9][A-Za-z0-9._-]{1,127}$/;
 const HEX_OR_DNA_RE = /^(?:#[0-9A-Fa-f]{6}|\$dna\.[a-z0-9_]+(?:\.[a-z0-9_]+)+)$/;
 
 function assertFinitePositive(val: unknown, label: string): number {
@@ -302,7 +363,7 @@ export function validateSceneGraph(input: unknown): SceneGraphV1 {
           throw new SceneGraphValidationError(`Malformed assetId in layer '${layer.id}'`);
         }
         const assetStr = content.assetId.trim();
-        const withoutScheme = assetStr.replace(/^asset:\/\//, "");
+        const withoutScheme = assetStr.replace(/^(?:asset|stock|element):\/\//, "");
         if (!assetStr || assetStr.includes("..") || withoutScheme.includes("/") || assetStr.includes("\\") || !ASSET_REF_RE.test(assetStr)) {
           throw new SceneGraphValidationError(`Malformed assetId '${assetStr}' in layer '${layer.id}'`);
         }

@@ -127,9 +127,46 @@ export class CreatorEngineClient {
     return this.request<Array<{ id: string; name: string; role: string; plan_tier: string }>>("/workspaces/");
   }
 
-  listProjects(workspaceId: string) {
-    return this.request<Array<{ id: string; title: string; description?: string; project_type: string; status: string }>>(
-      `/projects/?workspace_id=${encodeURIComponent(workspaceId)}`
+  getWorkspaceSettings(workspaceId: string) {
+    return this.request<{
+      theme: string;
+      reduced_motion: boolean;
+      autosave_enabled: boolean;
+      autosave_interval_sec: number;
+      default_aspect: string;
+      default_caption_style: string;
+      active_brand_version_id?: string | null;
+      last_project_id?: string | null;
+      editor_preferences?: Record<string, unknown>;
+    }>(`/workspaces/${encodeURIComponent(workspaceId)}/settings`);
+  }
+
+  updateWorkspaceSettings(workspaceId: string, settings: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>(`/workspaces/${encodeURIComponent(workspaceId)}/settings`, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    });
+  }
+
+  listWorkspaceMembers(workspaceId: string) {
+    return this.request<Array<{ id: string; workspace_id: string; user_id: string; email: string; full_name?: string; role: string; created_at: string }>>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/members`
+    );
+  }
+
+  addWorkspaceMember(workspaceId: string, email: string, role: string) {
+    return this.request<{ id: string; email: string; role: string }>(
+      `/workspaces/${encodeURIComponent(workspaceId)}/members`,
+      { method: "POST", body: JSON.stringify({ email, role }) }
+    );
+  }
+
+  listProjects(workspaceId: string, statusFilter?: string, search?: string) {
+    const qs = new URLSearchParams({ workspace_id: workspaceId });
+    if (statusFilter) qs.set("status", statusFilter);
+    if (search) qs.set("search", search);
+    return this.request<Array<{ id: string; title: string; description?: string; project_type: string; status: string; updated_at?: string; settings?: Record<string, unknown> }>>(
+      `/projects/?${qs.toString()}`
     );
   }
 
@@ -137,6 +174,58 @@ export class CreatorEngineClient {
     return this.request<{ id: string; title: string }>("/projects/", {
       method: "POST",
       body: JSON.stringify({ workspace_id: workspaceId, title, project_type: projectType, description }),
+    });
+  }
+
+  updateProject(projectId: string, payload: { title?: string; description?: string; status?: string }) {
+    return this.request<{ id: string; title: string; description?: string; status: string }>(
+      `/projects/${encodeURIComponent(projectId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+  }
+
+  deleteProject(projectId: string) {
+    return this.request<{ deleted_id: string }>(`/projects/${encodeURIComponent(projectId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  duplicateProject(projectId: string) {
+    return this.request<{ id: string; title: string; status: string }>(
+      `/projects/${encodeURIComponent(projectId)}/duplicate`,
+      { method: "POST" }
+    );
+  }
+
+  archiveProject(projectId: string) {
+    return this.request<{ id: string; title: string; status: string }>(
+      `/projects/${encodeURIComponent(projectId)}/archive`,
+      { method: "POST" }
+    );
+  }
+
+  restoreProject(projectId: string) {
+    return this.request<{ id: string; title: string; status: string }>(
+      `/projects/${encodeURIComponent(projectId)}/restore`,
+      { method: "POST" }
+    );
+  }
+
+  updateProjectSettings(projectId: string, settings: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>(`/projects/${encodeURIComponent(projectId)}/settings`, {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    });
+  }
+
+  exportProjectBundle(projectId: string, format: "ceproj" | "zip" = "ceproj") {
+    return this.fetchBinary(`/projects/${encodeURIComponent(projectId)}/export?format=${format}`);
+  }
+
+  importProjectBundle(workspaceId: string, bundle: Record<string, unknown>, titleOverride?: string) {
+    return this.request<{ id: string; title: string; status: string }>("/projects/import", {
+      method: "POST",
+      body: JSON.stringify({ workspace_id: workspaceId, bundle, title_override: titleOverride }),
     });
   }
 
@@ -152,6 +241,13 @@ export class CreatorEngineClient {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }
+
+  createBrandVersion(brandKitId: string, payload: Record<string, unknown>) {
+    return this.request<{ id: string; brand_kit_id: string; brand_name: string; version_no: number; contrast_ratio: number; dna: BrandDNAV1 }>(
+      `/brands/${encodeURIComponent(brandKitId)}/versions`,
+      { method: "POST", body: JSON.stringify(payload) }
+    );
   }
 
   validateBrandContent(brandVersionId: string, payload: Record<string, unknown>) {
@@ -215,11 +311,43 @@ export class CreatorEngineClient {
     );
   }
 
-  exportScene(sceneId: string, formats: string[], includeZip = false) {
+  exportScene(sceneId: string, formats: string[], includeZip = false, pageIndex?: number) {
     return this.request<{ scene_id: string; artifacts: Array<{ export_id: string; format: string; file_name: string; file_size_bytes: number; sha256: string; download_url: string }> }>(
       `/scenes/${encodeURIComponent(sceneId)}/export`,
-      { method: "POST", body: JSON.stringify({ formats, include_zip: includeZip }) }
+      { method: "POST", body: JSON.stringify({ formats, include_zip: includeZip, page_index: pageIndex }) }
     );
+  }
+
+  getPaletteHarmony(baseHex: string, scheme: "complementary" | "analogous" | "triadic" | "monochrome" = "analogous") {
+    return this.request<{ base: string; scheme: string; swatches: Array<{ hex: string; best_text: string; contrast_on_white: number; contrast_on_dark: number; wcag_aa: boolean }>; suggested_brand_palette: Record<string, string> }>(
+      `/scenes/palette-harmony?base_hex=${encodeURIComponent(baseHex)}&scheme=${encodeURIComponent(scheme)}`
+    );
+  }
+
+  importSvgScene(payload: { workspace_id: string; svg_markup: string; title: string; width?: number; height?: number; project_id?: string; brand_version_id?: string }) {
+    return this.request<{ id: string; title: string; current_version_no: number; scene: SceneGraphV1 }>(
+      "/scenes/import-svg",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  traceRasterScene(workspaceId: string, options: { title?: string; file?: File; mediaAssetId?: string; projectId?: string }) {
+    const fd = new FormData();
+    fd.append("workspace_id", workspaceId);
+    fd.append("title", options.title || "Traced Vector Artwork");
+    if (options.projectId) fd.append("project_id", options.projectId);
+    if (options.file) fd.append("file", options.file);
+    if (options.mediaAssetId) fd.append("media_asset_id", options.mediaAssetId);
+    return this.request<{ id: string; title: string; current_version_no: number; scene: SceneGraphV1 }>(
+      "/scenes/trace-image",
+      { method: "POST", body: fd }
+    );
+  }
+
+  deleteScene(sceneId: string) {
+    return this.request<{ deleted_id: string }>(`/scenes/${encodeURIComponent(sceneId)}`, {
+      method: "DELETE",
+    });
   }
 
   // Writing & AI Provider
@@ -240,9 +368,51 @@ export class CreatorEngineClient {
     );
   }
 
+  updateCopyDoc(copyId: string, payload: { title?: string; body?: string; hooks?: string[]; hashtags?: string[] }) {
+    return this.request<{ id: string; title: string; doc_type: string; body: string; hooks: string[]; hashtags: string[]; compliance: Record<string, unknown> }>(
+      `/writing/${encodeURIComponent(copyId)}`,
+      { method: "PATCH", body: JSON.stringify(payload) }
+    );
+  }
+
+  async streamCopy(payload: Record<string, unknown>, onEvent: (ev: Record<string, unknown>) => void, signal?: AbortSignal) {
+    const res = await fetch(`${this.baseUrl}/writing/stream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (!res.ok || !res.body) {
+      throw new CreatorEngineApiError(`Stream failed (HTTP ${res.status})`, res.status);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop() || "";
+      for (const chunk of parts) {
+        const line = chunk.trim();
+        if (line.startsWith("data:")) {
+          try {
+            onEvent(JSON.parse(line.slice(5).trim()));
+          } catch {
+            // ignore partial SSE event
+          }
+        }
+      }
+    }
+  }
+
   // Campaigns
   listCampaigns(workspaceId: string) {
-    return this.request<Array<{ id: string; name: string; status: string; channels: string[]; deliverables: Array<{ id: string; channel: string; aspect_ratio: string; scene_id?: string; quality_score: number; quality_passed: boolean; headline: string; caption: string }> }>>(
+    return this.request<Array<{ id: string; name: string; status: string; channels: string[]; deliverables: Array<{ id: string; channel: string; aspect_ratio: string; scene_id?: string; quality_score: number; quality_passed: boolean; headline: string; caption: string; cta?: string }> }>>(
       `/campaigns/?workspace_id=${encodeURIComponent(workspaceId)}`
     );
   }
@@ -254,9 +424,15 @@ export class CreatorEngineClient {
     });
   }
 
-  exportCampaignZip(campaignId: string) {
+  exportCampaignZip(campaignId: string, options?: { include_project_media?: boolean; media_asset_ids?: string[] }) {
+    const qs = new URLSearchParams();
+    if (options?.include_project_media) qs.set("include_project_media", "true");
+    if (options?.media_asset_ids) {
+      for (const id of options.media_asset_ids) qs.append("media_asset_ids", id);
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return this.request<{ export_id: string; file_name: string; file_size_bytes: number; sha256: string; download_url: string }>(
-      `/campaigns/${encodeURIComponent(campaignId)}/export-zip`,
+      `/campaigns/${encodeURIComponent(campaignId)}/export-zip${suffix}`,
       { method: "POST" }
     );
   }
@@ -291,11 +467,70 @@ export class CreatorEngineClient {
     });
   }
 
+  deleteMediaAsset(assetId: string) {
+    return this.request<{ status?: string; deleted_id?: string }>(`/media/${encodeURIComponent(assetId)}`, {
+      method: "DELETE",
+    });
+  }
+
   processAudioWav(payload: Record<string, unknown>) {
     return this.request<{ export_id: string; file_name: string; download_url: string; duration_seconds: number; sample_rate: number; file_size_bytes: number }>(
       "/audio/process-wav",
       { method: "POST", body: JSON.stringify(payload) }
     );
+  }
+
+  mixAudioWav(payload: {
+    workspace_id: string;
+    primary_asset_id: string;
+    background_asset_id: string;
+    primary_volume?: number;
+    background_volume?: number;
+    save_to_assets?: boolean;
+  }) {
+    return this.request<{ export_id: string; asset_id?: string | null; file_name: string; download_url: string; duration_seconds: number; sample_rate: number; file_size_bytes: number }>(
+      "/audio/mix-wav",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  listLocalTtsVoices() {
+    return this.request<{ available: boolean; engine: string; voices: Array<{ name: string; culture: string; gender: string }> }>(
+      "/audio/tts-local/voices"
+    );
+  }
+
+  synthesizeLocalTts(payload: {
+    workspace_id: string;
+    project_id?: string;
+    text: string;
+    voice_name?: string;
+    rate?: number;
+    volume?: number;
+    output_name?: string;
+    save_to_assets?: boolean;
+  }) {
+    return this.request<{
+      export_id: string;
+      asset_id?: string | null;
+      file_name: string;
+      download_url: string;
+      voice_name: string;
+      duration_seconds: number;
+      sample_rate: number;
+      file_size_bytes: number;
+    }>("/audio/tts-local", { method: "POST", body: JSON.stringify(payload) });
+  }
+
+  transcribeAudioMedia(payload: { workspace_id: string; media_asset_id: string; language?: string }) {
+    return this.request<{
+      media_asset_id: string;
+      language: string;
+      duration_seconds: number;
+      segments: Array<{ start: number; end: number; text: string }>;
+      srt: string;
+      ass: string;
+    }>("/audio/transcribe", { method: "POST", body: JSON.stringify(payload) });
   }
 
   extractAudioWav(workspaceId: string, assetId: string) {
@@ -347,7 +582,25 @@ export class CreatorEngineClient {
     );
   }
 
-  applySceneOp(sceneId: string, payload: { op: "group" | "ungroup" | "align" | "add_page"; layer_ids?: string[]; group_id?: string; align_mode?: string; page_name?: string }) {
+  applySceneOp(
+    sceneId: string,
+    payload: {
+      op: "group" | "ungroup" | "align" | "add_page" | "update_page" | "delete_page" | "reorder_pages" | "reorder_z" | "boolean_op" | "recolor";
+      layer_ids?: string[];
+      group_id?: string;
+      align_mode?: string;
+      direction?: "front" | "back" | "forward" | "backward";
+      boolean_mode?: "union" | "subtract" | "intersect" | "exclude";
+      page_id?: string;
+      page_ids?: string[];
+      page_name?: string;
+      page_notes?: string;
+      page_layers?: Array<Record<string, unknown>>;
+      sync_primary?: boolean;
+      color_map?: Record<string, string>;
+      persist?: boolean;
+    }
+  ) {
     return this.request<{ scene: { id: string; scene: SceneGraphV1; current_version_no: number }; quality_gate: Record<string, unknown> }>(
       `/scenes/${encodeURIComponent(sceneId)}/ops`,
       { method: "POST", body: JSON.stringify(payload) }
@@ -391,6 +644,12 @@ export class CreatorEngineClient {
     return this.request<{ id: string; status: string }>(
       `/workflows/${encodeURIComponent(workflowId)}/cancel`,
       { method: "POST" }
+    );
+  }
+
+  getWorkflowDagDefinition() {
+    return this.request<Array<{ id: string; label: string; depends_on: string[]; description?: string }>>(
+      "/workflows/dag-definition"
     );
   }
 
@@ -510,7 +769,15 @@ export class CreatorEngineClient {
     });
     const parsed = await res.json();
     if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
-    return parsed as { media_asset_id: string; file_name: string; duration_seconds: number; scenes: Array<{ scene_index: number; start_time: number; end_time: number }>; transcript_status: string; transcript_note: string };
+    return parsed as {
+      media_asset_id: string;
+      file_name: string;
+      duration_seconds: number;
+      scenes: Array<{ scene_index: number; start_time: number; end_time: number }>;
+      transcript_status: string;
+      transcript_note: string;
+      segments?: Array<{ start: number; end: number; text: string }>;
+    };
   }
 
   async batchExportClips(payload: Record<string, unknown>) {
@@ -527,8 +794,122 @@ export class CreatorEngineClient {
     return parsed as { export_id: string; zip_name: string; zip_size_bytes: number; clips_count: number; download_url: string; clips: Array<Record<string, unknown>> };
   }
 
+  async startClippingAnalyze(payload: {
+    media_asset_id: string;
+    workspace_id?: string;
+    language?: string;
+    max_clips?: number;
+    target_platform?: string;
+    min_clip_duration?: number;
+    max_clip_duration?: number;
+  }) {
+    const res = await fetch(`${this.baseUrl}/clipping/analyze`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { job_id: string; status: string; message?: string };
+  }
+
+  async getClippingJobStatus(jobId: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/status/${encodeURIComponent(jobId)}`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { job_id: string; status: string; progress_percentage: number; current_stage?: string; error_message?: string };
+  }
+
+  async getClippingTranscript(mediaAssetId: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/transcript/${encodeURIComponent(mediaAssetId)}`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { id: string; language: string; full_text: string; segments: Array<{ id: string; start_time: number; end_time: number; text: string; is_user_edited?: boolean }> };
+  }
+
+  async updateTranscriptSegment(segmentId: string, text: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/transcript/segments/${encodeURIComponent(segmentId)}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify({ text }),
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { status: string; id: string; text: string };
+  }
+
+  async getClipCandidates(mediaAssetId: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/candidates/${encodeURIComponent(mediaAssetId)}`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as Array<{
+      id: string;
+      title: string;
+      viral_score: number;
+      start_time: number;
+      end_time: number;
+      duration_seconds: number;
+      hook_text?: string;
+      topic_summary?: string;
+      reasoning?: string;
+      suggested_hashtags?: string[];
+      status: string;
+      has_preview: boolean;
+    }>;
+  }
+
+  async updateClipCandidate(candidateId: string, payload: { start_time?: number; end_time?: number; title?: string; hook_text?: string; status?: string }) {
+    const res = await fetch(`${this.baseUrl}/clipping/candidates/${encodeURIComponent(candidateId)}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as Record<string, unknown>;
+  }
+
+  async approveClipCandidate(candidateId: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/candidates/${encodeURIComponent(candidateId)}/approve`, {
+      method: "POST",
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { status: string; clip_id: string; candidate_id: string };
+  }
+
+  async rejectClipCandidate(candidateId: string) {
+    const res = await fetch(`${this.baseUrl}/clipping/candidates/${encodeURIComponent(candidateId)}/reject`, {
+      method: "POST",
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    const parsed = await res.json();
+    if (!res.ok) throw new CreatorEngineApiError(parsed.detail || `HTTP ${res.status}`, res.status);
+    return parsed as { status: string; candidate_id: string };
+  }
+
   getVideoGenStatus() {
     return this.request<{ providers: Array<Record<string, unknown>>; any_ready: boolean; honesty_notice: string }>("/video-gen/providers/status");
+  }
+
+  listVideoGenJobs(workspaceId: string) {
+    return this.request<Array<Record<string, unknown>>>(`/video-gen/jobs?workspace_id=${encodeURIComponent(workspaceId)}`);
   }
 
   submitVideoGenJob(payload: Record<string, unknown>) {
@@ -536,6 +917,13 @@ export class CreatorEngineClient {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }
+
+  cancelVideoGenJob(jobId: string, workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/video-gen/jobs/${encodeURIComponent(jobId)}/cancel?workspace_id=${encodeURIComponent(workspaceId)}`,
+      { method: "POST" }
+    );
   }
 
   // RC.2: Creator Analytics & Social Publishing
@@ -567,6 +955,19 @@ export class CreatorEngineClient {
     return this.request<Record<string, unknown>>("/publishing/posts", {
       method: "POST",
       body: JSON.stringify(payload),
+    });
+  }
+
+  updatePublishingPost(postId: string, payload: Record<string, unknown>) {
+    return this.request<Record<string, unknown>>(`/publishing/posts/${encodeURIComponent(postId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deletePublishingPost(postId: string) {
+    return this.request<{ deleted_id: string }>(`/publishing/posts/${encodeURIComponent(postId)}`, {
+      method: "DELETE",
     });
   }
 
@@ -752,7 +1153,8 @@ export class CreatorEngineClient {
   }
 
   // External Provider Registry & Live Discovery
-  listExternalProviders() {
+  listExternalProviders(workspaceId?: string) {
+    const qs = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : "";
     return this.request<{
       providers: Array<Record<string, unknown>>;
       settings: {
@@ -764,7 +1166,7 @@ export class CreatorEngineClient {
         selected_models: Record<string, string>;
         disabled_providers: string[];
       };
-    }>("/providers/");
+    }>(`/providers/${qs}`);
   }
 
   updateExternalProviderSettings(payload: {
@@ -871,15 +1273,17 @@ export class CreatorEngineClient {
     return this.request<Record<string, unknown>>(path, { method: "POST", signal });
   }
 
-  getProviderUsage() {
+  getProviderUsage(workspaceId?: string) {
+    const qs = workspaceId ? `?workspace_id=${encodeURIComponent(workspaceId)}` : "";
     return this.request<{
       providers: Array<Record<string, unknown>>;
       active_requests: string[];
-    }>("/providers/usage");
+    }>(`/providers/usage${qs}`);
   }
 
-  searchGoogleFontsLive(q = "", limit = 25) {
+  searchGoogleFontsLive(q = "", limit = 25, workspaceId?: string) {
     const qs = new URLSearchParams({ q, limit: String(limit) });
+    if (workspaceId) qs.set("workspace_id", workspaceId);
     return this.request<{
       source: string;
       live_api: boolean;
@@ -924,6 +1328,7 @@ export class CreatorEngineClient {
     commercial_only?: boolean;
     page?: number;
     page_size?: number;
+    workspace_id?: string;
   }) {
     const qs = new URLSearchParams({
       q: params.q || "studio",
@@ -933,6 +1338,7 @@ export class CreatorEngineClient {
       page: String(params.page || 1),
       page_size: String(params.page_size || 12),
     });
+    if (params.workspace_id) qs.set("workspace_id", params.workspace_id);
     return this.request<{
       query: string;
       offline_mode: boolean;

@@ -81,6 +81,19 @@ async def convert_aspect_ratio(
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
     ffmpeg_bin = get_ffmpeg_binary()
 
+    if mode in ("active", "active_opencv", "smart"):
+        from engines.reframing.active_tracker import convert_active_reframe
+
+        await convert_active_reframe(
+            input_path=input_path,
+            output_path=output_path,
+            target_aspect=target_aspect,
+            progress_callback=progress_callback,
+        )
+        if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
+            raise RuntimeError(f"Active reframing failed or produced empty file: {output_path}")
+        return output_path
+
     vf_filter = build_reframe_filter(target_aspect, mode=mode, bg_color=bg_color)
     profile = resolve_codec_profile(
         output_path=output_path,

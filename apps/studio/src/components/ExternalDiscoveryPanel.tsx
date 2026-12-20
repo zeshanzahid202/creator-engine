@@ -1,11 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Icon, addCollection } from "@iconify/react";
-import lucideIcons from "@iconify-json/lucide/icons.json";
-import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { Copy, Download, ExternalLink, Lock, PlayCircle, Search, ShieldCheck, Upload } from "lucide-react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
-
-addCollection(lucideIcons);
 
 const OFFLINE_LUCIDE_SAMPLE = [
   "lucide:sparkles", "lucide:play", "lucide:film", "lucide:camera", "lucide:mic",
@@ -91,6 +86,7 @@ export function ExternalDiscoveryView({
         source,
         commercial_only: commercialOnly,
         page_size: 12,
+        workspace_id: workspaceId,
       });
       setResults(res.data.results || []);
       setSourceStatus(res.data.source_status || {});
@@ -241,7 +237,26 @@ export function ExternalDiscoveryView({
 export function IconifyBrowserView({ onNotify }: { onNotify: (msg: string, isError?: boolean) => void }): React.ReactElement {
   const [filter, setFilter] = useState("");
   const [size, setSize] = useState(28);
-  const [color, setColor] = useState("#0057FF");
+  const [color, setColor] = useState("#1D4ED8");
+  const [iconifyReady, setIconifyReady] = useState<{ IconComp: React.ComponentType<{ icon: string; width?: number; color?: string }> } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([import("@iconify/react"), import("@iconify-json/lucide/icons.json")])
+      .then(([mod, iconsMod]) => {
+        if (cancelled) return;
+        const iconData = (iconsMod as { default?: unknown }).default ?? iconsMod;
+        mod.addCollection(iconData as Parameters<typeof mod.addCollection>[0]);
+        setIconifyReady({ IconComp: mod.Icon });
+      })
+      .catch(() => {
+        if (!cancelled) onNotify("Failed to load offline Lucide icon collection.", true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onNotify]);
+
   const visible = OFFLINE_LUCIDE_SAMPLE.filter((n) => !filter.trim() || n.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -254,26 +269,35 @@ export function IconifyBrowserView({ onNotify }: { onNotify: (msg: string, isErr
         <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Icon Color" />
         <span className="ce-badge ce-badge-ok">Offline ISC / MIT</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))", gap: 10 }}>
-        {visible.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="ce-card"
-            style={{ padding: 12, display: "grid", placeItems: "center", gap: 6, cursor: "pointer" }}
-            onClick={() => {
-              void navigator.clipboard?.writeText(`<Icon icon="${name}" width={${size}} color="${color}" />`);
-              onNotify(`Copied Iconify snippet for ${name}`);
-            }}
-            title="Click to copy editable React snippet"
-          >
-            <Icon icon={name} width={size} color={color} />
-            <span className="ce-mono" style={{ fontSize: 9, color: "var(--ce-muted)" }}>
-              {name.replace("lucide:", "")} <Copy size={9} style={{ verticalAlign: "middle" }} />
-            </span>
-          </button>
-        ))}
-      </div>
+      {!iconifyReady ? (
+        <div className="ce-card" style={{ fontSize: 12, color: "var(--ce-muted)" }}>
+          Loading offline Lucide vector icon pack on demand...
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(115px, 1fr))", gap: 10 }}>
+          {visible.map((name) => {
+            const IconComp = iconifyReady.IconComp;
+            return (
+              <button
+                key={name}
+                type="button"
+                className="ce-card"
+                style={{ padding: 12, display: "grid", placeItems: "center", gap: 6, cursor: "pointer" }}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(`<Icon icon="${name}" width={${size}} color="${color}" />`);
+                  onNotify(`Copied Iconify snippet for ${name}`);
+                }}
+                title="Click to copy editable React snippet"
+              >
+                <IconComp icon={name} width={size} color={color} />
+                <span className="ce-mono" style={{ fontSize: 9, color: "var(--ce-muted)" }}>
+                  {name.replace("lucide:", "")} <Copy size={9} style={{ verticalAlign: "middle" }} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -282,14 +306,41 @@ export function DotLottieBrowserView({ onNotify }: { onNotify: (msg: string, isE
   const [speed, setSpeed] = useState(1);
   const [customUrl, setCustomUrl] = useState<string | null>(null);
   const [customName, setCustomName] = useState<string>("");
+  const [DotLottieComp, setDotLottieComp] = useState<React.ComponentType<Record<string, unknown>> | null>(null);
 
-  const handleLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    let cancelled = false;
+    import("@lottiefiles/dotlottie-react")
+      .then((mod) => {
+        if (!cancelled) setDotLottieComp(() => mod.DotLottieReact as unknown as React.ComponentType<Record<string, unknown>>);
+      })
+      .catch(() => {
+        if (!cancelled) onNotify("Failed to initialize dotLottie WASM player.", true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onNotify]);
+
+  useEffect(() => {
+    return () => {
+      if (customUrl) URL.revokeObjectURL(customUrl);
+    };
+  }, [customUrl]);
+
+  const handleLocalFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (customUrl) URL.revokeObjectURL(customUrl);
-    setCustomUrl(URL.createObjectURL(file));
-    setCustomName(file.name);
-    onNotify(`Loaded local animation "${file.name}" into dotLottie player.`);
+    try {
+      const { validateLottieFileClient } = await import("../utils/security");
+      await validateLottieFileClient(file);
+      if (customUrl) URL.revokeObjectURL(customUrl);
+      setCustomUrl(URL.createObjectURL(file));
+      setCustomName(file.name);
+      onNotify(`Loaded local animation "${file.name}" into dotLottie player.`);
+    } catch (err) {
+      onNotify(`Rejected unsafe/invalid animation "${file.name}": ${(err as Error).message}`, true);
+    }
   };
 
   return (
@@ -297,7 +348,7 @@ export function DotLottieBrowserView({ onNotify }: { onNotify: (msg: string, isE
       <div className="ce-card" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div>
           <strong>dotLottie Motion Player</strong>
-          <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Powered by @lottiefiles/dotlottie-react (MIT). Preview built-in or local .lottie / .json files.</div>
+          <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Powered by @lottiefiles/dotlottie-react (MIT). Preview built-in or validated local .lottie / .json files.</div>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <label className="ce-mono" style={{ fontSize: 11, display: "flex", gap: 6, alignItems: "center" }}>
@@ -305,32 +356,38 @@ export function DotLottieBrowserView({ onNotify }: { onNotify: (msg: string, isE
           </label>
           <label className="ce-btn ce-btn-primary" style={{ cursor: "pointer" }}>
             <Upload size={13} /> Import .lottie / .json
-            <input type="file" accept=".lottie,.json" onChange={handleLocalFile} style={{ display: "none" }} />
+            <input type="file" accept=".lottie,.json" onChange={(e) => void handleLocalFile(e)} style={{ display: "none" }} />
           </label>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
-        {BUILTIN_LOTTIE.map((preset) => (
-          <div key={preset.id} className="ce-card" style={{ padding: 14, display: "grid", gap: 8 }}>
-            <div style={{ height: 180, background: "var(--ce-bg)", borderRadius: 6, border: "1px solid var(--ce-border)", display: "grid", placeItems: "center" }}>
-              <DotLottieReact data={preset.data} loop autoplay speed={speed} style={{ width: 150, height: 150 }} />
+      {!DotLottieComp ? (
+        <div className="ce-card" style={{ fontSize: 12, color: "var(--ce-muted)" }}>
+          Loading dotLottie WASM player on demand...
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
+          {BUILTIN_LOTTIE.map((preset) => (
+            <div key={preset.id} className="ce-card" style={{ padding: 14, display: "grid", gap: 8 }}>
+              <div style={{ height: 180, background: "var(--ce-bg)", borderRadius: 6, border: "1px solid var(--ce-border)", display: "grid", placeItems: "center" }}>
+                <DotLottieComp data={preset.data} loop autoplay speed={speed} style={{ width: 150, height: 150 }} />
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ fontSize: 12 }}>{preset.title}</strong>
+                <span className="ce-badge ce-badge-ok" style={{ fontSize: 9 }}>{preset.license}</span>
+              </div>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong style={{ fontSize: 12 }}>{preset.title}</strong>
-              <span className="ce-badge ce-badge-ok" style={{ fontSize: 9 }}>{preset.license}</span>
+          ))}
+          {customUrl && (
+            <div className="ce-card" style={{ padding: 14, display: "grid", gap: 8 }}>
+              <div style={{ height: 180, background: "var(--ce-bg)", borderRadius: 6, border: "1px solid var(--ce-border)", display: "grid", placeItems: "center" }}>
+                <DotLottieComp src={customUrl} loop autoplay speed={speed} style={{ width: 150, height: 150 }} />
+              </div>
+              <strong style={{ fontSize: 12 }}>{customName}</strong>
             </div>
-          </div>
-        ))}
-        {customUrl && (
-          <div className="ce-card" style={{ padding: 14, display: "grid", gap: 8 }}>
-            <div style={{ height: 180, background: "var(--ce-bg)", borderRadius: 6, border: "1px solid var(--ce-border)", display: "grid", placeItems: "center" }}>
-              <DotLottieReact src={customUrl} loop autoplay speed={speed} style={{ width: 150, height: 150 }} />
-            </div>
-            <strong style={{ fontSize: 12 }}>{customName}</strong>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

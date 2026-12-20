@@ -12,10 +12,162 @@ import os
 import re
 import shutil
 import subprocess
+import threading
+import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger("unierax.ffmpeg")
+
+_PROC_LOCK = threading.Lock()
+_ACTIVE_ASYNC_PROCS: Set[asyncio.subprocess.Process] = set()
+_ACTIVE_SYNC_PROCS: Set[subprocess.Popen] = set()
+
+JOB_HARDWARE_ADVISORIES: Dict[str, Dict[str, Any]] = {
+    "AI_CLIPPING_PIPELINE": {
+        "label": "AI Highlight Detection & Whisper Transcription",
+        "min_ram_gb": 8,
+        "recommended_cpu_cores": 4,
+        "disk_headroom_mb": 1200,
+        "notes": "Faster-Whisper int8 quantization runs on CPU; close heavy browsers on 8 GB systems.",
+    },
+    "VIDEO_COMPOSE": {
+        "label": "Multi-Clip Timeline Compose & Reframe Export",
+        "min_ram_gb": 6,
+        "recommended_cpu_cores": 4,
+        "disk_headroom_mb": 500,
+        "notes": "VP9 row-mt threaded encoding capped to protect desktop responsiveness.",
+    },
+    "SCENE_ANIMATION": {
+        "label": "Keyframe Motion WebM Export",
+        "min_ram_gb": 4,
+        "recommended_cpu_cores": 2,
+        "disk_headroom_mb": 250,
+        "notes": "Use Preview/Low quality mode for faster drafts on 8 GB laptops.",
+    },
+    "AI_VIDEO_SYNTHESIS": {
+        "label": "External / Local ComfyUI Diffusion Video Synthesis",
+        "min_ram_gb": 16,
+        "recommended_cpu_cores": 8,
+        "recommended_vram_gb": 8,
+        "disk_headroom_mb": 8000,
+        "notes": "8 GB UHD 620 systems cannot run local diffusion weights; use remote APIs or deterministic motion.",
+    },
+}
+
+
+def get_hardware_profile() -> Dict[str, Any]:
+    """Inspect current CPU/RAM hints cleanly for low-spec thread capping and UI advisories."""
+    cpu_count = os.cpu_count() or 4
+    total_ram_gb = 8.0
+    try:
+        import ctypes
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+        if os.name == "nt":
+            st = MEMORYSTATUSEX()
+            st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+                total_ram_gb = round(st.ullTotalPhys / (1024 ** 3), 2)
+    except Exception:
+        pass
+    default_threads = max(2, min(4, cpu_count // 2 if cpu_count >= 4 else cpu_count))
+    env_threads = os.getenv("CE_FFMPEG_THREADS", "").strip()
+    if env_threads.isdigit() and int(env_threads) >= 1:
+        default_threads = min(cpu_count, int(env_threads))
+    low_spec = os.getenv("CE_LOW_SPEC_MODE", "").strip() == "1" or total_ram_gb <= 9.0
+    return {
+        "cpu_logical_cores": cpu_count,
+        "total_ram_gb": total_ram_gb,
+        "recommended_ffmpeg_threads": default_threads,
+        "low_spec_hardware": low_spec,
+        "default_quality_preset": os.getenv("CE_ENCODE_QUALITY", "low" if low_spec else "balanced").strip().lower(),
+        "advisories": JOB_HARDWARE_ADVISORIES,
+    }
+
+
+def register_sync_process(proc: subprocess.Popen) -> None:
+    with _PROC_LOCK:
+        _ACTIVE_SYNC_PROCS.add(proc)
+
+
+def unregister_sync_process(proc: subprocess.Popen) -> None:
+    with _PROC_LOCK:
+        _ACTIVE_SYNC_PROCS.discard(proc)
+
+
+async def terminate_all_active_processes() -> int:
+    """Terminate all active FFmpeg subprocesses during cancellation or shutdown."""
+    killed = 0
+    with _PROC_LOCK:
+        async_procs = list(_ACTIVE_ASYNC_PROCS)
+        sync_procs = list(_ACTIVE_SYNC_PROCS)
+
+    for p in async_procs:
+        if p.returncode is None:
+            try:
+                p.terminate()
+                killed += 1
+            except Exception:
+                pass
+    for sp in sync_procs:
+        if sp.poll() is None:
+            try:
+                sp.terminate()
+                killed += 1
+            except Exception:
+                pass
+    if killed:
+        await asyncio.sleep(0.3)
+        for p in async_procs:
+            if p.returncode is None:
+                try:
+                    p.kill()
+                except Exception:
+                    pass
+        for sp in sync_procs:
+            if sp.poll() is None:
+                try:
+                    sp.kill()
+                except Exception:
+                    pass
+    return killed
+
+
+def cleanup_stale_temp_files(temp_root: Optional[str] = None, max_age_seconds: float = 3600.0) -> int:
+    """Clean stale temporary render scratch files (`ce_*`) without touching protected databases."""
+    root = temp_root or os.getenv("STORAGE_TEMPORARY", "").strip()
+    if not root or not os.path.isdir(root):
+        return 0
+    now = time.time()
+    removed = 0
+    protected_names = {"audit_isolated_test.db", "unierax.db", "app.db"}
+    for entry in os.scandir(root):
+        if entry.name in protected_names or entry.name.endswith((".db", ".db-wal", ".db-shm", ".sqlite")):
+            continue
+        if not entry.name.startswith("ce_"):
+            continue
+        try:
+            age = now - entry.stat().st_mtime
+            if age >= max_age_seconds:
+                if entry.is_dir(follow_symlinks=False):
+                    shutil.rmtree(entry.path, ignore_errors=True)
+                else:
+                    os.unlink(entry.path)
+                removed += 1
+        except OSError:
+            pass
+    return removed
 
 _GPL_VIDEO_ENCODERS = frozenset({"libx264", "libx264rgb", "libx265", "libxvid", "libxavs2"})
 _WEBM_VIDEO_ENCODERS = frozenset({"libvpx-vp9", "libvpx", "libsvtav1", "libaom-av1", "vp8_vaapi", "vp9_vaapi", "vp9_qsv"})
@@ -277,6 +429,8 @@ def resolve_codec_profile(
     audio_bitrate: str = "192k",
     config: Optional[MediaRuntimeConfig] = None,
     capabilities: Optional[MediaRuntimeCapabilities] = None,
+    quality_preset: Optional[str] = None,
+    threads: Optional[int] = None,
 ) -> CodecProfile:
     """Resolve and validate video/audio codec arguments against runtime capabilities and license rules."""
     cfg = config or MediaRuntimeConfig.from_env()
@@ -341,27 +495,35 @@ def resolve_codec_profile(
             )
         chosen_audio = requested_audio
 
-    args: List[str] = []
+    hw = get_hardware_profile()
+    eff_threads = max(1, min(int(threads or hw["recommended_ffmpeg_threads"]), 8))
+    q_mode = (quality_preset or hw["default_quality_preset"] or "balanced").strip().lower()
+
+    args: List[str] = ["-threads", str(eff_threads)]
     if chosen_video == "libopenh264":
         target_br = _openh264_bitrate_for_crf(crf, video_bitrate)
         args.extend(["-c:v", "libopenh264", "-b:v", target_br, "-pix_fmt", "yuv420p"])
     elif chosen_video == "libvpx-vp9":
-        vp9_crf = str(min(63, max(15, crf + 8)))
+        vp9_crf = str(min(63, max(15, crf + (12 if q_mode in ("low", "preview") else 8))))
+        vp9_deadline = "realtime" if q_mode in ("low", "preview") else "good"
+        vp9_cpu_used = "6" if q_mode in ("low", "preview") else ("2" if q_mode == "final" else "5")
         args.extend([
             "-c:v", "libvpx-vp9",
             "-b:v", video_bitrate or "0",
             "-crf", vp9_crf,
-            "-deadline", "good",
-            "-cpu-used", "4",
+            "-row-mt", "1",
+            "-deadline", vp9_deadline,
+            "-cpu-used", vp9_cpu_used,
             "-pix_fmt", "yuv420p",
         ])
     elif chosen_video == "libvpx":
-        args.extend(["-c:v", "libvpx", "-b:v", video_bitrate or "1500k", "-crf", str(crf), "-pix_fmt", "yuv420p"])
+        args.extend(["-c:v", "libvpx", "-b:v", video_bitrate or "1500k", "-crf", str(crf), "-deadline", "realtime" if q_mode in ("low", "preview") else "good", "-pix_fmt", "yuv420p"])
     elif chosen_video == "libsvtav1":
         svt_crf = str(min(63, max(18, crf + 8)))
-        args.extend(["-c:v", "libsvtav1", "-preset", "8", "-crf", svt_crf, "-pix_fmt", "yuv420p"])
+        args.extend(["-c:v", "libsvtav1", "-preset", "10" if q_mode in ("low", "preview") else "8", "-crf", svt_crf, "-pix_fmt", "yuv420p"])
     elif chosen_video in _GPL_VIDEO_ENCODERS:
-        args.extend(["-c:v", chosen_video, "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p"])
+        gpl_preset = "ultrafast" if q_mode in ("low", "preview") else preset
+        args.extend(["-c:v", chosen_video, "-preset", gpl_preset, "-crf", str(crf), "-pix_fmt", "yuv420p"])
     else:
         args.extend(["-c:v", chosen_video, "-pix_fmt", "yuv420p"])
         if video_bitrate:
@@ -384,11 +546,16 @@ async def run_async_command(
     cmd: List[str],
     timeout_seconds: float = 300.0,
     progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None,
+    cancel_event: Optional[asyncio.Event] = None,
 ) -> Tuple[int, str, str]:
     """
     Execute an FFmpeg/FFprobe command asynchronously using argument arrays (NO shell=True).
-    Ensures secure execution, no shell injection, strict timeouts, and real-time stderr/stdout reading.
+    Supports cooperative cancellation, process registration for clean shutdown,
+    no shell injection, strict timeouts, and real-time stderr/stdout reading.
     """
+    if cancel_event is not None and cancel_event.is_set():
+        raise asyncio.CancelledError("Command cancelled before start.")
+
     logger.info("Executing async FFmpeg command: %s", " ".join(cmd[:6]) + ("..." if len(cmd) > 6 else ""))
 
     process = await asyncio.create_subprocess_exec(
@@ -396,6 +563,8 @@ async def run_async_command(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
+    with _PROC_LOCK:
+        _ACTIVE_ASYNC_PROCS.add(process)
 
     stdout_chunks: List[str] = []
     stderr_chunks: List[str] = []
@@ -420,21 +589,54 @@ async def run_async_command(
                 break
             stderr_chunks.append(line.decode("utf-8", errors="replace"))
 
+    async def _kill_proc() -> None:
+        if process.returncode is None:
+            try:
+                process.terminate()
+                await asyncio.sleep(0.35)
+                if process.returncode is None:
+                    process.kill()
+            except Exception as exc:
+                logger.warning("Error killing FFmpeg process: %s", exc)
+
+    cancel_task: Optional[asyncio.Task] = None
+    run_task = asyncio.gather(read_stdout(), read_stderr(), process.wait())
+    if cancel_event is not None:
+        cancel_task = asyncio.create_task(cancel_event.wait())
+
     try:
-        await asyncio.wait_for(
-            asyncio.gather(read_stdout(), read_stderr(), process.wait()),
-            timeout=timeout_seconds,
-        )
+        if cancel_task is not None:
+            done, _ = await asyncio.wait(
+                [run_task, cancel_task],
+                timeout=timeout_seconds,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if not done:
+                run_task.cancel()
+                cancel_task.cancel()
+                await _kill_proc()
+                raise FFmpegExecutionError(f"Process timed out after {timeout_seconds}s", returncode=-9)
+            if cancel_task in done and not run_task.done():
+                run_task.cancel()
+                await _kill_proc()
+                raise asyncio.CancelledError("FFmpeg job cancelled by operator.")
+            if not cancel_task.done():
+                cancel_task.cancel()
+            await run_task
+        else:
+            await asyncio.wait_for(run_task, timeout=timeout_seconds)
     except asyncio.TimeoutError:
         logger.error("FFmpeg process timed out after %s seconds. Terminating...", timeout_seconds)
-        try:
-            process.terminate()
-            await asyncio.sleep(0.5)
-            if process.returncode is None:
-                process.kill()
-        except Exception as exc:
-            logger.warning("Error killing timed out process: %s", exc)
+        await _kill_proc()
         raise FFmpegExecutionError(f"Process timed out after {timeout_seconds}s", returncode=-9)
+    except asyncio.CancelledError:
+        await _kill_proc()
+        raise
+    finally:
+        if cancel_task is not None and not cancel_task.done():
+            cancel_task.cancel()
+        with _PROC_LOCK:
+            _ACTIVE_ASYNC_PROCS.discard(process)
 
     returncode = process.returncode if process.returncode is not None else -1
     stdout_str = "".join(stdout_chunks)

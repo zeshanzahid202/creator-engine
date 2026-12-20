@@ -99,8 +99,8 @@ def test_part02_providers_api_ecosystem_end_to_end():
                 assert r_gen.status_code == 200
                 assert r_gen.json()["data"]["provider"] == "groq"
 
-                # 5. Usage telemetry & quota snapshot
-                r_use = client.get("/api/v1/providers/usage", headers=hdr)
+                # 5. Usage telemetry & quota snapshot (workspace-scoped)
+                r_use = client.get(f"/api/v1/providers/usage?workspace_id={ws_id}", headers=hdr)
                 assert r_use.status_code == 200
                 groq_u = next(p for p in r_use.json()["data"]["providers"] if p["id"] == "groq")
                 assert groq_u["requests"] >= 1
@@ -121,9 +121,9 @@ def test_part02_providers_api_ecosystem_end_to_end():
                 assert r_d404.status_code == 404
 
                 # 7. Active requests & cancellation endpoint
-                rid, _ev = active_request_registry.register("manual_cancel_probe")
+                rid, _ev = active_request_registry.register("manual_cancel_probe", workspace_id=ws_id)
                 try:
-                    r_act = client.get("/api/v1/providers/requests/active", headers=hdr)
+                    r_act = client.get(f"/api/v1/providers/requests/active?workspace_id={ws_id}", headers=hdr)
                     assert r_act.status_code == 200 and rid in r_act.json()["data"]["active_requests"]
                     r_can = client.post(f"/api/v1/providers/requests/{rid}/cancel", headers=hdr)
                     assert r_can.status_code == 200 and r_can.json()["data"]["cancelled"] is True
@@ -161,6 +161,9 @@ def test_part02_providers_api_ecosystem_end_to_end():
                 r_dl = client.get(stream_url, headers=hdr)
                 assert r_dl.status_code == 200 and r_dl.content == b"ID3PART02VOICEMP3"
         finally:
-            external_provider_registry.vault.delete_secret("groq")
-            external_provider_registry.vault.delete_secret("elevenlabs")
-            external_provider_registry.vault.update_settings({"ollama_base_url": "http://127.0.0.1:11434", "active_ai_provider": "auto"})
+            external_provider_registry.vault.delete_secret("groq", workspace_id=ws_id)
+            external_provider_registry.vault.delete_secret("elevenlabs", workspace_id=ws_id)
+            external_provider_registry.vault.update_settings(
+                {"ollama_base_url": "http://127.0.0.1:11434", "active_ai_provider": "auto"},
+                workspace_id=ws_id,
+            )

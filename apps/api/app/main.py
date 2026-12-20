@@ -53,11 +53,13 @@ app.add_middleware(
     allow_origins=settings.ALLOWED_ORIGINS,
     allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Requested-With", "X-Request-ID", "X-Workspace-Id", "X-Desktop-Session"],
 )
 
-# Request ID & Audit Timing Middleware
+# Request ID, Security Headers & Bounded Rate Limit Middleware
+from app.core.rate_limit import SecurityAndRateLimitMiddleware
+app.add_middleware(SecurityAndRateLimitMiddleware, cors_header_fn=lambda req: _cors_headers_for_request(req))
 app.add_middleware(RequestIDMiddleware)
 
 # Safe Global Exception Handlers
@@ -74,6 +76,14 @@ def _cors_headers_for_request(request: Request) -> dict[str, str]:
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    from engines.security.guards import redact_secrets
+
+    sanitized_details = []
+    for err in exc.errors():
+        clean = {k: v for k, v in err.items() if k != "input"}
+        if isinstance(clean.get("msg"), str):
+            clean["msg"] = redact_secrets(clean["msg"])
+        sanitized_details.append(clean)
     return JSONResponse(
         status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
         content={
@@ -81,7 +91,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "error": {
                 "code": "VALIDATION_ERROR",
                 "message": "Invalid request parameters.",
-                "details": exc.errors()
+                "details": sanitized_details,
             }
         },
         headers=_cors_headers_for_request(request),

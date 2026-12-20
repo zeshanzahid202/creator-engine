@@ -127,6 +127,12 @@ async def upload_image_asset(
     if not validate_image_magic_bytes(data[:64], ext):
         raise HTTPException(status_code=400, detail="File header failed raster image magic-byte check.")
 
+    from engines.security.guards import inspect_image_dimensions
+    try:
+        inspect_image_dimensions(data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     asset_id = str(uuid.uuid4())
     dest_dir = resolve_safe_storage_path(settings.STORAGE_UPLOADS, os.path.join(workspace_id, asset_id))
     os.makedirs(dest_dir, exist_ok=True)
@@ -134,7 +140,8 @@ async def upload_image_asset(
     with open(dest_path, "wb") as fh:
         fh.write(data)
 
-    meta = inspect_image_metadata(dest_path)
+    import asyncio
+    meta = await asyncio.to_thread(inspect_image_metadata, dest_path)
     mime = "image/webp" if ext.lower() == ".webp" else ("image/jpeg" if ext.lower() in (".jpg", ".jpeg") else "image/png")
 
     asset = MediaAsset(
@@ -214,7 +221,8 @@ async def process_image_asset(
     try:
         ops = req.model_dump()
         ops["format"] = out_fmt
-        result = process_image_pipeline(src_path, out_path, ops)
+        import asyncio
+        result = await asyncio.to_thread(process_image_pipeline, src_path, out_path, ops)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

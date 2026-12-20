@@ -25,8 +25,8 @@
 | :---: | :--- | :---: | :--- |
 | **PART 01** | Repository Reconciliation | **COMPLETE** | Reconciled uncommitted ATELIER/Provider/TypeVault delta, eliminated duplicate typography backend logic & orphaned `TypeVaultPanel.tsx`, consolidated asset discovery (`ExternalDiscoveryPanel.tsx` + `UnifiedAssetLibraryPanel.tsx`, fixed `preview_url`), bridged `provider_registry.py` with `CredentialVault` / `ExternalProviderRegistry`, added loopback `CORS_ORIGIN_REGEX`, isolated `test_playwright_studio_e2e.py`; `76 passed, 1 skipped`, `96/96` JS runner, `TS contracts`, all Vite builds pass. |
 | **PART 02** | Complete API and AI Ecosystem | **COMPLETE** | Activated, hardened & tested all 13 providers (Pexels policy-locked 403, Ollama optional offline), added Fernet vault settings (`ollama_base_url`, `active_ai_provider`) + non-secret telemetry (`requests`, `successes`, `errors`, `rate_limited`, `last_quota`), `infer_model_capabilities`, `ActiveRequestRegistry` cancellation + `/providers/requests/{id}/cancel`, `request_with_bounded_retry`, `/providers/diagnostics` & `/{id}/diagnose`, `/providers/usage`, `/providers/google-fonts/live`, `/providers/elevenlabs/voices` & `/tts`, fixed Windows 8.3 relative storage path normalization (`to_relative_storage_path`), updated `@creator-engine/sdk` + `ProviderControlPanel.tsx`; `39 passed` Part 02 pytest suite, Playwright E2E passed, `93/93` JS runner (offline API WARN expected), TS contracts & Studio build pass. |
-| **PART 03** | Final ATELIER UI/UX | **IN PROGRESS** | Converge `ATELIER Editorial` (website), `ATELIER Expression` (launcher/discovery), and `ATELIER Precision` (editing studios) with reduced-motion, panels, menus, and zero stale prototypes. |
-| **PART 04** | Public Website and Desktop Software | **PENDING** | Modernize remaining website pages (remove `:3001` & MediaPipe drift), add full docs/system-req/account flows, upgrade Electron desktop shell UX (window controls, render queue, recovery, shortcuts). |
+| **PART 03** | Final ATELIER UI/UX | **COMPLETE** | Unified ATELIER hybrid architecture (`Editorial` website, `Expression` launcher/discovery, `Precision` workstation studios): stripped legacy purple/cyan tokens across `@unierax/ui`, `apps/website`, `apps/studio`, Konva transformer, and WaveSurfer; updated favicon & flash-free `data-theme`/`data-reduced-motion` boot; added `.ce-studio-split`, `.ce-stage-frame`, contextual workspace menu (`ContextualMenu`), Escape-dismissible modals, accessible floating `ce-toast-stack`, and native drag-and-drop uploads for Image and Audio studios; verified `typecheck:studio` (5 packages), `build:studio`, `build:website`, and Playwright E2E smoke. |
+| **PART 04** | Public Website and Desktop Software | **IN PROGRESS** | Modernize remaining website pages (remove `:3001` & MediaPipe drift), add full docs/system-req/account flows, upgrade Electron desktop shell UX (window controls, render queue, recovery, shortcuts). |
 | **PART 05** | Advanced Creative Studios (1–15) | **PENDING** | Harden and verify all 15 studios inside `apps/studio` with truthful capability states and zero fabricated outputs. |
 | **PART 06** | Professional Asset and Template Ecosystem | **PENDING** | Expand original editable SceneGraph campaigns across technology, luxury, architecture, fashion, food, education, fitness, real estate, e-commerce + attribution/licensing preservation. |
 | **PART 07** | Open-Source Engineering | **PENDING** | Audit and optimize Konva, WaveSurfer, Marked, OpenReel utils, dotLottie, Iconify, Faster-Whisper, PySceneDetect, OpenCV/FFmpeg notices. |
@@ -114,6 +114,27 @@
 
 ---
 
+## 8. Part 03 Final ATELIER UI/UX Changes Completed
+
+1. **Shared ATELIER Editorial Token Cleanup (`packages/ui/components/Button.jsx`, `Card.jsx`, `apps/website/src/index.css`):**
+   - Removed legacy purple/cyan glow classes (`shadow-purple-500/20`, `shadow-cyan-500/25`, gradient AI buttons) in favor of hairline cobalt/graphite/ivory borders, restrained focus rings, and global `prefers-reduced-motion: reduce` support.
+2. **Studio Entry, Surface Architecture & Design Tokens (`apps/studio/index.html`, `styles.css`, `DesignCanvasStudio.tsx`, `KonvaSceneStage.tsx`, `WaveSurferPanel.tsx`, `ExternalDiscoveryPanel.tsx`):**
+   - Replaced pre-ATELIER electric-cyan/neon hex accents (`#0057FF`/`#00C8E8`) in studio CSS,Konva transformers, WaveSurfer regions, SVG/canvas fallbacks, Iconify color default, and browser favicon with ATELIER Cobalt (`#1D4ED8`/`#2563EB`/`#3B82F6`) and Ivory/Graphite (`#FAF8F4`/`#141312`).
+   - Added flash-free `data-theme` and `data-reduced-motion` initialization in `apps/studio/index.html` synced to `ce_atelier_theme` and `ce_reduced_motion`.
+   - Differentiated `.ce-shell[data-atelier-surface="expression"]` (Project Launcher & Asset Discovery) from `.ce-shell[data-atelier-surface="precision"]` (Pro Editing Studios with `tabular-nums`, compact chrome, recessed `.ce-stage-frame`), responsive `.ce-studio-split`, custom thin scrollbars, and hover gallery transitions obeying reduced motion.
+3. **Contextual Inspectors, Menus, Notifications & Drag-and-Drop (`App.tsx`, `WorkspaceFramework.tsx`, `GlobalCommandPalette.tsx`, `ImageAndAnimationPanel.tsx`, `ProductionPanels.tsx`, `ProjectLauncherHome.tsx`):**
+   - Added `ContextualMenu` (accessible keyboard/Escape dropdown), `LoadingSkeletonBlock` (`aria-busy="true"`), Escape listeners on `StudioSettingsModal`/`KeyboardShortcutsModal`, Provider Hub entry (`Ctrl+K`) in `GlobalCommandPalette`, topbar surface indicator + accessible floating `ce-toast-stack` (`aria-live="polite"`), and native drag-and-drop file uploads in `ImageStudioPanel` and `AudioStudioPanel`.
+
+## 9. Part 03 Verification Ledger
+
+- `npm run typecheck:studio` (5 workspace packages): **Exit 0**
+- `npm run build:studio`: **Built cleanly in 45.83s** (`vite v6.4.6`)
+- `npm run build:website`: **Built cleanly in 25.69s** (`vite v6.4.6`)
+- `python -m pytest -v --tb=short tests/test_playwright_studio_e2e.py`: **1 passed in 47.47s** (light/dark toggle verified headless cleanly)
+- Protected DB SHA-256 Verification (`storage/unierax.db` & `apps/brand-studio/app.db`): **Match 100%**
+
+---
+
 ## 6. Part 02 API & AI Ecosystem Changes Completed
 
 1. **Encrypted Vault Telemetry & Provider Settings (`engines/intelligence/vault.py`):**
@@ -137,4 +158,25 @@
 - `npm run build:studio`: **Built cleanly in 13.32s**
 - `node scripts/test-runner.js`: **93 Passed, 0 Failed** (offline `localhost:8000` health probe WARN)
 - `python -m pytest -v --tb=short tests/test_playwright_studio_e2e.py`: **1 passed**
+- Protected DB SHA-256 Verification (`storage/unierax.db` & `apps/brand-studio/app.db`): **Match 100%**
+
+---
+
+## 8. Part 03 Final ATELIER UI/UX Changes Completed
+
+1. **Shared ATELIER Editorial Token Cleanup (`packages/ui/components/Button.jsx`, `Card.jsx`, `apps/website/src/index.css`):**
+   - Removed legacy purple/cyan glow classes (`shadow-purple-500/20`, `shadow-cyan-500/25`, gradient AI buttons) in favor of hairline cobalt/graphite/ivory borders, restrained focus rings, and global `prefers-reduced-motion: reduce` support.
+2. **Studio Entry, Surface Architecture & Design Tokens (`apps/studio/index.html`, `styles.css`, `DesignCanvasStudio.tsx`, `KonvaSceneStage.tsx`, `WaveSurferPanel.tsx`, `ExternalDiscoveryPanel.tsx`):**
+   - Replaced pre-ATELIER electric-cyan/neon hex accents (`#0057FF`/`#00C8E8`) in studio CSS,Konva transformers, WaveSurfer regions, SVG/canvas fallbacks, Iconify color default, and browser favicon with ATELIER Cobalt (`#1D4ED8`/`#2563EB`/`#3B82F6`) and Ivory/Graphite (`#FAF8F4`/`#141312`).
+   - Added flash-free `data-theme` and `data-reduced-motion` initialization in `apps/studio/index.html` synced to `ce_atelier_theme` and `ce_reduced_motion`.
+   - Differentiated `.ce-shell[data-atelier-surface="expression"]` (Project Launcher & Asset Discovery) from `.ce-shell[data-atelier-surface="precision"]` (Pro Editing Studios with `tabular-nums`, compact chrome, recessed `.ce-stage-frame`), responsive `.ce-studio-split`, custom thin scrollbars, and hover gallery transitions obeying reduced motion.
+3. **Contextual Inspectors, Menus, Notifications & Drag-and-Drop (`App.tsx`, `WorkspaceFramework.tsx`, `GlobalCommandPalette.tsx`, `ImageAndAnimationPanel.tsx`, `ProductionPanels.tsx`, `ProjectLauncherHome.tsx`):**
+   - Added `ContextualMenu` (accessible keyboard/Escape dropdown), `LoadingSkeletonBlock` (`aria-busy="true"`), Escape listeners on `StudioSettingsModal`/`KeyboardShortcutsModal`, Provider Hub entry (`Ctrl+K`) in `GlobalCommandPalette`, topbar surface indicator + accessible floating `ce-toast-stack` (`aria-live="polite"`), and native drag-and-drop file uploads in `ImageStudioPanel` and `AudioStudioPanel`.
+
+## 9. Part 03 Verification Ledger
+
+- `npm run typecheck:studio` (5 workspace packages): **Exit 0**
+- `npm run build:studio`: **Built cleanly in 45.83s** (`vite v6.4.6`)
+- `npm run build:website`: **Built cleanly in 25.69s** (`vite v6.4.6`)
+- `python -m pytest -v --tb=short tests/test_playwright_studio_e2e.py`: **1 passed in 47.47s** (light/dark toggle verified headless cleanly)
 - Protected DB SHA-256 Verification (`storage/unierax.db` & `apps/brand-studio/app.db`): **Match 100%**

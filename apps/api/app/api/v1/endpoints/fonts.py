@@ -13,7 +13,10 @@ from pydantic import BaseModel
 
 from app.core.dependencies import AuthenticatedUser, get_current_user
 from engines.media.font_library import get_font_mime_type
+from engines.security.guards import redact_secrets
 from engines.media.typevault import (
+    EDITORIAL_TYPE_LAYOUTS,
+    FONT_PAIRING_PRESETS,
     download_font,
     export_font_manifest,
     get_font_license,
@@ -90,7 +93,7 @@ async def download_font_endpoint(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Font download failed: {exc}") from exc
+        raise HTTPException(status_code=502, detail=f"Font download failed: {redact_secrets(exc)}") from exc
     return {"success": True, "data": res}
 
 
@@ -140,3 +143,13 @@ async def put_font_preferences(
 ):
     _ = user
     return {"success": True, "data": save_preferences(req.model_dump())}
+
+
+@router.get("/pairings", summary="List Curated Professional Font Pairing Presets")
+async def get_font_pairings():
+    return {"success": True, "data": FONT_PAIRING_PRESETS}
+
+
+@router.get("/layouts", summary="List Editable Editorial Typography Layouts")
+async def get_typography_layouts():
+    return {"success": True, "data": EDITORIAL_TYPE_LAYOUTS}

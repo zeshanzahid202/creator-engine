@@ -24,6 +24,20 @@ class TranscriptionEngine:
         self.faster_provider = FasterWhisperProvider(model_size=model_size)
         self.fallback_provider = DeterministicFallbackProvider(model_size="fallback")
 
+    def diagnostics(self) -> Dict[str, Any]:
+        """Report local Faster-Whisper availability and cached offline model weights honestly."""
+        import importlib.util
+        cached_models = self.faster_provider.discover_cached_models()
+        installed = importlib.util.find_spec("faster_whisper") is not None
+        return {
+            "faster_whisper_installed": installed,
+            "requested_model": self.model_size,
+            "cached_models": cached_models,
+            "model_cached": len(cached_models) > 0,
+            "offline_ready": bool(installed and len(cached_models) > 0),
+            "allow_synthetic_demo": self.allow_synthetic_demo,
+        }
+
     async def transcribe_video(
         self,
         video_path: str,

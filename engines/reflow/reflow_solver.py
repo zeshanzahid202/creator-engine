@@ -13,7 +13,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from engines.quality.brand_dna import BrandDNAV1, contrast_ratio, validate_brand_dna
 from engines.reflow.scene_graph import SceneGraphV1, validate_scene_graph
-from engines.shared_contracts import PLATFORM_SAFE_ZONES, PRESET_DIMENSIONS
+from engines.shared_contracts import (
+    ADAPTIVE_FORMAT_PROFILES,
+    PLATFORM_SAFE_ZONES,
+    PRESET_DIMENSIONS,
+)
 
 
 def compute_scene_hash(scene_dict: Dict[str, Any]) -> str:
@@ -541,6 +545,21 @@ def get_scene_templates() -> List[Dict[str, Any]]:
         },
     ]
 
+    from engines.reflow.template_catalog import CURATED_ECOSYSTEM_TEMPLATES
+
+    for cur in CURATED_ECOSYSTEM_TEMPLATES:
+        templates.append(
+            {
+                "templateId": cur["id"],
+                "name": cur["name"],
+                "category": cur.get("category", "General"),
+                "industry": cur.get("industry", "Creative"),
+                "aspectRatio": cur.get("aspectRatio", "1:1"),
+                "description": cur.get("description", ""),
+                "scene": cur["scene"],
+            }
+        )
+
     for item in templates:
         item["scene"]["provenance"]["contentHash"] = compute_scene_hash(item["scene"])
         validate_scene_graph(item["scene"])
@@ -612,22 +631,78 @@ def _default_safe_zone_for_aspect(aspect_ratio: str) -> str:
     return {
         "1:1": "square_clean",
         "4:5": "ig_story",
+        "3:4": "print_poster",
         "9:16": "tiktok_reels",
         "16:9": "landscape_web",
         "1.91:1": "landscape_web",
+        "1.75:1": "business_card",
+        "21:9": "landscape_web",
+        "custom": "square_clean",
     }.get(aspect_ratio, "square_clean")
+
+
+def list_adaptive_format_profiles() -> List[Dict[str, Any]]:
+    """Return all supported adaptive layout format profiles with safe zone specs."""
+    out: List[Dict[str, Any]] = []
+    for prof in ADAPTIVE_FORMAT_PROFILES.values():
+        sz = PLATFORM_SAFE_ZONES.get(prof["safeZonePreset"], PLATFORM_SAFE_ZONES["square_clean"])
+        out.append({**prof, "safeZoneInsets": dict(sz)})
+    return out
+
+
+def _resolve_format_target(
+    target_aspect: str,
+    *,
+    target_format: Optional[str] = None,
+    target_safe_zone: Optional[str] = None,
+    custom_width: Optional[int] = None,
+    custom_height: Optional[int] = None,
+    current_width: Optional[int] = None,
+    current_height: Optional[int] = None,
+) -> Tuple[str, int, int, str, Dict[str, Any]]:
+    fmt_spec: Dict[str, Any] = {}
+    eff_aspect = target_aspect or "1:1"
+    if target_format:
+        if target_format not in ADAPTIVE_FORMAT_PROFILES:
+            raise ValueError(f"Unsupported target_format '{target_format}'")
+        fmt_spec = dict(ADAPTIVE_FORMAT_PROFILES[target_format])
+        eff_aspect = str(fmt_spec["aspectRatio"])
+
+    if eff_aspect == "custom":
+        raw_w = int(custom_width or current_width or fmt_spec.get("width") or 1080)
+        raw_h = int(custom_height or current_height or fmt_spec.get("height") or 1080)
+        target_w = max(240, min(4096, raw_w - (raw_w % 2)))
+        target_h = max(240, min(4096, raw_h - (raw_h % 2)))
+        safe_zone = target_safe_zone or str(fmt_spec.get("safeZonePreset") or "square_clean")
+    else:
+        if eff_aspect not in PRESET_DIMENSIONS:
+            raise ValueError(f"Unsupported target_aspect '{eff_aspect}'")
+        if fmt_spec and fmt_spec.get("width") and fmt_spec.get("height"):
+            target_w = int(fmt_spec["width"])
+            target_h = int(fmt_spec["height"])
+        else:
+            target_w, target_h = PRESET_DIMENSIONS[eff_aspect]
+        safe_zone = target_safe_zone or str(fmt_spec.get("safeZonePreset") or _default_safe_zone_for_aspect(eff_aspect))
+
+    if safe_zone not in PLATFORM_SAFE_ZONES:
+        raise ValueError(f"Unsupported target_safe_zone '{safe_zone}'")
+    return eff_aspect, target_w, target_h, safe_zone, fmt_spec
 
 
 def reflow_scene_graph(
     scene_input: Dict[str, Any] | SceneGraphV1,
-    target_aspect: str,
+    target_aspect: str = "1:1",
     target_safe_zone: Optional[str] = None,
     brand_dna_input: Optional[Dict[str, Any] | BrandDNAV1] = None,
+    target_format: Optional[str] = None,
+    custom_width: Optional[int] = None,
+    custom_height: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
-    Execute the deterministic 5-stage Cross-Format Layout Reflow Solver.
-    Preserves aspect ratios on media/logos, enforces safe zones, fits wrapped copy,
-    resolves vertical stack collisions, and repairs WCAG contrast when BrandDNA is provided.
+    Execute the deterministic 5-stage Cross-Format Adaptive Layout Reflow Solver.
+    Supports Square, Portrait, Story, Reel, YouTube Thumbnail, Landscape Ad,
+    Presentation Slide, and Custom WxH dimensions while preserving visual hierarchy,
+    safe zones, text readability, hero/logo aspect ratios, and BrandDNA contrast.
     """
     scene_model = scene_input if isinstance(scene_input, SceneGraphV1) else validate_scene_graph(scene_input)
     scene_data = scene_model.model_dump()
@@ -640,25 +715,29 @@ def reflow_scene_graph(
             else validate_brand_dna(brand_dna_input)
         )
 
-    if target_aspect not in PRESET_DIMENSIONS:
-        raise ValueError(f"Unsupported target_aspect '{target_aspect}'")
-
-    target_w, target_h = PRESET_DIMENSIONS[target_aspect]
-    safe_zone = target_safe_zone or _default_safe_zone_for_aspect(target_aspect)
-    if safe_zone not in PLATFORM_SAFE_ZONES:
-        raise ValueError(f"Unsupported target_safe_zone '{safe_zone}'")
+    eff_aspect, target_w, target_h, safe_zone, fmt_spec = _resolve_format_target(
+        target_aspect,
+        target_format=target_format,
+        target_safe_zone=target_safe_zone,
+        custom_width=custom_width,
+        custom_height=custom_height,
+        current_width=scene_data["canvas"].get("width"),
+        current_height=scene_data["canvas"].get("height"),
+    )
 
     insets = PLATFORM_SAFE_ZONES[safe_zone]
+    cta_reserved_bottom = float(fmt_spec.get("ctaReservedBottom") or 0.0)
     safe_x = float(insets["left"])
     safe_y = float(insets["top"])
-    safe_w = max(240.0, float(target_w - insets["left"] - insets["right"]))
-    safe_h = max(240.0, float(target_h - insets["top"] - insets["bottom"]))
+    safe_w = max(180.0, float(target_w - insets["left"] - insets["right"]))
+    safe_h = max(180.0, float(target_h - insets["top"] - insets["bottom"] - cta_reserved_bottom * 0.25))
 
     layers: List[Dict[str, Any]] = scene_data["layers"]
     bg_hex = _resolve_color_token(scene_data["canvas"]["background"]["value"], brand_dna, "#101116")
 
     # Stage 1 & 2: Orientation regime and hero/copy macro regions
     is_landscape = target_w > target_h * 1.15
+    dim_scale = min(1.35, max(0.65, min(target_w, target_h) / 1080.0))
     hero_layers = [l for l in layers if l.get("visible", True) and l["role"] == "hero_media"]
     bg_layers = [l for l in layers if l.get("visible", True) and l["role"] == "background_media"]
     logo_layers = [l for l in layers if l.get("visible", True) and l["role"] == "brand_logo"]
@@ -680,13 +759,13 @@ def reflow_scene_graph(
         orig_w = max(1.0, float(logo["geometry"]["width"]))
         orig_h = max(1.0, float(logo["geometry"]["height"]))
         aspect = orig_w / orig_h
-        new_w = max(min_logo_w, min(safe_w * 0.24, orig_w))
-        new_h = max(36.0, round(new_w / aspect, 1))
+        new_w = max(min(safe_w * 0.4, min_logo_w), min(safe_w * 0.24, orig_w))
+        new_h = max(32.0, round(new_w / aspect, 1))
         logo["geometry"]["x"] = round(safe_x, 1)
         logo["geometry"]["y"] = round(cursor_y, 1)
         logo["geometry"]["width"] = round(new_w, 1)
         logo["geometry"]["height"] = round(new_h, 1)
-        cursor_y += new_h + 24.0
+        cursor_y += new_h + round(20.0 * dim_scale, 1)
 
     # Stage 3b: Hero media placement preserving original aspect ratio cleanly
     if hero_layers:
@@ -706,19 +785,19 @@ def reflow_scene_graph(
             hero["geometry"]["width"] = round(media_w, 1)
             hero["geometry"]["height"] = round(media_h, 1)
         else:
-            max_hero_h = round((safe_h - (cursor_y - safe_y)) * 0.42, 1)
+            max_hero_h = round((safe_h - (cursor_y - safe_y)) * 0.40, 1)
             media_w = safe_w
             media_h = media_w / hero_aspect
             if media_h > max_hero_h:
-                media_h = max(140.0, max_hero_h)
+                media_h = max(120.0, max_hero_h)
                 media_w = min(safe_w, media_h * hero_aspect)
             hero["geometry"]["x"] = round(safe_x + (safe_w - media_w) / 2.0, 1)
             hero["geometry"]["y"] = round(cursor_y, 1)
             hero["geometry"]["width"] = round(media_w, 1)
             hero["geometry"]["height"] = round(media_h, 1)
-            cursor_y += media_h + 28.0
+            cursor_y += media_h + round(22.0 * dim_scale, 1)
 
-    # Stage 4 & 5: Ordered vertical copy + CTA stack with collision prevention and WCAG contrast fix
+    # Stage 4 & 5: Ordered vertical copy + CTA stack with collision prevention & readability
     stack_order = ["kicker", "headline", "subtext", "cta_container", "cta_text", "disclaimer"]
     ordered_fg = []
     for role_name in stack_order:
@@ -726,8 +805,12 @@ def reflow_scene_graph(
             if l.get("visible", True) and l["role"] == role_name and l["type"] != "group":
                 ordered_fg.append(l)
 
-    gap_px = 24.0
+    gap_px = round(max(12.0, 22.0 * dim_scale), 1)
     max_bottom = safe_y + safe_h
+    fmt_min_hl = float(fmt_spec.get("minHeadlinePx") or 28.0)
+    fmt_min_body = float(fmt_spec.get("minBodyPx") or 14.0)
+    cta_box_geom: Optional[Dict[str, float]] = None
+    cta_bg_hex: str = bg_hex
 
     for idx, layer in enumerate(ordered_fg):
         geom = layer["geometry"]
@@ -737,12 +820,36 @@ def reflow_scene_graph(
         role = layer["role"]
 
         remaining_layers = max(1, len(ordered_fg) - idx)
-        avail_h = max(44.0, (max_bottom - cursor_y) - (remaining_layers - 1) * gap_px)
+        avail_h = max(36.0, (max_bottom - cursor_y) - (remaining_layers - 1) * gap_px)
+
+        if role == "cta_text" and cta_box_geom is not None:
+            text_val = content.get("text") or "Learn More"
+            fs = min(28.0, max(16.0, round(20.0 * dim_scale, 1)))
+            style["fontSize"] = fs
+            geom["x"] = cta_box_geom["x"]
+            geom["y"] = round(cta_box_geom["y"] + max(6.0, (cta_box_geom["height"] - fs * 1.2) / 2.0), 1)
+            geom["width"] = cta_box_geom["width"]
+            geom["height"] = round(min(cta_box_geom["height"] - 8.0, max(24.0, fs * 1.3)), 1)
+            style.setdefault("align", "center")
+            fg_hex = _resolve_color_token(style.get("fill"), brand_dna, "#F0F0F6")
+            if contrast_ratio(fg_hex, cta_bg_hex) < 4.5:
+                c_dark = contrast_ratio("#101116", cta_bg_hex)
+                c_light = contrast_ratio("#FFFFFF", cta_bg_hex)
+                if brand_dna:
+                    c_prim = contrast_ratio(brand_dna.deterministicRules.palette.text_primary, cta_bg_hex)
+                    c_inv = contrast_ratio(brand_dna.deterministicRules.palette.text_inverse, cta_bg_hex)
+                    style["fill"] = "$dna.color.text_primary" if c_prim >= c_inv else "$dna.color.text_inverse"
+                else:
+                    style["fill"] = "#FFFFFF" if c_light >= c_dark else "#101116"
+            continue
 
         if layer["type"] == "text":
             text_val = content.get("text") or ""
-            min_fs = float(constraints.get("minFontSize") or (28 if role == "headline" else 14))
-            max_fs = float(constraints.get("maxFontSize") or (72 if role == "headline" else 30))
+            base_min = fmt_min_hl * dim_scale if role == "headline" else (fmt_min_body * dim_scale if role == "subtext" else 14.0)
+            min_fs = float(constraints.get("minFontSize") or round(max(14.0, min(base_min, 56.0)), 1))
+            max_fs = float(constraints.get("maxFontSize") or (round(76.0 * dim_scale, 1) if role == "headline" else round(30.0 * dim_scale, 1)))
+            if min_fs > max_fs:
+                min_fs = max(14.0, max_fs * 0.6)
             max_lines = int(constraints.get("maxLines") or (3 if role == "headline" else 2))
             lh = float(style.get("lineHeight") or 1.2)
             slot_cap = min(avail_h, 300.0 if role == "headline" else 140.0)
@@ -762,26 +869,80 @@ def reflow_scene_graph(
             geom["width"] = round(copy_w, 1)
             geom["height"] = round(min(avail_h, max(fitted_h, fitted_fs * lh)), 1)
 
-            # Auto-repair WCAG contrast if text vs canvas background fails 3.0:1
             fg_hex = _resolve_color_token(style.get("fill"), brand_dna, "#F0F0F6")
             if contrast_ratio(fg_hex, bg_hex) < 3.0 and brand_dna:
                 c_prim = contrast_ratio(brand_dna.deterministicRules.palette.text_primary, bg_hex)
                 c_inv = contrast_ratio(brand_dna.deterministicRules.palette.text_inverse, bg_hex)
                 style["fill"] = "$dna.color.text_primary" if c_prim >= c_inv else "$dna.color.text_inverse"
         else:
-            box_w = min(copy_w, max(220.0, float(geom.get("width", 280.0))))
-            box_h = min(avail_h, max(52.0, float(geom.get("height", 64.0))))
+            box_w = min(copy_w, max(200.0, float(geom.get("width", 280.0))))
+            box_h = min(avail_h, max(48.0, float(geom.get("height", 64.0))))
             geom["x"] = round(copy_x, 1)
             geom["y"] = round(cursor_y, 1)
             geom["width"] = round(box_w, 1)
             geom["height"] = round(box_h, 1)
+            if role == "cta_container":
+                cta_box_geom = dict(geom)
+                cta_bg_hex = _resolve_color_token(style.get("fill"), brand_dna, "#7650D7")
 
         cursor_y = geom["y"] + geom["height"] + gap_px
 
     scene_data["canvas"]["width"] = target_w
     scene_data["canvas"]["height"] = target_h
-    scene_data["canvas"]["aspectRatio"] = target_aspect
+    scene_data["canvas"]["aspectRatio"] = eff_aspect
     scene_data["canvas"]["safeZonePreset"] = safe_zone
+    if target_format:
+        scene_data["canvas"]["formatProfile"] = target_format
     scene_data["provenance"]["contentHash"] = compute_scene_hash(scene_data)
 
     return validate_scene_graph(scene_data).model_dump()
+
+
+def adapt_scene_across_formats(
+    scene_input: Dict[str, Any] | SceneGraphV1,
+    formats: Optional[List[str]] = None,
+    brand_dna_input: Optional[Dict[str, Any] | BrandDNAV1] = None,
+    custom_width: Optional[int] = None,
+    custom_height: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Generate coordinated adapted variants across multiple target format profiles."""
+    from engines.quality.quality_gate import evaluate_scene_quality
+
+    chosen = formats or [
+        "square_post",
+        "portrait_post",
+        "story",
+        "reel",
+        "youtube_thumbnail",
+        "landscape_ad",
+        "presentation_slide",
+    ]
+    variants: List[Dict[str, Any]] = []
+    for fmt in chosen:
+        adapted = reflow_scene_graph(
+            scene_input,
+            target_aspect="custom" if fmt == "custom" else ADAPTIVE_FORMAT_PROFILES[fmt]["aspectRatio"],
+            brand_dna_input=brand_dna_input,
+            target_format=fmt,
+            custom_width=custom_width,
+            custom_height=custom_height,
+        )
+        qg = evaluate_scene_quality(adapted, brand_dna_input)
+        adapted["provenance"]["qualityGateScore"] = qg["score"]
+        variants.append({
+            "format": fmt,
+            "label": ADAPTIVE_FORMAT_PROFILES[fmt]["label"],
+            "width": adapted["canvas"]["width"],
+            "height": adapted["canvas"]["height"],
+            "aspect_ratio": adapted["canvas"]["aspectRatio"],
+            "safe_zone_preset": adapted["canvas"]["safeZonePreset"],
+            "quality_score": qg["score"],
+            "quality_passed": qg["passed"],
+            "blocking_count": qg["blocking_count"],
+            "warning_count": qg["warning_count"],
+            "scene": adapted,
+        })
+    return {
+        "variant_count": len(variants),
+        "variants": variants,
+    }

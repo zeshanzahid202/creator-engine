@@ -29,11 +29,15 @@ _AUTH_ATTEMPTS: Dict[str, Deque[float]] = defaultdict(deque)
 
 
 def _enforce_auth_rate_limit(request: Request, email: str) -> None:
-    """Sliding-window 60s rate limit per client IP and normalized email."""
+    """Sliding-window 60s rate limit per client IP and normalized email (bounded memory)."""
     limit = max(1, settings.AUTH_RATE_LIMIT_PER_MINUTE)
     now = time.monotonic()
     client_ip = request.client.host if request.client else "unknown"
     key = f"{client_ip}:{email.strip().lower()}"
+    if len(_AUTH_ATTEMPTS) > 5000 and key not in _AUTH_ATTEMPTS:
+        stale = [k for k, dq in _AUTH_ATTEMPTS.items() if not dq or (now - dq[-1]) > 60.0]
+        for sk in stale[:1000]:
+            _AUTH_ATTEMPTS.pop(sk, None)
     bucket = _AUTH_ATTEMPTS[key]
     while bucket and (now - bucket[0]) > 60.0:
         bucket.popleft()

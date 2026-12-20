@@ -212,6 +212,80 @@ async def create_publishing_post(
     return APIResponse(data=_serialize_post(post), message="Publishing calendar item saved and validated.")
 
 
+class UpdatePostRequest(BaseModel):
+    platform: Optional[str] = None
+    title: Optional[str] = Field(default=None, min_length=2, max_length=255)
+    caption: Optional[str] = Field(default=None, min_length=1, max_length=4000)
+    hashtags: Optional[List[str]] = None
+    media_asset_id: Optional[str] = None
+    aspect_ratio: Optional[str] = None
+    scheduled_at: Optional[str] = None
+
+
+@router.patch("/posts/{post_id}", response_model=APIResponse[Dict[str, Any]], summary="Update Publishing Draft / Calendar Slot")
+async def update_publishing_post(
+    post_id: str,
+    req: UpdatePostRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    post = (await db.execute(select(PublishingPost).where(PublishingPost.id == post_id))).scalar_one_or_none()
+    if not post:
+        raise HTTPException(status_code=404, detail="Publishing post not found.")
+    role = await get_user_workspace_role(post.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    next_platform = req.platform or post.platform
+    next_caption = req.caption.strip() if req.caption is not None else post.caption
+    next_tags = req.hashtags if req.hashtags is not None else json.loads(post.hashtags_json or "[]")
+    next_aspect = req.aspect_ratio or post.aspect_ratio
+    try:
+        validation = validate_post_for_platform(next_platform, next_caption, next_tags, next_aspect)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if req.title is not None:
+        post.title = req.title.strip()
+    post.platform = next_platform
+    post.caption = next_caption
+    post.hashtags_json = json.dumps(next_tags)
+    post.aspect_ratio = next_aspect
+    if req.media_asset_id is not None:
+        post.media_asset_id = req.media_asset_id or None
+    if req.scheduled_at is not None:
+        if req.scheduled_at.strip() == "":
+            post.scheduled_at = None
+            post.status = "draft"
+        else:
+            try:
+                post.scheduled_at = datetime.fromisoformat(req.scheduled_at.replace("Z", "+00:00"))
+                post.status = "scheduled"
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail="Invalid ISO scheduled_at timestamp.") from exc
+    post.validation_json = json.dumps(validation)
+    await db.commit()
+    await db.refresh(post)
+    return APIResponse(data=_serialize_post(post), message="Publishing post updated and re-validated.")
+
+
+@router.delete("/posts/{post_id}", response_model=APIResponse[Dict[str, str]], summary="Delete Publishing Draft / Post")
+async def delete_publishing_post(
+    post_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    post = (await db.execute(select(PublishingPost).where(PublishingPost.id == post_id))).scalar_one_or_none()
+    if not post:
+        raise HTTPException(status_code=404, detail="Publishing post not found.")
+    role = await get_user_workspace_role(post.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    await db.delete(post)
+    await db.commit()
+    return APIResponse(data={"deleted_id": post_id}, message="Publishing post deleted.")
+
+
 @router.post("/posts/{post_id}/publish", response_model=APIResponse[Dict[str, Any]], summary="Attempt Live External Publish (Fail-Closed Unless OAuth Connected)")
 async def publish_post_live(
     post_id: str,

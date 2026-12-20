@@ -2,12 +2,13 @@
 Creator Engine — SceneGraph v1.0 Studio, Versioning, Reflow, QualityGate & Export Endpoints (`/api/v1/scenes`)
 """
 
+import asyncio
 import copy
 import json
 import os
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
@@ -30,13 +31,27 @@ from engines.quality.brand_dna import validate_brand_dna
 from engines.quality.quality_gate import apply_quality_auto_fixes, evaluate_scene_quality
 from engines.reflow.reflow_solver import compute_scene_hash, get_scene_templates, reflow_scene_graph
 from engines.reflow.scene_graph import SceneGraphValidationError, validate_scene_graph
-from engines.reflow.scene_ops import add_scene_page, align_layers, duplicate_scene, group_layers, ungroup_layer
+from engines.reflow.scene_ops import (
+    add_scene_page,
+    align_layers,
+    apply_boolean_op_to_scene,
+    delete_scene_page,
+    duplicate_scene,
+    group_layers,
+    recolor_scene_layers,
+    reorder_layer_z,
+    reorder_scene_pages,
+    ungroup_layer,
+    update_scene_page,
+)
+from engines.reflow.vector_ops import generate_wcag_palette, import_svg_to_layers, trace_raster_to_vector_layers
 from engines.rendering.creative_renderer import (
     build_creative_zip_package,
     render_scene_raster,
     render_scene_to_pdf,
     render_scene_to_svg,
 )
+from engines.rendering.office_exporter import export_scene_to_pptx
 
 router = APIRouter()
 
@@ -66,6 +81,7 @@ class SceneReflowRequest(BaseModel):
 class SceneExportRequest(BaseModel):
     formats: List[str] = Field(default_factory=lambda: ["png", "svg"])
     include_zip: bool = False
+    page_index: Optional[int] = None
 
 
 async def _load_brand_dna(brand_version_id: Optional[str], workspace_id: str, db: AsyncSession):
@@ -78,16 +94,57 @@ async def _load_brand_dna(brand_version_id: Optional[str], workspace_id: str, db
 
 
 async def _resolve_scene_asset_paths(scene_dict: Dict[str, Any], workspace_id: str, db: AsyncSession) -> Dict[str, str]:
+    import tempfile
+    from engines.media.stock_library import STOCK_CATALOG, materialize_stock_asset
+    from engines.media.creative_elements import materialize_element_asset
+
     paths: Dict[str, str] = {}
     asset_ids: List[str] = []
-    for lyr in scene_dict.get("layers", []):
-        aid = (lyr.get("content") or {}).get("assetId")
-        if aid and isinstance(aid, str):
-            asset_ids.append(aid)
+    all_layer_lists: List[List[Dict[str, Any]]] = [scene_dict.get("layers", [])]
+    for pg in scene_dict.get("pages") or []:
+        if isinstance(pg, dict) and isinstance(pg.get("layers"), list):
+            all_layer_lists.append(pg["layers"])
+
+    for lyr_list in all_layer_lists:
+        for lyr in lyr_list:
+            aid = (lyr.get("content") or {}).get("assetId")
+            if aid and isinstance(aid, str) and aid not in asset_ids:
+                asset_ids.append(aid)
     if not asset_ids:
         return paths
 
-    clean_ids = [a.replace("asset://", "") for a in asset_ids]
+    stock_ids = {s["id"] for s in STOCK_CATALOG}
+    builtin_cache_dir = resolve_safe_storage_path(settings.STORAGE_TEMPORARY, "builtin_render_cache")
+    os.makedirs(builtin_cache_dir, exist_ok=True)
+
+    db_refs: List[str] = []
+    for orig_ref in asset_ids:
+        if orig_ref.startswith("stock://"):
+            sid = orig_ref.replace("stock://", "", 1)
+            if sid in stock_ids:
+                try:
+                    mat = materialize_stock_asset(sid, builtin_cache_dir)
+                    if mat.is_file():
+                        paths[orig_ref] = str(mat)
+                except Exception:
+                    pass
+            continue
+        if orig_ref.startswith("element://"):
+            eid = orig_ref.replace("element://", "", 1)
+            try:
+                mat_png = materialize_element_asset(eid, builtin_cache_dir, fmt="png")
+                materialize_element_asset(eid, builtin_cache_dir, fmt="svg")
+                if mat_png.is_file():
+                    paths[orig_ref] = str(mat_png)
+            except Exception:
+                pass
+            continue
+        db_refs.append(orig_ref)
+
+    if not db_refs:
+        return paths
+
+    clean_ids = [a.replace("asset://", "") for a in db_refs]
     rows = (
         await db.execute(
             select(MediaAsset).where(
@@ -97,7 +154,7 @@ async def _resolve_scene_asset_paths(scene_dict: Dict[str, Any], workspace_id: s
         )
     ).scalars().all()
     row_map = {r.id: r for r in rows}
-    for orig_ref in asset_ids:
+    for orig_ref in db_refs:
         cid = orig_ref.replace("asset://", "")
         asset = row_map.get(cid)
         if asset:
@@ -130,6 +187,181 @@ def _serialize_scene(doc: SceneDocument) -> Dict[str, Any]:
 async def list_scene_templates(user: AuthenticatedUser = Depends(get_current_user)):
     _ = user
     return APIResponse(data=get_scene_templates())
+
+
+@router.get("/palette-harmony", response_model=APIResponse[Dict[str, Any]], summary="Generate Accessible WCAG Color Palette Harmonies")
+async def palette_harmony_endpoint(
+    base_hex: str = "#7650D7",
+    scheme: str = "analogous",
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    _ = user
+    if scheme not in ("complementary", "analogous", "triadic", "monochrome"):
+        raise HTTPException(status_code=422, detail="Unsupported palette scheme.")
+    return APIResponse(data=generate_wcag_palette(base_hex=base_hex, scheme=scheme))  # type: ignore[arg-type]
+
+
+class ImportSvgRequest(BaseModel):
+    workspace_id: str
+    svg_markup: str = Field(..., min_length=10, max_length=2_000_000)
+    title: str = "Imported Vector Graphic"
+    width: int = Field(default=1080, ge=64, le=4096)
+    height: int = Field(default=1080, ge=64, le=4096)
+    project_id: Optional[str] = None
+    brand_version_id: Optional[str] = None
+
+
+@router.post("/import-svg", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Safely Import SVG Markup Into Editable SceneGraph")
+async def import_svg_scene_endpoint(
+    req: ImportSvgRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(req.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    try:
+        parsed_layers = import_svg_to_layers(req.svg_markup, target_width=req.width, target_height=req.height)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid SVG payload: {exc}") from exc
+    if not parsed_layers:
+        raise HTTPException(status_code=422, detail="No supported SVG geometry elements found to import.")
+
+    scene_dict = {
+        "schemaVersion": "1.0.0",
+        "id": f"scn_{uuid.uuid4().hex[:10]}",
+        "kind": "graphic",
+        "brandVersionId": req.brand_version_id or "bv_default",
+        "canvas": {
+            "width": req.width,
+            "height": req.height,
+            "aspectRatio": "16:9" if req.width > req.height else ("1:1" if req.width == req.height else "4:5"),
+            "fps": 30,
+            "durationMs": 0,
+            "background": {"type": "solid", "value": "#101116"},
+            "safeZonePreset": "square_clean",
+        },
+        "layers": parsed_layers,
+        "provenance": {"sourceTemplateId": "svg_import", "contentHash": "imported000000"},
+    }
+    validated = validate_scene_graph(scene_dict).model_dump()
+    validated["provenance"]["contentHash"] = compute_scene_hash(validated)
+    proj_id = await resolve_workspace_project_id(req.workspace_id, req.project_id, user.user_id, db)
+    scene_id = str(uuid.uuid4())
+    doc = SceneDocument(
+        id=scene_id,
+        workspace_id=req.workspace_id,
+        project_id=proj_id,
+        brand_version_id=req.brand_version_id,
+        title=req.title,
+        kind="graphic",
+        current_version_no=1,
+        scene_json=json.dumps(validated),
+        quality_score=90,
+        created_by_id=user.user_id,
+    )
+    db.add(doc)
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=scene_id,
+            workspace_id=req.workspace_id,
+            version_no=1,
+            scene_json=doc.scene_json,
+            content_hash=validated["provenance"]["contentHash"],
+            change_summary=f"Imported SVG ({len(parsed_layers)} layers)",
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(doc)
+    return APIResponse(data=_serialize_scene(doc), message=f"Imported {len(parsed_layers)} editable SVG layers.")
+
+
+@router.post("/trace-image", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Trace Raster Image Contours Into Editable Vector SceneGraph")
+async def trace_raster_scene_endpoint(
+    workspace_id: str = Form(...),
+    title: str = Form("Traced Vector Artwork"),
+    file: Optional[UploadFile] = File(None),
+    media_asset_id: Optional[str] = Form(None),
+    project_id: Optional[str] = Form(None),
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    raw_bytes: Optional[bytes] = None
+    if file is not None:
+        raw_bytes = await file.read()
+    elif media_asset_id:
+        asset = (await db.execute(select(MediaAsset).where(MediaAsset.id == media_asset_id))).scalar_one_or_none()
+        if not asset or asset.workspace_id != workspace_id:
+            raise HTTPException(status_code=404, detail="Media asset not found in workspace.")
+        safe_p = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, asset.file_path)
+        if os.path.isfile(safe_p):
+            with open(safe_p, "rb") as fh:
+                raw_bytes = fh.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=422, detail="Provide an uploaded image file or valid media_asset_id.")
+
+    try:
+        traced_layers, src_w, src_h = trace_raster_to_vector_layers(raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if not traced_layers:
+        raise HTTPException(status_code=422, detail="No distinguishable contours traced from source image.")
+
+    scene_dict = {
+        "schemaVersion": "1.0.0",
+        "id": f"scn_{uuid.uuid4().hex[:10]}",
+        "kind": "graphic",
+        "brandVersionId": "bv_default",
+        "canvas": {
+            "width": 1080,
+            "height": 1080,
+            "aspectRatio": "1:1",
+            "fps": 30,
+            "durationMs": 0,
+            "background": {"type": "solid", "value": "#101116"},
+            "safeZonePreset": "square_clean",
+        },
+        "layers": traced_layers,
+        "provenance": {"sourceTemplateId": "raster_trace", "contentHash": "traced00000000"},
+    }
+    validated = validate_scene_graph(scene_dict).model_dump()
+    validated["provenance"]["contentHash"] = compute_scene_hash(validated)
+    proj_id = await resolve_workspace_project_id(workspace_id, project_id, user.user_id, db)
+    scene_id = str(uuid.uuid4())
+    doc = SceneDocument(
+        id=scene_id,
+        workspace_id=workspace_id,
+        project_id=proj_id,
+        brand_version_id=None,
+        title=title,
+        kind="graphic",
+        current_version_no=1,
+        scene_json=json.dumps(validated),
+        quality_score=90,
+        created_by_id=user.user_id,
+    )
+    db.add(doc)
+    db.add(
+        SceneRevision(
+            id=str(uuid.uuid4()),
+            scene_id=scene_id,
+            workspace_id=workspace_id,
+            version_no=1,
+            scene_json=doc.scene_json,
+            content_hash=validated["provenance"]["contentHash"],
+            change_summary=f"Traced {src_w}x{src_h} raster into {len(traced_layers)} vector layers",
+            created_by_id=user.user_id,
+        )
+    )
+    await db.commit()
+    await db.refresh(doc)
+    return APIResponse(data=_serialize_scene(doc), message=f"Traced raster into {len(traced_layers)} vector path layers.")
 
 
 @router.get("/", response_model=APIResponse[List[Dict[str, Any]]], summary="List Scenes in Workspace")
@@ -447,7 +679,7 @@ async def export_scene_artifacts(
     if role not in ("owner", "admin", "editor"):
         raise HTTPException(status_code=403, detail="Viewers cannot export render artifacts.")
 
-    allowed_formats = {"png", "jpeg", "jpg", "svg", "pdf", "zip"}
+    allowed_formats = {"png", "jpeg", "jpg", "svg", "pdf", "pptx", "zip"}
     normalized_formats = []
     for f in req.formats:
         fl = f.lower().strip()
@@ -484,11 +716,13 @@ async def export_scene_artifacts(
         fpath = resolve_safe_storage_path(out_dir, fname)
 
         if fmt == "svg":
-            meta = render_scene_to_svg(scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
+            meta = await asyncio.to_thread(render_scene_to_svg, scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths, page_index=req.page_index)
         elif fmt in ("png", "jpeg"):
-            meta = render_scene_raster(scene_dict, fpath, image_format=fmt, brand_dna_input=brand_dna, asset_paths=asset_paths)
+            meta = await asyncio.to_thread(render_scene_raster, scene_dict, fpath, image_format=fmt, brand_dna_input=brand_dna, asset_paths=asset_paths, page_index=req.page_index)
         elif fmt == "pdf":
-            meta = render_scene_to_pdf(scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
+            meta = await asyncio.to_thread(render_scene_to_pdf, scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
+        elif fmt == "pptx":
+            meta = await asyncio.to_thread(export_scene_to_pptx, scene_dict, fpath, brand_dna_input=brand_dna, asset_paths=asset_paths)
         else:
             continue
 
@@ -520,7 +754,8 @@ async def export_scene_artifacts(
     if "zip" in normalized_formats:
         zip_name = f"{doc.id}_v{doc.current_version_no}_{render_batch_id}.zip"
         zip_path = resolve_safe_storage_path(out_dir, zip_name)
-        zip_meta = build_creative_zip_package(
+        zip_meta = await asyncio.to_thread(
+            build_creative_zip_package,
             output_path=zip_path,
             files=generated_files,
             manifest={
@@ -583,16 +818,27 @@ async def download_scene_export(
         raise HTTPException(status_code=403, detail="Unauthorized export path.")
     if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail="Export file missing from disk.")
-    return FileResponse(safe_path, filename=exp.file_name)
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if safe_path.lower().endswith(".svg"):
+        headers["Content-Security-Policy"] = "default-src 'none'; sandbox; style-src 'unsafe-inline'"
+    return FileResponse(safe_path, filename=exp.file_name, headers=headers)
 
 
 class SceneOpRequest(BaseModel):
-    op: str  # group | ungroup | align | add_page
+    op: str  # group | ungroup | align | add_page | update_page | delete_page | reorder_pages | reorder_z | boolean_op | recolor
     layer_ids: List[str] = Field(default_factory=list)
     group_id: Optional[str] = None
     align_mode: str = "center"
+    direction: str = "front"  # front | back | forward | backward
+    boolean_mode: str = "union"  # union | subtract | intersect | exclude
+    page_id: Optional[str] = None
+    page_ids: List[str] = Field(default_factory=list)
     page_name: str = "New Page"
+    page_notes: Optional[str] = None
+    page_layers: Optional[List[Dict[str, Any]]] = None
+    sync_primary: bool = False
     copy_active_layers: bool = True
+    color_map: Dict[str, str] = Field(default_factory=dict)
     persist: bool = True
 
 
@@ -709,6 +955,26 @@ async def scene_layer_ops_endpoint(
             updated = align_layers(cur_scene, req.layer_ids, req.align_mode)  # type: ignore[arg-type]
         elif req.op == "add_page":
             updated = add_scene_page(cur_scene, req.page_name, copy_active_layers=req.copy_active_layers)
+        elif req.op == "update_page":
+            updated = update_scene_page(
+                cur_scene,
+                req.page_id or "",
+                name=req.page_name if req.page_name != "New Page" else None,
+                notes=req.page_notes,
+                layers=req.page_layers,
+                sync_primary=req.sync_primary,
+            )
+        elif req.op == "delete_page":
+            updated = delete_scene_page(cur_scene, req.page_id or "")
+        elif req.op == "reorder_pages":
+            updated = reorder_scene_pages(cur_scene, req.page_ids)
+        elif req.op == "reorder_z":
+            lid = req.layer_ids[0] if req.layer_ids else (req.group_id or "")
+            updated = reorder_layer_z(cur_scene, lid, req.direction)  # type: ignore[arg-type]
+        elif req.op == "boolean_op":
+            updated = apply_boolean_op_to_scene(cur_scene, req.layer_ids, req.boolean_mode)  # type: ignore[arg-type]
+        elif req.op == "recolor":
+            updated = recolor_scene_layers(cur_scene, req.color_map)
         else:
             raise ValueError(f"Unsupported scene op '{req.op}'")
     except ValueError as exc:
@@ -825,20 +1091,7 @@ async def export_animated_scene_endpoint(
     scene_dict = json.loads(doc.scene_json)
     brand_dna = await _load_brand_dna(doc.brand_version_id, doc.workspace_id, db) if doc.brand_version_id else None
 
-    asset_ids = [
-        l.get("content", {}).get("assetId")
-        for l in scene_dict.get("layers", [])
-        if l.get("content", {}).get("assetId")
-    ]
-    asset_paths: Dict[str, str] = {}
-    if asset_ids:
-        rows = (await db.execute(select(MediaAsset).where(MediaAsset.id.in_(asset_ids)))).scalars().all()
-        for row in rows:
-            if row.workspace_id == doc.workspace_id:
-                try:
-                    asset_paths[row.id] = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, row.file_path)
-                except ValueError:
-                    pass
+    asset_paths = await _resolve_scene_asset_paths(scene_dict, doc.workspace_id, db)
 
     out_dir = resolve_safe_storage_path(settings.STORAGE_EXPORTS, doc.workspace_id)
     os.makedirs(out_dir, exist_ok=True)
@@ -874,3 +1127,20 @@ async def export_animated_scene_endpoint(
         data={**res, "export_id": exp_id, "file_name": file_name, "download_url": f"/api/v1/scenes/exports/{exp_id}/download"},
         message=f"Rendered animated WebM ({res['frame_count']} frames @ {res['fps']} fps).",
     )
+
+
+@router.delete("/{scene_id}", response_model=APIResponse[Dict[str, str]], summary="Delete SceneDocument")
+async def delete_scene(
+    scene_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    doc = (await db.execute(select(SceneDocument).where(SceneDocument.id == scene_id))).scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Scene not found.")
+    role = await get_user_workspace_role(doc.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    await db.delete(doc)
+    await db.commit()
+    return APIResponse(data={"deleted_id": scene_id}, message="Scene deleted cleanly.")

@@ -24,6 +24,10 @@ LayerType = Literal[
     "video_clip",
     "caption_track",
     "group",
+    "path",
+    "table",
+    "chart",
+    "qr",
 ]
 LayerRole = Literal[
     "background_media",
@@ -35,12 +39,13 @@ LayerRole = Literal[
     "cta_container",
     "cta_text",
     "disclaimer",
+    "surface",
     "decorative",
 ]
 PinX = Literal["left", "center", "right", "stretch"]
 PinY = Literal["top", "middle", "bottom", "stretch"]
 
-_ASSET_REF_RE = re.compile(r"^(?:asset://)?[A-Za-z0-9][A-Za-z0-9._-]{1,127}$")
+_ASSET_REF_RE = re.compile(r"^(?:(?:asset|stock|element)://)?[A-Za-z0-9][A-Za-z0-9._-]{1,127}$")
 _DNA_TOKEN_RE = re.compile(r"^\$dna\.[a-z0-9_]+(?:\.[a-z0-9_]+)+$")
 _HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -77,14 +82,24 @@ class CanvasBackground(BaseModel):
         raise ValueError("canvas.background.value must be a 6-digit hex or $dna.* token")
 
 
+class CanvasGuide(BaseModel):
+    axis: Literal["x", "y"]
+    position: float
+
+
 class SceneCanvas(BaseModel):
     width: int
     height: int
-    aspectRatio: Literal["1:1", "4:5", "9:16", "16:9", "1.91:1"]
+    aspectRatio: Literal["1:1", "4:5", "3:4", "9:16", "16:9", "1.91:1", "1.75:1", "21:9", "custom"]
     fps: float = 30.0
     durationMs: int = 0
     background: CanvasBackground
     safeZonePreset: str = "square_clean"
+    formatProfile: Optional[str] = None
+    gridEnabled: Optional[bool] = None
+    gridSize: Optional[int] = None
+    rulersEnabled: Optional[bool] = None
+    guides: Optional[List[CanvasGuide]] = None
 
     @field_validator("width", "height")
     @classmethod
@@ -202,14 +217,45 @@ class CropBox(BaseModel):
         return self
 
 
+class ShadowSpec(BaseModel):
+    enabled: bool = False
+    color: str = "#000000"
+    blur: float = 12.0
+    offsetX: float = 0.0
+    offsetY: float = 6.0
+
+
+class ChartDataSpec(BaseModel):
+    kind: Literal["bar", "line", "pie"] = "bar"
+    title: Optional[str] = None
+    labels: List[str] = Field(default_factory=list)
+    values: List[float] = Field(default_factory=list)
+    unit: Optional[str] = None
+
+
+class TableDataSpec(BaseModel):
+    headers: List[str] = Field(default_factory=list)
+    rows: List[List[str]] = Field(default_factory=list)
+    headerBg: Optional[str] = None
+    striped: bool = True
+
+
 class LayerStyle(BaseModel):
     fill: Optional[str] = None
+    stroke: Optional[str] = None
+    strokeWidth: Optional[float] = None
+    strokeDash: Optional[List[float]] = None
+    cornerRadius: Optional[float] = None
+    blendMode: Optional[Literal["normal", "multiply", "screen", "overlay", "darken", "lighten"]] = None
+    shadow: Optional[ShadowSpec] = None
+    patternFill: Optional[Literal["none", "dots", "stripes", "grid"]] = None
     fontFamily: Optional[str] = None
     fontSize: Optional[float] = None
     fontWeight: Optional[Union[str, int]] = None
     fontStyle: Optional[Literal["normal", "italic"]] = None
     letterSpacing: Optional[float] = None
     textDirection: Optional[Literal["ltr", "rtl"]] = None
+    textTransform: Optional[Literal["none", "uppercase", "lowercase", "capitalize"]] = None
     fontVariationSettings: Optional[str] = None
     fontLicense: Optional[str] = None
     lineHeight: Optional[float] = None
@@ -217,15 +263,15 @@ class LayerStyle(BaseModel):
     gradient: Optional[GradientSpec] = None
     clipMask: Optional[Literal["none", "rounded", "circle"]] = None
 
-    @field_validator("fill")
+    @field_validator("fill", "stroke")
     @classmethod
     def _validate_fill(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
             return value
         s = value.strip()
-        if _DNA_TOKEN_RE.match(s) or _HEX_COLOR_RE.match(s):
+        if not s or s.lower() == "none" or _DNA_TOKEN_RE.match(s) or _HEX_COLOR_RE.match(s):
             return s
-        raise ValueError(f"style.fill must be a 6-digit hex or $dna.* token, got '{value}'")
+        raise ValueError(f"style color must be a 6-digit hex, 'none', or $dna.* token, got '{value}'")
 
     @field_validator("fontSize")
     @classmethod
@@ -251,6 +297,15 @@ class LayerContent(BaseModel):
     clipStartMs: Optional[int] = None
     clipEndMs: Optional[int] = None
     cameraTrackId: Optional[str] = None
+    pathData: Optional[str] = None
+    shapeKind: Optional[Literal["rect", "polygon", "star", "line", "arrow", "path"]] = None
+    points: Optional[List[float]] = None
+    sides: Optional[int] = None
+    textOnPath: Optional[str] = None
+    qrPayload: Optional[str] = None
+    chartSpec: Optional[ChartDataSpec] = None
+    tableData: Optional[TableDataSpec] = None
+    styleTokenId: Optional[str] = None
 
     @field_validator("assetId")
     @classmethod
@@ -258,7 +313,8 @@ class LayerContent(BaseModel):
         if value is None:
             return None
         s = value.strip()
-        if not s or ".." in s or "/" in s.replace("asset://", "") or "\\" in s:
+        stripped = re.sub(r"^(?:asset|stock|element)://", "", s)
+        if not s or ".." in s or "/" in stripped or "\\" in s:
             raise ValueError("Malformed assetId reference")
         if not _ASSET_REF_RE.match(s):
             raise ValueError("Malformed assetId reference format")
@@ -301,6 +357,10 @@ class ScenePage(BaseModel):
     id: str = Field(..., min_length=1, max_length=128)
     name: str = Field(..., min_length=1, max_length=128)
     layers: List[SceneLayer] = Field(..., min_length=1)
+    notes: Optional[str] = None
+    layoutType: Optional[str] = None
+    theme: Optional[str] = None
+    background: Optional[CanvasBackground] = None
 
 
 class SceneProvenance(BaseModel):
@@ -313,7 +373,8 @@ class SceneProvenance(BaseModel):
 class AnimationKeyframe(BaseModel):
     timeMs: float = Field(ge=0.0)
     value: float
-    easing: Literal["linear", "easeIn", "easeOut", "easeInOut", "bounceOut"] = "easeInOut"
+    easing: Literal["linear", "easeIn", "easeOut", "easeInOut", "bounceOut", "cubicBezier"] = "easeInOut"
+    bezierPoints: Optional[List[float]] = None
 
 
 class AnimationTrack(BaseModel):

@@ -55,19 +55,10 @@ def _imports_dir() -> Path:
     return d
 
 
-def _validate_external_url(url: str) -> str:
-    parsed = urlparse(url)
-    if parsed.scheme not in ("https", "http"):
-        raise ValueError("Only http/https external URLs are permitted.")
-    host = (parsed.hostname or "").lower()
-    if (
-        host in ("localhost", "127.0.0.1", "0.0.0.0", "::1")
-        or host.startswith("169.254.")
-        or host.startswith("10.")
-        or host.startswith("192.168.")
-    ):
-        raise ValueError("Private/local network URLs are blocked.")
-    return url
+def _validate_external_url(url: str, *, resolve_dns: bool = False) -> str:
+    from engines.security.guards import validate_public_http_url
+
+    return validate_public_http_url(url, allow_localhost=False, require_https=False, resolve_dns=resolve_dns)
 
 
 def _safe_filename(name: str, fallback_ext: str = "") -> str:
@@ -138,10 +129,11 @@ class ExternalAssetService:
         commercial_only: bool = True,
         page: int = 1,
         page_size: int = 12,
+        workspace_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         q = (query or "").strip() or "studio"
         page_size = max(1, min(page_size, 24))
-        offline_mode = bool(self.registry.get_settings().get("offline_mode", False))
+        offline_mode = bool(self.registry.get_settings(workspace_id=workspace_id).get("offline_mode", False))
         results: List[Dict[str, Any]] = []
         source_status: Dict[str, Dict[str, Any]] = {}
 
@@ -173,16 +165,16 @@ class ExternalAssetService:
             source_status["iconify"] = ir["status"]
 
         if source in ("all", "unsplash") and asset_type in ("all", "image"):
-            u_key = self.registry.get_secret("unsplash")
+            u_key = self.registry.get_secret("unsplash", workspace_id=workspace_id)
             if not u_key:
                 source_status["unsplash"] = {"status": "not_configured", "count": 0, "message": "Configure UNSPLASH_ACCESS_KEY in Integrations."}
             else:
-                ur = await self._search_unsplash(q, u_key, page, page_size if asset_type == "image" else 6)
+                ur = await self._search_unsplash(q, u_key, page, page_size if asset_type == "image" else 6, workspace_id=workspace_id)
                 results.extend(ur["items"])
                 source_status["unsplash"] = ur["status"]
 
         if source in ("all", "pixabay") and asset_type in ("all", "image", "video"):
-            p_key = self.registry.get_secret("pixabay")
+            p_key = self.registry.get_secret("pixabay", workspace_id=workspace_id)
             if not p_key:
                 source_status["pixabay"] = {"status": "not_configured", "count": 0, "message": "Configure PIXABAY_API_KEY in Integrations."}
             else:
@@ -294,7 +286,14 @@ class ExternalAssetService:
         except Exception as exc:
             return {"items": [], "status": {"status": "error", "count": 0, "message": f"Iconify error: {type(exc).__name__}"}}
 
-    async def _search_unsplash(self, query: str, api_key: str, page: int, per_page: int) -> Dict[str, Any]:
+    async def _search_unsplash(
+        self,
+        query: str,
+        api_key: str,
+        page: int,
+        per_page: int,
+        workspace_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 r, _ = await request_with_bounded_retry(
@@ -311,6 +310,7 @@ class ExternalAssetService:
                 if rem is not None:
                     self.registry.vault.record_telemetry(
                         "unsplash",
+                        workspace_id=workspace_id,
                         success=True,
                         quota={"label": "Rate Limit", "used": f"{rem} left", "limit": r.headers.get("X-Ratelimit-Limit", "50/hr"), "cost": "$0.00"},
                     )
@@ -344,16 +344,30 @@ class ExternalAssetService:
         except Exception as exc:
             return {"items": [], "status": {"status": "error", "count": 0, "message": f"Unsplash error: {type(exc).__name__}"}}
 
-    async def trigger_unsplash_download(self, download_location: str) -> Dict[str, Any]:
+    async def trigger_unsplash_download(self, download_location: str, workspace_id: Optional[str] = None) -> Dict[str, Any]:
         """Fire Unsplash's required download-event tracking callback per Unsplash API guidelines."""
-        api_key = self.registry.get_secret("unsplash")
+        from engines.security.guards import safe_http_get, validate_public_http_url
+
+        api_key = self.registry.get_secret("unsplash", workspace_id=workspace_id)
         if not api_key:
             raise ValueError("Unsplash Access Key is not configured.")
-        parsed = urlparse(download_location)
-        if parsed.scheme != "https" or parsed.hostname != "api.unsplash.com":
-            raise ValueError("Invalid Unsplash download_location URL.")
+        validate_public_http_url(
+            download_location,
+            allow_localhost=False,
+            require_https=True,
+            allowed_hosts={"api.unsplash.com"},
+            resolve_dns=False,
+        )
         async with httpx.AsyncClient(timeout=8.0) as client:
-            r = await client.get(download_location, headers={"Authorization": f"Client-ID {api_key}", "Accept-Version": "v1"})
+            r = await safe_http_get(
+                client,
+                download_location,
+                headers={"Authorization": f"Client-ID {api_key}", "Accept-Version": "v1"},
+                allowed_hosts={"api.unsplash.com"},
+                require_https=True,
+                resolve_dns=False,
+                max_redirects=0,
+            )
             if r.status_code != 200:
                 raise RuntimeError(f"Unsplash download tracking failed with HTTP {r.status_code}")
             return {"tracked": True, "status_code": r.status_code, "url": r.json().get("url")}
@@ -431,29 +445,46 @@ class ExternalAssetService:
             return {"items": [], "error": f"Pixabay {kind} error: {type(exc).__name__}", "cached": False}
 
     async def import_asset_file(self, asset: Dict[str, Any], workspace_id: str = "default") -> Dict[str, Any]:
-        """Download a single authorized asset locally (fires Unsplash download tracking when applicable)."""
+        """Download a single authorized asset locally (SSRF-safe, SVG-sanitized, image-dimension checked)."""
+        from engines.security.guards import (
+            inspect_image_dimensions,
+            safe_http_get,
+            sanitize_svg_bytes,
+            validate_lottie_bytes,
+            validate_public_http_url,
+        )
+
         if asset.get("source") == "unsplash":
             dl_loc = asset.get("download_location") or (asset.get("metadata") or {}).get("download_location")
             if dl_loc:
                 try:
-                    await self.trigger_unsplash_download(str(dl_loc))
+                    await self.trigger_unsplash_download(str(dl_loc), workspace_id=workspace_id)
                 except Exception:
                     pass
 
         url = asset.get("download_url") or asset.get("preview_url")
         if not url:
             raise ValueError("Asset does not include a downloadable URL.")
-        _validate_external_url(url)
+        validate_public_http_url(url, allow_localhost=False, require_https=False, resolve_dns=True)
 
         safe_ws = re.sub(r"[^a-zA-Z0-9_-]+", "", workspace_id)[:40] or "default"
         dest_dir = _imports_dir() / safe_ws
         dest_dir.mkdir(parents=True, exist_ok=True)
 
-        async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
-            r = await client.get(url, headers={"User-Agent": "CreatorEngine/1.0"})
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            r = await safe_http_get(
+                client,
+                url,
+                headers={"User-Agent": "CreatorEngine/1.0"},
+                allow_localhost=False,
+                resolve_dns=True,
+                max_redirects=3,
+                max_bytes=_MAX_IMPORT_BYTES,
+            )
             if r.status_code != 200:
                 raise RuntimeError(f"Asset download failed with HTTP {r.status_code}")
-            if len(r.content) > _MAX_IMPORT_BYTES:
+            payload = r.content
+            if len(payload) > _MAX_IMPORT_BYTES:
                 raise ValueError("Asset exceeds 25 MB single-file import limit.")
             ctype = (r.headers.get("content-type") or "").split(";")[0].strip().lower()
             ext_map = {
@@ -467,18 +498,26 @@ class ExternalAssetService:
                 "video/mp4": ".mp4",
                 "application/json": ".json",
             }
-            parsed_ext = os.path.splitext(urlparse(url).path)[1]
+            parsed_ext = os.path.splitext(urlparse(url).path)[1].lower()
             ext = ext_map.get(ctype) or (parsed_ext if len(parsed_ext) <= 6 else ".bin")
+            if ext == ".svg" or ctype == "image/svg+xml":
+                payload = sanitize_svg_bytes(payload)
+                ctype = "image/svg+xml"
+            elif ext in (".png", ".jpg", ".jpeg", ".webp"):
+                inspect_image_dimensions(payload)
+            elif ext in (".json", ".lottie"):
+                validate_lottie_bytes(payload, filename=f"import{ext}")
+
             fname = _safe_filename(f"{asset.get('source', 'ext')}_{str(asset.get('title', 'asset'))[:40]}_{uuid.uuid4().hex[:6]}", ext)
             out_path = dest_dir / fname
-            out_path.write_bytes(r.content)
+            out_path.write_bytes(payload)
 
             return {
                 "id": uuid.uuid4().hex,
                 "workspace_id": safe_ws,
                 "file_name": fname,
                 "mime_type": ctype or "application/octet-stream",
-                "file_size_bytes": len(r.content),
+                "file_size_bytes": len(payload),
                 "local_path": str(out_path.resolve()),
                 "source": asset.get("source"),
                 "license": asset.get("license"),

@@ -196,6 +196,69 @@ STOCK_CATALOG: List[Dict[str, Any]] = [
         "license": "Original Clean-Room CC0 (UniEraX)",
         "tags": ["icon", "logo", "monogram", "svg"],
     },
+    {
+        "id": "stk_sticker_spark",
+        "title": "Atelier Spark Burst Sticker",
+        "kind": "svg",
+        "category": "Stickers",
+        "mime_type": "image/svg+xml",
+        "file_name": "stock_sticker_spark.svg",
+        "width": 256,
+        "height": 256,
+        "aspect_ratio": "1:1",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["sticker", "spark", "accent", "vector"],
+    },
+    {
+        "id": "stk_mockup_phone",
+        "title": "Minimalist Mobile Device Mockup",
+        "kind": "svg",
+        "category": "Mockups",
+        "mime_type": "image/svg+xml",
+        "file_name": "stock_mockup_phone.svg",
+        "width": 540,
+        "height": 960,
+        "aspect_ratio": "9:16",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["mockup", "phone", "frame", "device"],
+    },
+    {
+        "id": "stk_shape_wave",
+        "title": "Organic Section Wave Divider",
+        "kind": "svg",
+        "category": "Shapes",
+        "mime_type": "image/svg+xml",
+        "file_name": "stock_shape_wave.svg",
+        "width": 1200,
+        "height": 240,
+        "aspect_ratio": "custom",
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["shape", "wave", "pattern", "divider"],
+    },
+    {
+        "id": "stk_audio_click",
+        "title": "UI Focus Soft Click (0.3s)",
+        "kind": "audio",
+        "category": "SFX",
+        "mime_type": "audio/wav",
+        "file_name": "stock_ui_click.wav",
+        "duration_seconds": 0.35,
+        "sample_rate": 44100,
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["sfx", "click", "ui", "clean"],
+    },
+    {
+        "id": "stk_audio_lofi_pulse",
+        "title": "Warm Rhodes Pulse Loop (4.0s)",
+        "kind": "audio",
+        "category": "Music Stems",
+        "mime_type": "audio/wav",
+        "file_name": "stock_rhodes_pulse.wav",
+        "duration_seconds": 4.0,
+        "sample_rate": 44100,
+        "license": "Original Clean-Room CC0 (UniEraX)",
+        "tags": ["music", "warm", "loop", "ambient"],
+    },
 ]
 
 _STOCK_BY_ID: Dict[str, Dict[str, Any]] = {item["id"]: item for item in STOCK_CATALOG}
@@ -333,6 +396,27 @@ def _render_stock_svg(stock_id: str, out_path: Path) -> bytes:
             '<text x="128" y="162" text-anchor="middle" fill="#FAF8F4" font-family="Georgia, serif" font-size="112" font-weight="700">A</text>'
             "</svg>"
         )
+    elif stock_id == "stk_sticker_spark":
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">'
+            '<path d="M128 16L156 100L240 128L156 156L128 240L100 156L16 128L100 100Z" fill="#0057FF" stroke="#00C8E8" stroke-width="6"/>'
+            '<circle cx="128" cy="128" r="22" fill="#FFFFFF"/>'
+            "</svg>"
+        )
+    elif stock_id == "stk_mockup_phone":
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960">'
+            '<rect x="24" y="24" width="492" height="912" rx="64" fill="#111827" stroke="#334155" stroke-width="8"/>'
+            '<rect x="44" y="52" width="452" height="856" rx="46" fill="#0F172A"/>'
+            '<rect x="195" y="68" width="150" height="24" rx="12" fill="#020617"/>'
+            "</svg>"
+        )
+    elif stock_id == "stk_shape_wave":
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240">'
+            '<path d="M0 140C240 40 480 220 720 120C960 20 1100 160 1200 100V240H0Z" fill="#0057FF" fill-opacity="0.88"/>'
+            "</svg>"
+        )
     else:
         svg = (
             '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="80" viewBox="0 0 960 80">'
@@ -370,6 +454,18 @@ def _render_stock_wav(stock_id: str, out_path: Path) -> bytes:
         t2 = np.maximum(0.0, t - 0.16)
         note2 = np.where(t >= 0.16, np.sin(2.0 * math.pi * 783.99 * t2) * np.exp(-t2 * 3.8), 0.0)
         wave_mono = np.clip((note1 * 0.45 + note2 * 0.55), -0.95, 0.95)
+    elif stock_id == "stk_audio_click":
+        wave_mono = np.clip(np.sin(2.0 * math.pi * 1240.0 * t) * np.exp(-t * 42.0) * 0.75, -0.95, 0.95)
+    elif stock_id == "stk_audio_lofi_pulse":
+        pulse = 0.5 + 0.5 * np.sin(2.0 * math.pi * 1.5 * t)
+        chord = (
+            0.30 * np.sin(2.0 * math.pi * 174.61 * t)
+            + 0.25 * np.sin(2.0 * math.pi * 220.00 * t)
+            + 0.20 * np.sin(2.0 * math.pi * 261.63 * t)
+            + 0.18 * np.sin(2.0 * math.pi * 329.63 * t)
+        )
+        env = np.minimum(1.0, t / 0.25) * np.minimum(1.0, (dur - t) / 0.35)
+        wave_mono = np.clip(chord * (0.45 + 0.55 * pulse) * env * 0.65, -0.95, 0.95)
     else:
         # Sub-bass frequency sweep riser (55 Hz -> 220 Hz) with crescendo
         inst_freq = 55.0 + 165.0 * ((t / dur) ** 1.6)

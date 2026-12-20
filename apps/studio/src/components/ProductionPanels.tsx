@@ -8,13 +8,11 @@ import { TWELVE_INDUSTRY_BRANDS } from "./IndustryEcosystemData";
 import { InspectorTabs, WorkspaceHeaderBar } from "./WorkspaceFramework";
 import { StudioThreeColumnDock } from "./StudioThreeColumnDock";
 
+import { sanitizeRenderedHtml } from "../utils/security";
+
 function renderSafeMarkdownHtml(markdownText: string): string {
   const rawHtml = marked.parse(markdownText || "", { async: false }) as string;
-  return rawHtml
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<(iframe|object|embed|style)[\s\S]*?>[\s\S]*?<\/\1>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/\son\w+='[^']*'/gi, "");
+  return sanitizeRenderedHtml(rawHtml);
 }
 
 function downloadTextArtifact(filename: string, content: string, mime: string): void {
@@ -758,6 +756,22 @@ export function AudioStudioPanel({
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(3);
   const [busy, setBusy] = useState(false);
+  const [audioDragHover, setAudioDragHover] = useState(false);
+
+  const uploadDroppedAudio = async (file: File) => {
+    if (!file || !workspaceId) return;
+    setBusy(true);
+    try {
+      const up = await client.uploadCreativeAsset(workspaceId, file, projectId || undefined);
+      await onRefreshAssets();
+      setSelectedAssetId(up.data.id);
+      onNotify(`Loaded audio stem "${file.name}" into WaveSurfer Deck.`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (initialAssetId) setSelectedAssetId(initialAssetId);
@@ -822,8 +836,22 @@ export function AudioStudioPanel({
         onOpenExport={selectedAssetId ? handleAudioProcess : undefined}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 16, alignItems: "start" }}>
-        <div className="ce-card" style={{ display: "grid", gap: 14 }}>
+      <div className="ce-studio-split">
+        <div
+          className={`ce-card ${audioDragHover ? "ce-dropzone-active" : ""}`}
+          style={{ display: "grid", gap: 14 }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setAudioDragHover(true);
+          }}
+          onDragLeave={() => setAudioDragHover(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setAudioDragHover(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f) void uploadDroppedAudio(f);
+          }}
+        >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <strong style={{ fontSize: 13.5 }}>Waveform Deck &amp; Microphone Capture</strong>
             <select className="ce-select" style={{ maxWidth: 280 }} value={selectedAssetId} onChange={(e) => setSelectedAssetId(e.target.value)}>

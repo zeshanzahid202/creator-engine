@@ -31,7 +31,12 @@ import { CreatorEngineClient } from "@creator-engine/sdk";
 import { getDesktopBridge } from "./desktopBridge";
 import { GlobalCommandPalette } from "./components/GlobalCommandPalette";
 import { RenderQueueDrawer, type RenderQueueEntry } from "./components/RenderQueueDrawer";
-import { KeyboardShortcutsModal, StudioSettingsModal } from "./components/WorkspaceFramework";
+import {
+  ContextualMenu,
+  KeyboardShortcutsModal,
+  LoadingSkeletonBlock,
+  StudioSettingsModal,
+} from "./components/WorkspaceFramework";
 import type { IndustryBrandKitSpec } from "./components/IndustryEcosystemData";
 
 const ProjectLauncherHome = lazy(() =>
@@ -144,6 +149,7 @@ export function App(): React.ReactElement {
 
   const [tab, setTab] = useState<StudioTab>("overview");
   const [notice, setNotice] = useState<{ msg: string; isError: boolean } | null>(null);
+  const [toasts, setToasts] = useState<Array<{ id: string; msg: string; isError: boolean }>>([]);
 
   const [health, setHealth] = useState<Record<string, unknown> | null>(null);
   const [aiStatus, setAiStatus] = useState<Record<string, Record<string, unknown>> | null>(null);
@@ -176,6 +182,11 @@ export function App(): React.ReactElement {
 
   const notify = (msg: string, isError = false) => {
     setNotice({ msg, isError });
+    const toastId = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id: toastId, msg, isError }, ...prev.slice(0, 3)]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== toastId));
+    }, 4800);
   };
 
   const selectTab = (nextTab: StudioTab) => {
@@ -584,8 +595,13 @@ export function App(): React.ReactElement {
     },
   ];
 
+  const atelierSurface = tab === "overview" || tab === "assets" ? "expression" : "precision";
+
   return (
-    <div className={`ce-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+    <div
+      className={`ce-shell ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}
+      data-atelier-surface={atelierSurface}
+    >
       <aside className="ce-sidebar">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
           {!sidebarCollapsed && (
@@ -694,6 +710,9 @@ export function App(): React.ReactElement {
           </div>
 
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="ce-badge ce-mono" title="Active ATELIER structural surface mode">
+              {atelierSurface === "expression" ? "ATELIER · Expression" : "ATELIER · Precision"}
+            </span>
             <button
               type="button"
               className="ce-btn ce-btn-primary"
@@ -722,34 +741,34 @@ export function App(): React.ReactElement {
             >
               <Layers size={14} /> Queue ({renderQueue.length})
             </button>
-            <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Ctrl+K">
+            <button type="button" className="ce-btn" onClick={() => setPaletteOpen(true)} title="Command Palette (Ctrl+K)" aria-label="Open Command Palette">
               Command (Ctrl+K)
             </button>
-            <button type="button" className="ce-btn" onClick={() => setShortcutsOpen(true)} title="Keyboard Shortcuts (Ctrl+/)">
+            <ContextualMenu
+              label="Actions"
+              items={[
+                { id: "refresh", label: "Refresh Active Workspace", onSelect: () => { void hydrateWorkspaceData(activeWorkspaceId); notify("Workspace refreshed."); } },
+                { id: "shortcuts", label: "Keyboard Shortcuts", shortcut: "Ctrl+/", onSelect: () => setShortcutsOpen(true) },
+                { id: "settings", label: "Studio & Desktop Settings", onSelect: () => setSettingsOpen(true) },
+                { id: "motion", label: reducedMotion ? "Enable Standard Motion" : "Enable Reduced Motion", onSelect: () => setReducedMotion((v) => !v) },
+                ...(desktopBridge ? [{ id: "save-snap", label: "Save Local .ceproj Snapshot", shortcut: "Ctrl+S", onSelect: () => { void handleDesktopSaveProject(true); } }] : []),
+                { id: "logout", label: "Sign Out Workspace", danger: true, onSelect: handleLogout },
+              ]}
+            />
+            <button type="button" className="ce-btn" onClick={() => setShortcutsOpen(true)} title="Keyboard Shortcuts (Ctrl+/)" aria-label="Keyboard Shortcuts">
               <Keyboard size={14} />
             </button>
-            <button type="button" className="ce-btn" onClick={() => setSettingsOpen(true)} title="Studio Settings">
+            <button type="button" className="ce-btn" onClick={() => setSettingsOpen(true)} title="Studio Settings" aria-label="Studio Settings">
               <Settings size={14} />
             </button>
-            <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
+            <button type="button" className="ce-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))} aria-label="Toggle Theme">
               <SunMoon size={14} /> {theme === "dark" ? "Light Theme" : "Dark Theme"}
-            </button>
-            <button type="button" className="ce-btn" onClick={handleLogout}>
-              Logout
             </button>
           </div>
         </header>
 
         <main className="ce-content">
-          {notice && (
-            <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <span>{notice.msg}</span>
-              <button type="button" className="ce-btn" style={{ padding: "2px 8px", fontSize: 11 }} onClick={() => setNotice(null)} aria-label="Dismiss notification">
-                ×
-              </button>
-            </div>
-          )}
-          <Suspense fallback={<div className="ce-card"><div className="ce-skeleton" style={{ height: 140 }} /></div>}>
+          <Suspense fallback={<LoadingSkeletonBlock lines={4} height={180} />}>
 
           {tab === "overview" && (
             <ProjectLauncherHome
@@ -982,6 +1001,21 @@ export function App(): React.ReactElement {
             items={renderQueue}
             exportFolder={desktopExportDir}
             onSelectExportFolder={desktopBridge ? handleSelectExportFolder : undefined}
+            onDownloadItem={async (item) => {
+              if (!item.downloadUrl) return;
+              try {
+                const blob = await client.fetchBinary(item.downloadUrl);
+                const href = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = href;
+                a.download = item.label || `export.${item.format || "bin"}`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(href), 1000);
+                notify(`Downloaded "${item.label}".`);
+              } catch (err) {
+                notify((err as Error).message, true);
+              }
+            }}
           />
 
           <StudioSettingsModal
@@ -1025,6 +1059,25 @@ export function App(): React.ReactElement {
               onNotify={notify}
             />
           </Suspense>
+
+          {toasts.length > 0 && (
+            <aside className="ce-toast-stack" role="status" aria-live="polite" aria-label="Workspace Notifications">
+              {toasts.map((t) => (
+                <div key={t.id} className={`ce-toast ${t.isError ? "ce-toast-err" : "ce-toast-ok"}`}>
+                  <span style={{ lineHeight: 1.4 }}>{t.msg}</span>
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ padding: "2px 7px", fontSize: 11, flexShrink: 0 }}
+                    onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
+                    aria-label="Dismiss notification"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </aside>
+          )}
         </main>
       </div>
     </div>

@@ -464,6 +464,9 @@ class BatchClipExportRequest(BaseModel):
     media_asset_id: str
     clips: List[ClipBatchItem] = Field(..., min_length=1, max_length=12)
     captions_srt: Optional[str] = None
+    reframe_mode: str = "fit"  # fit | active
+    burn_captions: bool = False
+    caption_preset: str = "viral_karaoke"
 
 
 @router.post("/inspect-scenes", summary="Inspect Video Duration, Scenes & Honest Transcription Readiness")
@@ -488,7 +491,7 @@ async def inspect_video_for_clipping(
     dur = float(probed.get("format", {}).get("duration") or asset.duration_seconds or 2.0)
     scenes = await detect_scenes(safe_path, max_duration=dur)
 
-    # Honest Faster-Whisper check: NEVER generate fake speech transcripts when offline weights unavailable
+    # Real offline Faster-Whisper execution when cached weights are available; never fabricates transcripts
     transcript_status = "skipped"
     transcript_segments: List[Dict[str, Any]] = []
     transcript_note = "Transcription skipped."
@@ -496,11 +499,34 @@ async def inspect_video_for_clipping(
         try:
             eng = TranscriptionEngine()
             diag = eng.diagnostics() if hasattr(eng, "diagnostics") else {}
-            transcript_note = (
-                "Faster-Whisper model check only: zero cached speech model/audio stream or offline weights absent; "
-                "manual subtitle editing remains active cleanly (never fakes transcripts)."
-            )
-            transcript_status = "unavailable_offline" if not diag.get("model_cached") else "ready"
+            if not diag.get("offline_ready"):
+                transcript_status = "unavailable_offline"
+                transcript_note = (
+                    "Offline Faster-Whisper weights absent in cache; "
+                    "manual subtitle editing remains active cleanly (never fakes transcripts)."
+                )
+            else:
+                try:
+                    t_res = await eng.transcribe_video(safe_path, max_duration=dur, word_timestamps=True)
+                    raw_segs = t_res.get("segments") or []
+                    transcript_segments = [
+                        {
+                            "start": float(s.get("start", 0.0)),
+                            "end": float(s.get("end", 0.0)),
+                            "text": str(s.get("text", "")).strip(),
+                            "words": s.get("words") or [],
+                        }
+                        for s in raw_segs
+                        if str(s.get("text", "")).strip()
+                    ]
+                    transcript_status = "ready"
+                    transcript_note = (
+                        f"Offline Faster-Whisper ({t_res.get('language', 'en')}, model={diag.get('cached_models')}) "
+                        f"transcribed {len(transcript_segments)} segment(s)."
+                    )
+                except Exception as t_exc:
+                    transcript_status = "unavailable_offline"
+                    transcript_note = f"Transcription unavailable cleanly: {t_exc}"
         except Exception as exc:
             transcript_status = "unavailable_offline"
             transcript_note = f"Speech recognition unavailable cleanly: {exc}"
@@ -544,6 +570,15 @@ async def batch_export_sliced_clips(
     zip_name = f"clips_batch_{batch_tag}.zip"
     zip_path = resolve_safe_storage_path(out_dir, zip_name)
 
+    from engines.captions.ass_generator import (
+        parse_srt_to_segments,
+        segments_to_ass,
+        segments_to_srt,
+        slice_segments_window,
+    )
+
+    parsed_segs = parse_srt_to_segments(req.captions_srt or "")
+
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for idx, clip_item in enumerate(req.clips, start=1):
             if clip_item.end_sec <= clip_item.start_sec:
@@ -551,11 +586,19 @@ async def batch_export_sliced_clips(
             safe_title = sanitize_filename(clip_item.title, default=f"clip_{idx}")[:36]
             clip_fname = f"{idx:02d}_{safe_title}_{clip_item.aspect_ratio.replace(':', 'x')}.webm"
             clip_out = resolve_safe_storage_path(out_dir, f"{batch_tag}_{clip_fname}")
+            clip_sub_srt: Optional[str] = None
+            if req.burn_captions and parsed_segs:
+                window_segs = slice_segments_window(parsed_segs, clip_item.start_sec, clip_item.end_sec)
+                if window_segs:
+                    clip_sub_srt = segments_to_srt(window_segs)
             res = await compose_video_timeline(
                 clips=[{"path": src_path, "start_sec": clip_item.start_sec, "end_sec": clip_item.end_sec}],
                 output_path=clip_out,
                 aspect_ratio=clip_item.aspect_ratio,
                 overlay_text=clip_item.overlay_text,
+                reframe_mode=req.reframe_mode,
+                subtitle_srt=clip_sub_srt,
+                caption_preset=req.caption_preset,
             )
             zf.write(clip_out, arcname=clip_fname)
             exported_files.append({
@@ -564,9 +607,16 @@ async def batch_export_sliced_clips(
                 "duration_sec": round(clip_item.end_sec - clip_item.start_sec, 2),
                 "file_name": clip_fname,
                 "file_size_bytes": res["file_size_bytes"],
+                "reframe_mode": req.reframe_mode,
+                "subtitles_burned": bool(clip_sub_srt),
             })
         if req.captions_srt and req.captions_srt.strip():
             zf.writestr("captions.srt", req.captions_srt.strip() + "\n")
+            if parsed_segs:
+                zf.writestr(
+                    "captions.ass",
+                    segments_to_ass(parsed_segs, preset=req.caption_preset),
+                )
 
     from app.core.dependencies import resolve_workspace_project_id
     exp_id = str(uuid.uuid4())

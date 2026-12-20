@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 import {
   Activity,
+  Archive,
   Bot,
   CalendarClock,
   CheckSquare,
+  Copy,
   Download,
+  Edit3,
   Film,
   FolderOpen,
   Image as ImageIcon,
@@ -15,11 +18,13 @@ import {
   PenTool,
   Plus,
   Rocket,
+  RotateCcw,
   Save,
   Scissors,
   Search,
   Settings,
   Sparkles,
+  Trash2,
   Video,
   WifiOff,
   Workflow,
@@ -66,7 +71,17 @@ export function ProjectLauncherHome({
   recentFiles = [],
   onOpenRecentFile,
   onOpenProjectFile,
+  onImportProjectFile,
   onSaveProjectSnapshot,
+  onRenameProject,
+  onDuplicateProject,
+  onArchiveProject,
+  onRestoreProject,
+  onDeleteProject,
+  onExportProject,
+  recoveryCandidate,
+  onRestoreRecovery,
+  onDismissRecovery,
   onLaunchTab,
   onOpenAssistant,
   onOpenRenderQueue,
@@ -94,7 +109,17 @@ export function ProjectLauncherHome({
   recentFiles?: RecentDesktopFile[];
   onOpenRecentFile?: (filePath: string) => void;
   onOpenProjectFile?: () => void;
+  onImportProjectFile?: (file: File) => Promise<void> | void;
   onSaveProjectSnapshot?: () => void;
+  onRenameProject?: (projectId: string, nextTitle: string) => Promise<void> | void;
+  onDuplicateProject?: (projectId: string) => Promise<void> | void;
+  onArchiveProject?: (projectId: string) => Promise<void> | void;
+  onRestoreProject?: (projectId: string) => Promise<void> | void;
+  onDeleteProject?: (projectId: string) => Promise<void> | void;
+  onExportProject?: (projectId: string, format: "ceproj" | "zip") => Promise<void> | void;
+  recoveryCandidate?: { savedAt?: string; activeProjectId?: string; tab?: string; projectTitle?: string } | null;
+  onRestoreRecovery?: () => void;
+  onDismissRecovery?: () => void;
   onLaunchTab: (tab: string) => void;
   onOpenAssistant: () => void;
   onOpenRenderQueue?: () => void;
@@ -103,8 +128,19 @@ export function ProjectLauncherHome({
   onLaunchIndustryTemplate?: (spec: IndustryBrandKitSpec) => Promise<void> | void;
 }): React.ReactElement {
   const [selectedIndustry, setSelectedIndustry] = useState<string>("all");
-  const activeProj = projects.find((p) => p.id === activeProjectId) || projects[0];
-  const filteredProjects = projects.filter((p) => p.title.toLowerCase().includes(projectSearch.toLowerCase()));
+  const [statusFilter, setStatusFilter] = useState<"active" | "archived" | "all">("active");
+  const [renamingId, setRenamingId] = useState<string>("");
+  const [renameDraft, setRenameDraft] = useState<string>("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string>("");
+
+  const activeProj = projects.find((p) => p.id === activeProjectId) || projects.find((p) => p.status !== "archived") || projects[0];
+  const filteredProjects = projects.filter((p) => {
+    const matchesSearch = p.title.toLowerCase().includes(projectSearch.toLowerCase());
+    if (!matchesSearch) return false;
+    if (statusFilter === "archived") return p.status === "archived";
+    if (statusFilter === "active") return p.status !== "archived";
+    return true;
+  });
 
   const studioGroups: Array<{ group: string; items: Array<{ id: string; title: string; desc: string; icon: React.ReactNode }> }> = [
     {
@@ -190,16 +226,30 @@ export function ProjectLauncherHome({
                 <Layers size={14} /> Render Queue ({renderQueueCount})
               </button>
             )}
-            {hasDesktopBridge && onOpenProjectFile && (
+            {hasDesktopBridge && onOpenProjectFile ? (
               <button type="button" className="ce-btn" onClick={onOpenProjectFile}>
                 <FolderOpen size={14} /> Open .ceproj
               </button>
-            )}
-            {hasDesktopBridge && onSaveProjectSnapshot && (
+            ) : onImportProjectFile ? (
+              <label className="ce-btn" style={{ cursor: "pointer" }}>
+                <FolderOpen size={14} /> Import .ceproj
+                <input
+                  type="file"
+                  accept=".ceproj,.json"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void onImportProjectFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            ) : null}
+            {onSaveProjectSnapshot ? (
               <button type="button" className="ce-btn" onClick={onSaveProjectSnapshot}>
-                <Save size={14} /> Save Snapshot
+                <Save size={14} /> {hasDesktopBridge ? "Save Snapshot" : "Export .ceproj"}
               </button>
-            )}
+            ) : null}
             {onOpenSettings && (
               <button type="button" className="ce-btn" onClick={onOpenSettings}>
                 <Settings size={14} /> Settings
@@ -262,12 +312,47 @@ export function ProjectLauncherHome({
         </div>
       </section>
 
+      {recoveryCandidate && onRestoreRecovery && (
+        <div
+          className="ce-banner-ok"
+          style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}
+        >
+          <span style={{ fontSize: 12.5 }}>
+            <strong>Autosave Recovery Available:</strong> Resume previous session
+            {recoveryCandidate.projectTitle ? ` "${recoveryCandidate.projectTitle}"` : ""}
+            {recoveryCandidate.savedAt ? ` (saved ${new Date(recoveryCandidate.savedAt).toLocaleString()})` : ""}.
+          </span>
+          <div style={{ display: "flex", gap: 6 }}>
+            <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "4px 10px", fontSize: 11.5 }} onClick={onRestoreRecovery}>
+              <RotateCcw size={12} /> Restore Session
+            </button>
+            {onDismissRecovery && (
+              <button type="button" className="ce-btn" style={{ padding: "4px 10px", fontSize: 11.5 }} onClick={onDismissRecovery}>
+                Dismiss
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Projects, Recent Files & Runtime Connections */}
       <div className="ce-grid-2">
         <form className="ce-card" onSubmit={onCreateProject} style={{ display: "grid", gap: 10, alignContent: "start" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Projects &amp; Recent Snapshots ({projects.length})</h2>
-            <span className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>SQLite + .ceproj</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Projects &amp; Lifecycle ({filteredProjects.length})</h2>
+            <div style={{ display: "flex", gap: 4 }}>
+              {(["active", "archived", "all"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  className={statusFilter === st ? "ce-btn ce-btn-primary" : "ce-btn"}
+                  style={{ padding: "2px 8px", fontSize: 10.5, textTransform: "capitalize" }}
+                  onClick={() => setStatusFilter(st)}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <input
@@ -291,17 +376,158 @@ export function ProjectLauncherHome({
             />
             <Search size={14} style={{ position: "absolute", left: 10, top: 10, color: "var(--ce-muted)", pointerEvents: "none" }} />
           </div>
-          <div style={{ display: "grid", gap: 6, maxHeight: 165, overflowY: "auto" }}>
+          <div style={{ display: "grid", gap: 6, maxHeight: 190, overflowY: "auto" }}>
             {filteredProjects.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`ce-nav-btn ${activeProjectId === p.id ? "active" : ""}`}
-                onClick={() => onSelectProject(p.id)}
-              >
-                <span>{p.title}</span>
-                <span className="ce-mono" style={{ fontSize: 11 }}>{p.status}</span>
-              </button>
+              <div key={p.id} style={{ display: "grid", gap: 4 }}>
+                <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    className={`ce-nav-btn ${activeProjectId === p.id ? "active" : ""}`}
+                    style={{ flex: 1 }}
+                    onClick={() => onSelectProject(p.id)}
+                  >
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
+                    <span className="ce-mono" style={{ fontSize: 11 }}>{p.status}</span>
+                  </button>
+                </div>
+                {activeProjectId === p.id && (
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap", padding: "4px 6px", borderRadius: 6, background: "var(--ce-elevated)" }}>
+                    {renamingId === p.id ? (
+                      <div style={{ display: "flex", gap: 4, width: "100%" }}>
+                        <input
+                          className="ce-input"
+                          style={{ flex: 1, padding: "3px 6px", fontSize: 11 }}
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          aria-label="Rename project title"
+                        />
+                        <button
+                          type="button"
+                          className="ce-btn ce-btn-primary"
+                          style={{ padding: "3px 8px", fontSize: 10.5 }}
+                          onClick={async () => {
+                            if (renameDraft.trim() && onRenameProject) {
+                              await onRenameProject(p.id, renameDraft.trim());
+                            }
+                            setRenamingId("");
+                          }}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "3px 8px", fontSize: 10.5 }}
+                          onClick={() => setRenamingId("")}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        {onRenameProject && (
+                          <button
+                            type="button"
+                            className="ce-btn"
+                            style={{ padding: "2px 7px", fontSize: 10.5 }}
+                            onClick={() => {
+                              setRenamingId(p.id);
+                              setRenameDraft(p.title);
+                              setConfirmDeleteId("");
+                            }}
+                          >
+                            <Edit3 size={11} /> Rename
+                          </button>
+                        )}
+                        {onDuplicateProject && (
+                          <button
+                            type="button"
+                            className="ce-btn"
+                            style={{ padding: "2px 7px", fontSize: 10.5 }}
+                            onClick={() => void onDuplicateProject(p.id)}
+                          >
+                            <Copy size={11} /> Duplicate
+                          </button>
+                        )}
+                        {p.status !== "archived" && onArchiveProject && (
+                          <button
+                            type="button"
+                            className="ce-btn"
+                            style={{ padding: "2px 7px", fontSize: 10.5 }}
+                            onClick={() => void onArchiveProject(p.id)}
+                          >
+                            <Archive size={11} /> Archive
+                          </button>
+                        )}
+                        {p.status === "archived" && onRestoreProject && (
+                          <button
+                            type="button"
+                            className="ce-btn ce-btn-primary"
+                            style={{ padding: "2px 7px", fontSize: 10.5 }}
+                            onClick={() => void onRestoreProject(p.id)}
+                          >
+                            <RotateCcw size={11} /> Restore
+                          </button>
+                        )}
+                        {onExportProject && (
+                          <>
+                            <button
+                              type="button"
+                              className="ce-btn"
+                              style={{ padding: "2px 7px", fontSize: 10.5 }}
+                              onClick={() => void onExportProject(p.id, "ceproj")}
+                            >
+                              <Download size={11} /> .ceproj
+                            </button>
+                            <button
+                              type="button"
+                              className="ce-btn"
+                              style={{ padding: "2px 7px", fontSize: 10.5 }}
+                              onClick={() => void onExportProject(p.id, "zip")}
+                            >
+                              <Download size={11} /> .zip
+                            </button>
+                          </>
+                        )}
+                        {onDeleteProject && (
+                          confirmDeleteId === p.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="ce-btn ce-btn-danger"
+                                style={{ padding: "2px 7px", fontSize: 10.5 }}
+                                onClick={async () => {
+                                  await onDeleteProject(p.id);
+                                  setConfirmDeleteId("");
+                                }}
+                              >
+                                Confirm Delete
+                              </button>
+                              <button
+                                type="button"
+                                className="ce-btn"
+                                style={{ padding: "2px 7px", fontSize: 10.5 }}
+                                onClick={() => setConfirmDeleteId("")}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="ce-btn"
+                              style={{ padding: "2px 7px", fontSize: 10.5 }}
+                              onClick={() => setConfirmDeleteId(p.id)}
+                            >
+                              <Trash2 size={11} /> Delete
+                            </button>
+                          )
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
 
@@ -376,16 +602,8 @@ export function ProjectLauncherHome({
               <button
                 key={st.id}
                 type="button"
-                className="ce-card"
+                className="ce-card ce-launcher-card"
                 onClick={() => onLaunchTab(st.id)}
-                style={{
-                  textAlign: "left",
-                  cursor: "pointer",
-                  padding: 14,
-                  display: "grid",
-                  gap: 6,
-                  transition: "border-color 140ms ease, transform 140ms ease",
-                }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "var(--ce-accent)" }}>
                   {st.icon}

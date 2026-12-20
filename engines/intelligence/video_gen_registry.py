@@ -72,13 +72,24 @@ async def get_video_gen_provider_status() -> Dict[str, Any]:
         comfy_live = False
 
     providers = []
+    # Also resolve operator keys stored encrypted in CredentialVault (e.g. gemini)
+    vault_keys: Dict[str, str] = {}
+    try:
+        from engines.intelligence.provider_registry import external_provider_registry
+        gem_secret = external_provider_registry.get_secret("gemini")
+        if gem_secret:
+            vault_keys["GEMINI_API_KEY"] = gem_secret
+    except Exception:
+        pass
+
     for spec in VIDEO_PROVIDER_CATALOG:
         pid = spec["id"]
         if pid == "comfyui_local":
             configured = bool(os.getenv("COMFYUI_BASE_URL", "").strip()) or comfy_live
             available = comfy_live
         else:
-            configured = _valid_key(os.getenv(spec["env_var"], ""))
+            env_val = os.getenv(spec["env_var"], "") or vault_keys.get(spec["env_var"], "")
+            configured = _valid_key(env_val)
             available = configured
         providers.append({
             **spec,

@@ -56,12 +56,18 @@
   html {
     scroll-behavior: auto;
   }
+  *,
   .ce-reveal,
   .ce-magnetic-btn {
     animation: none !important;
     transition: none !important;
     transform: none !important;
   }
+}
+
+:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
 }
 
 /* Custom ATELIER Graphite & Ivory Scrollbar */

@@ -114,6 +114,14 @@ def classify_provider_error(exc: Exception) -> str:
 
 def configure_provider_runtime(updates: Dict[str, Any]) -> Dict[str, Any]:
     """Update session-only AI provider settings without writing credentials to disk or returning raw keys."""
+    from engines.security.guards import validate_public_http_url
+
+    for url_field, allow_local in (("ollama_base_url", True), ("byok_base_url", False)):
+        if url_field in updates and updates[url_field] is not None:
+            raw_u = str(updates[url_field]).strip().rstrip("/")
+            if raw_u:
+                validate_public_http_url(raw_u, allow_localhost=allow_local, resolve_dns=False)
+
     for field in (
         "ollama_base_url",
         "ollama_model",
@@ -174,8 +182,10 @@ async def get_ai_provider_status() -> Dict[str, Any]:
         v_settings = reg.get_settings()
         vault_bridge = {
             "offline_mode": bool(v_settings.get("offline_mode", False)),
+            "local_only_mode": bool(v_settings.get("local_only_mode", False)),
             "free_only_mode": bool(v_settings.get("free_only_mode", True)),
             "ai_fallback_order": list(v_settings.get("ai_fallback_order", [])),
+            "quota_limits": dict(v_settings.get("quota_limits") or {}),
             "configured_providers": [
                 pid
                 for pid in ("ollama", "groq", "gemini", "openrouter", "huggingface")
@@ -498,6 +508,8 @@ async def generate_structured_copy(
             )
         raise
     except Exception as exc:
+        from engines.security.guards import redact_secrets
+
         if allow_deterministic_fallback:
             return _build_deterministic_copy(
                 topic=clean_topic,
@@ -510,7 +522,7 @@ async def generate_structured_copy(
                 fallback_used=True,
             )
         raise AIProviderUnavailableError(
-            f"AI provider ({req_mode}) request failed: {exc}",
+            f"AI provider ({req_mode}) request failed: {redact_secrets(exc)}",
             error_class=classify_provider_error(exc),
         ) from exc
 
@@ -547,6 +559,8 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                     "detail": f"Connected to {base}; {len(models)} local model(s) ready." if models else f"Ollama reachable at {base}, but no models pulled yet.",
                 }
         except Exception as exc:
+            from engines.security.guards import redact_secrets
+
             return {
                 "provider": "ollama",
                 "reachable": False,
@@ -554,7 +568,7 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                 "models": [],
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "error_class": classify_provider_error(exc),
-                "detail": f"Ollama offline at {base}: {exc}",
+                "detail": f"Ollama offline at {base}: {redact_secrets(exc)}",
             }
 
     if target == "byok":
@@ -584,6 +598,8 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                     "detail": f"Verified endpoint {base}.",
                 }
         except Exception as exc:
+            from engines.security.guards import redact_secrets
+
             return {
                 "provider": "byok",
                 "reachable": False,
@@ -591,7 +607,7 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                 "models": [],
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "error_class": classify_provider_error(exc),
-                "detail": f"Endpoint check failed ({base}): {exc}",
+                "detail": f"Endpoint check failed ({base}): {redact_secrets(exc)}",
             }
 
     if target == "gemini":
@@ -624,6 +640,8 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                     "detail": f"Verified Google Gemini API ({len(models)} models listed).",
                 }
         except Exception as exc:
+            from engines.security.guards import redact_secrets
+
             return {
                 "provider": "gemini",
                 "reachable": False,
@@ -631,7 +649,7 @@ async def test_provider_connection(provider: str, timeout_seconds: float = 5.0) 
                 "models": [],
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "error_class": classify_provider_error(exc),
-                "detail": f"Gemini probe failed: {exc}",
+                "detail": f"Gemini probe failed: {redact_secrets(exc)}",
             }
 
     if target in ("groq", "openrouter", "huggingface", "auto", "vault"):
@@ -738,7 +756,53 @@ async def stream_structured_copy(
     Yield streaming copy generation chunks over async iterator (cancellable via task cancellation).
     Uses native provider streaming for Ollama/OpenAI-compatible when configured, or deterministic chunking.
     """
+    fallback_flag = False
     req_mode = (mode or "deterministic").strip().lower()
+    if req_mode in ("auto", "groq", "gemini", "openrouter", "huggingface"):
+        try:
+            reg = _vault_reg()
+            prompt = (
+                f"Write concise {tone} {doc_type} copy for {brand_name} in {language} about {topic}. "
+                f"Objective: {objective}. CTA: {cta}."
+            )
+            full_text = ""
+            final_meta: Dict[str, Any] = {}
+            async for ev in reg.stream_live(
+                prompt=prompt,
+                system_prompt="You are a precision marketing copywriter. Respond cleanly with ready-to-publish copy.",
+                provider_id=None if req_mode == "auto" else req_mode,
+                model=model_override,
+            ):
+                if ev.get("event") == "chunk":
+                    delta = str(ev.get("delta") or "")
+                    full_text += delta
+                    yield {
+                        "event": "chunk",
+                        "delta": delta,
+                        "ai_generated": True,
+                        "generation_mode": f"{ev.get('provider')}:{ev.get('model')}",
+                    }
+                elif ev.get("event") == "done":
+                    final_meta = ev
+            if full_text:
+                yield {
+                    "event": "done",
+                    "body": final_meta.get("text") or full_text,
+                    "ai_generated": True,
+                    "generation_mode": f"{final_meta.get('provider', req_mode)}:{final_meta.get('model', model_override or 'live')}",
+                    "provider": final_meta.get("provider"),
+                    "model": final_meta.get("model"),
+                    "fallback_used": False,
+                }
+                return
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            if not allow_deterministic_fallback:
+                raise AIProviderUnavailableError(str(exc), error_class="UNCONFIGURED") from exc
+            fallback_flag = True
+            req_mode = "deterministic"
+
     if req_mode == "ollama":
         status = await get_ai_provider_status()
         if not status["ollama_local"]["available"]:
@@ -771,8 +835,6 @@ async def stream_structured_copy(
                             yield {"event": "done", "body": full_text, "ai_generated": True, "generation_mode": f"ollama:{model}", "fallback_used": False}
                             return
             return
-    else:
-        fallback_flag = False
 
     res = await generate_structured_copy(
         topic=topic,

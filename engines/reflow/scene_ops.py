@@ -180,3 +180,140 @@ def add_scene_page(
     scene["pages"] = pages
     scene["provenance"]["contentHash"] = compute_scene_hash(scene)
     return validate_scene_graph(scene).model_dump()
+
+
+def reorder_layer_z(
+    scene_input: Dict[str, Any],
+    layer_id: str,
+    direction: Literal["front", "back", "forward", "backward"],
+) -> Dict[str, Any]:
+    """Adjust zIndex layer stacking order deterministically across front/back/forward/backward."""
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    ordered = sorted(scene["layers"], key=lambda l: l["geometry"].get("zIndex", 0))
+    idx = next((i for i, l in enumerate(ordered) if l["id"] == layer_id), None)
+    if idx is None:
+        raise ValueError(f"Layer '{layer_id}' not found.")
+
+    item = ordered.pop(idx)
+    if direction == "front":
+        ordered.append(item)
+    elif direction == "back":
+        ordered.insert(0, item)
+    elif direction == "forward":
+        ordered.insert(min(len(ordered), idx + 1), item)
+    elif direction == "backward":
+        ordered.insert(max(0, idx - 1), item)
+    else:
+        raise ValueError(f"Unsupported z-order direction '{direction}'")
+
+    for z_idx, lyr in enumerate(ordered):
+        lyr["geometry"]["zIndex"] = z_idx
+    scene["layers"] = ordered
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()
+
+
+def update_scene_page(
+    scene_input: Dict[str, Any],
+    page_id: str,
+    name: Optional[str] = None,
+    notes: Optional[str] = None,
+    layers: Optional[List[Dict[str, Any]]] = None,
+    sync_primary: bool = False,
+) -> Dict[str, Any]:
+    """Update a SceneGraph page name, speaker notes, or layers, optionally activating it on primary canvas."""
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    pages = scene.get("pages") or [
+        {"id": "page_01", "name": "Page 1", "layers": copy.deepcopy(scene["layers"])}
+    ]
+    found = False
+    for pg in pages:
+        if pg["id"] == page_id:
+            if name is not None and name.strip():
+                pg["name"] = name.strip()
+            if notes is not None:
+                pg["notes"] = notes
+            if layers is not None and len(layers) > 0:
+                pg["layers"] = copy.deepcopy(layers)
+            if sync_primary:
+                scene["layers"] = copy.deepcopy(pg["layers"])
+            found = True
+            break
+    if not found:
+        raise ValueError(f"Page '{page_id}' not found.")
+    scene["pages"] = pages
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()
+
+
+def delete_scene_page(scene_input: Dict[str, Any], page_id: str) -> Dict[str, Any]:
+    """Delete a page from a multi-page SceneGraph while preserving at least one page."""
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    pages = scene.get("pages") or []
+    if len(pages) <= 1:
+        raise ValueError("Cannot delete the last remaining page.")
+    kept = [pg for pg in pages if pg["id"] != page_id]
+    if len(kept) == len(pages):
+        raise ValueError(f"Page '{page_id}' not found.")
+    scene["pages"] = kept
+    scene["layers"] = copy.deepcopy(kept[0]["layers"])
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()
+
+
+def reorder_scene_pages(scene_input: Dict[str, Any], page_ids: List[str]) -> Dict[str, Any]:
+    """Reorder SceneGraph pages according to ordered page_ids."""
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    pages = scene.get("pages") or []
+    by_id = {pg["id"]: pg for pg in pages}
+    reordered = [by_id[pid] for pid in page_ids if pid in by_id]
+    for pg in pages:
+        if pg["id"] not in page_ids:
+            reordered.append(pg)
+    if reordered:
+        scene["pages"] = reordered
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()
+
+
+def apply_boolean_op_to_scene(
+    scene_input: Dict[str, Any],
+    layer_ids: List[str],
+    op: Literal["union", "subtract", "intersect", "exclude"],
+) -> Dict[str, Any]:
+    """Combine two vector/shape layers using boolean geometry and insert resulting path layer."""
+    from engines.reflow.vector_ops import boolean_combine_layers
+
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    lookup = {l["id"]: l for l in scene["layers"]}
+    selected = [lookup[lid] for lid in layer_ids if lid in lookup and lookup[lid]["type"] != "group"]
+    if len(selected) < 2:
+        raise ValueError("Select at least two non-group shape/path layers for boolean operation.")
+
+    merged = boolean_combine_layers(selected[0], selected[1], op)
+    for extra in selected[2:]:
+        merged = boolean_combine_layers(merged, extra, op)
+    scene["layers"].append(merged)
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()
+
+
+def recolor_scene_layers(
+    scene_input: Dict[str, Any],
+    color_map: Dict[str, str],
+) -> Dict[str, Any]:
+    """Swap exact fill/stroke hex colors across all layers (vector recoloring)."""
+    scene = copy.deepcopy(validate_scene_graph(scene_input).model_dump())
+    norm_map = {k.strip().upper(): v.strip().upper() for k, v in color_map.items() if k and v}
+    def _apply_list(layers: List[Dict[str, Any]]) -> None:
+        for lyr in layers:
+            st = lyr.setdefault("style", {})
+            for prop in ("fill", "stroke"):
+                val = st.get(prop)
+                if isinstance(val, str) and val.strip().upper() in norm_map:
+                    st[prop] = norm_map[val.strip().upper()]
+    _apply_list(scene["layers"])
+    for pg in scene.get("pages") or []:
+        _apply_list(pg.get("layers") or [])
+    scene["provenance"]["contentHash"] = compute_scene_hash(scene)
+    return validate_scene_graph(scene).model_dump()

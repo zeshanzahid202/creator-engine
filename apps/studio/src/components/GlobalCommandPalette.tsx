@@ -13,6 +13,7 @@ import {
   Mic,
   Palette,
   PenTool,
+  Plug,
   Rocket,
   Scissors,
   Settings,
@@ -39,6 +40,7 @@ const STUDIO_ITEMS: Array<{ id: string; label: string; icon: React.ReactNode }> 
   { id: "analytics", label: "13. Analytics Studio (Live DB Telemetry)", icon: <BarChart3 size={15} /> },
   { id: "workflows", label: "14. Automation Studio (7-Step DAG & Batch)", icon: <Workflow size={15} /> },
   { id: "reviews", label: "15. Review & Collaboration Studio", icon: <CheckSquare size={15} /> },
+  { id: "integrations", label: "16. Providers & Vault (13 AI/Media Providers)", icon: <Plug size={15} /> },
 ];
 
 export function GlobalCommandPalette({

@@ -31,8 +31,15 @@ export function ImageStudioPanel(props: {
   const [upscale2x, setUpscale2x] = useState(false);
   const [removeBg, setRemoveBg] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [dragHover, setDragHover] = useState(false);
 
   const [resultInfo, setResultInfo] = useState<{ format: string; width: number; height: number; file_size_bytes: number; download_url: string; saved_asset_id?: string; blobUrl?: string } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resultInfo?.blobUrl) URL.revokeObjectURL(resultInfo.blobUrl);
+    };
+  }, [resultInfo]);
 
   const load = async () => {
     if (!workspaceId) return;
@@ -56,8 +63,7 @@ export function ImageStudioPanel(props: {
     load();
   }, [workspaceId, projectId]);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const uploadImageFile = async (file: File) => {
     if (!file || !workspaceId) return;
     setBusy(true);
     try {
@@ -71,6 +77,11 @@ export function ImageStudioPanel(props: {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await uploadImageFile(file);
   };
 
   const runProcess = async () => {
@@ -137,7 +148,7 @@ export function ImageStudioPanel(props: {
         onOpenExport={!busy && selectedAssetId ? runProcess : undefined}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 16, alignItems: "start" }}>
+      <div className="ce-studio-split">
         {/* Left/Center Photography Viewport */}
         <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -152,7 +163,20 @@ export function ImageStudioPanel(props: {
             </select>
           </div>
 
-          <div className="ce-artgrid" style={{ background: "#111110", borderRadius: 10, padding: 16, minHeight: 300, display: "grid", placeItems: "center", border: "1px solid var(--ce-border)", overflow: "auto" }}>
+          <div
+            className={`ce-artgrid ce-stage-frame ${dragHover ? "ce-dropzone-active" : ""}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragHover(true);
+            }}
+            onDragLeave={() => setDragHover(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragHover(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) void uploadImageFile(f);
+            }}
+          >
             {resultInfo?.blobUrl ? (
               <img
                 src={resultInfo.blobUrl}
@@ -160,8 +184,11 @@ export function ImageStudioPanel(props: {
                 style={{ maxHeight: Math.round(340 * zoom), maxWidth: "100%", objectFit: "contain", borderRadius: 8 }}
               />
             ) : (
-              <div style={{ textAlign: "center", color: "var(--ce-muted)", fontSize: 12.5 }}>
-                Upload or pick a raster plate, adjust tone &amp; LUT controls on the right, and click <strong>Process &amp; Export</strong>.
+              <div className="ce-empty-state" style={{ borderStyle: dragHover ? "solid" : "dashed", width: "100%" }}>
+                <strong>Drop PNG / JPEG / WEBP here or pick from uploaded plates</strong>
+                <span style={{ fontSize: 12 }}>
+                  Adjust tone &amp; LUT controls on the right, then export cleanly via the Precision toolbar.
+                </span>
               </div>
             )}
           </div>
@@ -317,6 +344,12 @@ export function AnimationStudioPanel(props: {
   const [busy, setBusy] = useState(false);
   const [renderedVideo, setRenderedVideo] = useState<{ blobUrl: string; file_name: string; meta: string } | null>(null);
   const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (renderedVideo?.blobUrl) URL.revokeObjectURL(renderedVideo.blobUrl);
+    };
+  }, [renderedVideo]);
 
   useEffect(() => {
     if (!workspaceId) return;

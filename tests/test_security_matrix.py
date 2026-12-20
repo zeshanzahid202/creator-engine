@@ -437,12 +437,16 @@ def test_brand_studio_auth_isolation_and_workflows(tmp_path):
     })
 
     proc = subprocess.Popen(
-        "npx --prefix apps/brand-studio tsx --tsconfig apps/brand-studio/server/tsconfig.json apps/brand-studio/server/src/server.ts",
+        [
+            "node",
+            "apps/brand-studio/node_modules/tsx/dist/cli.mjs",
+            "--tsconfig",
+            "apps/brand-studio/server/tsconfig.json",
+            "apps/brand-studio/server/src/server.ts",
+        ],
         env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        shell=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
 
     def bs_req(path_or_action: str, args=None, token=None, method="POST"):
@@ -468,7 +472,7 @@ def test_brand_studio_auth_isolation_and_workflows(tmp_path):
 
     try:
         ready = False
-        for _ in range(30):
+        for _ in range(60):
             time.sleep(0.5)
             try:
                 st, _ = bs_req("/api/health", method="GET")
@@ -556,7 +560,9 @@ def test_brand_studio_auth_isolation_and_workflows(tmp_path):
         con2.close()
         assert bs_req("getReviewByToken", {"token": "expired-tok-12345678"})[0] == 400
 
-        rev_sub = bs_req("submitReview", {"memberId": 2, "revisionId": design_rev_id, "expiryHours": 24}, token=tok_b)[1]["result"]
+        st_sub, body_sub = bs_req("submitReview", {"memberId": 2, "revisionId": design_rev_id, "expiryHours": 24}, token=tok_b)
+        assert st_sub == 200 and "result" in body_sub, f"submitReview failed ({st_sub}): {body_sub}"
+        rev_sub = body_sub["result"]
         raw_tok = rev_sub["token"]
         listed_revs = bs_req("listReviews", {"workspaceId": 2}, token=tok_b)[1]["result"]["reviews"]
         assert listed_revs[0]["token"].endswith("…") and listed_revs[0]["token"] != raw_tok

@@ -65,11 +65,15 @@ async def process_audio_wav(
     trim_end: Optional[float] = None,
     gain_db: float = 0.0,
     highpass_hz: int = 0,
+    lowpass_hz: int = 0,
+    eq_warmth_db: float = 0.0,
+    eq_presence_db: float = 0.0,
+    compress: bool = False,
     normalize: bool = False,
     fade_in_sec: float = 0.0,
     fade_out_sec: float = 0.0,
 ) -> Dict[str, Any]:
-    """Apply trimming, gain adjustment, high-pass noise filter, fades, and optional loudness normalization to WAV."""
+    """Apply trimming, gain adjustment, EQ shelving/peaking, dynamics, fades, and loudness normalization to WAV."""
     if not os.path.isfile(input_path):
         raise FileNotFoundError(f"Input audio not found: {input_path}")
     if trim_start < 0:
@@ -86,7 +90,17 @@ async def process_audio_wav(
 
     filters: List[str] = []
     if highpass_hz and highpass_hz > 0:
-        filters.append(f"highpass=f={min(1000, max(20, int(highpass_hz)))}")
+        filters.append(f"highpass=f={min(2000, max(20, int(highpass_hz)))}")
+    if lowpass_hz and lowpass_hz > 0:
+        filters.append(f"lowpass=f={min(20000, max(400, int(lowpass_hz)))}")
+    if abs(eq_warmth_db) > 0.05:
+        g_w = max(-12.0, min(12.0, float(eq_warmth_db)))
+        filters.append(f"equalizer=f=180:width_type=q:w=1.0:g={g_w:.2f}")
+    if abs(eq_presence_db) > 0.05:
+        g_p = max(-12.0, min(12.0, float(eq_presence_db)))
+        filters.append(f"equalizer=f=3200:width_type=q:w=1.2:g={g_p:.2f}")
+    if compress:
+        filters.append("acompressor=threshold=-18dB:ratio=3:attack=15:release=140:makeup=2")
     if abs(gain_db) > 0.05:
         filters.append(f"volume={gain_db:.2f}dB")
     if fade_in_sec > 0.01:

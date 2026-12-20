@@ -5,10 +5,12 @@ explicitly reporting provider availability and persisting BrandDNA compliance ev
 """
 
 import json
+import os
+import tempfile
 import uuid
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -285,7 +287,10 @@ async def configure_ai_providers(
     if role not in ("owner", "admin", "editor"):
         raise HTTPException(status_code=403, detail="Insufficient permissions to configure AI providers.")
     payload = req.model_dump(exclude={"workspace_id"}, exclude_unset=True)
-    updated = configure_provider_runtime(payload)
+    try:
+        updated = configure_provider_runtime(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return APIResponse(data=updated, message="AI provider runtime settings updated (keys retained in memory only).")
 
 
@@ -442,3 +447,45 @@ async def creative_assistant_endpoint(
     )
     await db.commit()
     return APIResponse(data=result, message=result.get("summary", "Assistant processed."))
+
+
+class DocxExportRequest(BaseModel):
+    workspace_id: str
+    title: str = "Creator Engine Document"
+    subtitle: Optional[str] = None
+    markdown_body: str = Field(..., min_length=1)
+    brand_version_id: Optional[str] = None
+
+
+@router.post("/export-docx", summary="Export Structured Document or Markdown Copy to Editable DOCX")
+async def export_markdown_to_docx_endpoint(
+    req: DocxExportRequest,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from engines.rendering.office_exporter import export_document_to_docx
+
+    await get_user_workspace_role(req.workspace_id, user, db)
+    brand_dna = None
+    if req.brand_version_id:
+        brand_row = (await db.execute(select(BrandDNAVersion).where(BrandDNAVersion.id == req.brand_version_id))).scalar_one_or_none()
+        if brand_row and brand_row.workspace_id == req.workspace_id:
+            brand_dna = validate_brand_dna(json.loads(brand_row.dna_json))
+
+    with tempfile.TemporaryDirectory() as td:
+        out_path = os.path.join(td, "document.docx")
+        export_document_to_docx(
+            title=req.title,
+            markdown_body=req.markdown_body,
+            output_path=out_path,
+            subtitle=req.subtitle,
+            brand_dna_input=brand_dna,
+        )
+        with open(out_path, "rb") as fh:
+            data_bytes = fh.read()
+    safe_fn = "".join(c if c.isalnum() or c in "-_" else "_" for c in (req.title or "document")[:48]).strip("_") or "document"
+    return Response(
+        content=data_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{safe_fn}.docx"'},
+    )

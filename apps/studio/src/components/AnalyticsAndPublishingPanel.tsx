@@ -41,6 +41,7 @@ export function AnalyticsStudioPanel(props: {
       a.href = url;
       a.download = "creator_analytics_report.csv";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       onNotify("Downloaded verified CSV productivity report.");
     } catch (err) {
       onNotify((err as Error).message, true);
@@ -170,6 +171,7 @@ export function PublishingStudioPanel(props: {
       a.href = url;
       a.download = "publishing_calendar.ics";
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       onNotify("Downloaded .ICS publishing calendar.");
     } catch (err) {
       onNotify((err as Error).message, true);

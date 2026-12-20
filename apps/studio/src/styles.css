@@ -115,24 +115,25 @@ textarea {
 
 @keyframes ceOrbPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(0, 200, 232, 0.35), 0 0 14px rgba(0, 87, 255, 0.4);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
   }
   50% {
-    box-shadow: 0 0 0 7px rgba(0, 200, 232, 0), 0 0 22px rgba(0, 200, 232, 0.52);
+    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
   }
 }
 
 .ce-ai-orb {
   width: 28px;
   height: 28px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #0057FF 0%, #00C8E8 100%);
+  border-radius: 7px;
+  background: var(--ce-accent);
   animation: ceOrbPulse 2.8s infinite;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #FFFFFF;
-  font-weight: 800;
+  color: #FAF8F4;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
   font-size: 11px;
   flex-shrink: 0;
 }
@@ -346,18 +347,18 @@ textarea {
 }
 
 .ce-badge-cobalt {
-  background: rgba(0, 87, 255, 0.14);
-  border-color: rgba(0, 87, 255, 0.42);
-  color: #5B94FF;
+  background: rgba(29, 78, 216, 0.14);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #60A5FA;
 }
 
 [data-theme="light"] .ce-badge-cobalt {
-  color: #0057FF;
+  color: #1D4ED8;
 }
 
 .ce-badge-cyan {
-  background: rgba(0, 200, 232, 0.14);
-  border-color: rgba(0, 200, 232, 0.4);
+  background: rgba(2, 132, 199, 0.13);
+  border-color: rgba(56, 189, 248, 0.4);
   color: var(--ce-teal);
 }
 
@@ -573,8 +574,182 @@ textarea:focus-visible {
 }
 
 @media (max-width: 1024px) {
-  .ce-canvas-layout {
-    grid-template-columns: 1fr;
+  .ce-canvas-layout,
+  .ce-studio-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.ce-studio-split {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+/* ATELIER Hybrid Surface Direction:
+ * - expression: Discovery, Launcher & Resource Showcase rhythm
+ * - precision: Compact high-density authoring studios & tabular numeric inspectors
+ */
+.ce-shell[data-atelier-surface="expression"] .ce-content {
+  padding: 24px 28px;
+}
+
+.ce-shell[data-atelier-surface="precision"] .ce-content {
+  padding: 14px 18px;
+  max-width: 1600px;
+}
+
+.ce-shell[data-atelier-surface="precision"] .ce-card {
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.ce-shell[data-atelier-surface="precision"] .ce-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.ce-launcher-card {
+  text-align: left;
+  cursor: pointer;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  transition: border-color 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+}
+
+.ce-launcher-card:hover {
+  border-color: var(--ce-accent);
+  transform: translateY(-2px);
+}
+
+.ce-stage-frame {
+  background: #10100F;
+  border-radius: 10px;
+  padding: 16px;
+  min-height: 290px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ce-border);
+  overflow: auto;
+}
+
+[data-theme="light"] .ce-stage-frame {
+  background: #EFEBE2;
+}
+
+.ce-empty-state {
+  text-align: center;
+  padding: 28px 18px;
+  border-radius: 10px;
+  border: 1px dashed var(--ce-border-strong);
+  background: var(--ce-chrome);
+  color: var(--ce-muted);
+  display: grid;
+  gap: 8px;
+  place-items: center;
+}
+
+.ce-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 96;
+  display: grid;
+  gap: 8px;
+  width: min(400px, calc(100vw - 36px));
+  pointer-events: none;
+}
+
+.ce-toast {
+  pointer-events: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border-strong);
+  box-shadow: var(--ce-shadow);
+  font-size: 12.5px;
+  animation: ceFadeIn 160ms ease-out;
+}
+
+.ce-toast-ok {
+  border-left: 3px solid var(--ce-ok);
+}
+
+.ce-toast-err {
+  border-left: 3px solid var(--ce-danger);
+}
+
+.ce-menu-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.ce-menu-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 224px;
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border-strong);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: var(--ce-shadow);
+  z-index: 88;
+  display: grid;
+  gap: 2px;
+}
+
+.ce-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--ce-text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ce-menu-item:hover {
+  background: var(--ce-elevated);
+}
+
+/* Custom ATELIER Graphite & Ivory Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ce-border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ce-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-launcher-card,
+  .ce-toast {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
 }
 

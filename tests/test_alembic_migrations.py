@@ -56,13 +56,26 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
             "batch_items",
             "social_accounts",
             "publishing_posts",
+            "creative_genome_profiles",
+            "workflow_definitions",
         }
         assert expected_tables.issubset(tables)
-        assert len(tables) == 41  # 27 baseline + 8 creative + 3 workflow/batch + 2 publishing + alembic_version
+        assert len(tables) == 43  # 27 baseline + 8 creative + 3 workflow/batch + 2 publishing + 2 ecosystem + alembic_version
     finally:
         conn.close()
 
-    # 2. Step-down to 0003 workflow/batch
+    # 2. Step-down to 0004 publishing
+    command.downgrade(cfg, "0004_publishing_and_video_gen")
+    conn = sqlite3.connect(db_file)
+    try:
+        tables_0004 = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        assert "creative_genome_profiles" not in tables_0004
+        assert "workflow_definitions" not in tables_0004
+        assert len(tables_0004) == 41
+    finally:
+        conn.close()
+
+    # 3. Step-down to 0003 workflow/batch
     command.downgrade(cfg, "0003_workflow_batch_automation")
     conn = sqlite3.connect(db_file)
     try:
@@ -107,7 +120,7 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
     finally:
         conn.close()
 
-    # 4. Clean re-upgrade to head
+    # 5. Clean re-upgrade to head
     command.upgrade(cfg, "head")
     conn = sqlite3.connect(db_file)
     try:
@@ -115,6 +128,6 @@ def test_alembic_upgrade_downgrade_roundtrip_on_isolated_db(tmp_path, monkeypatc
             row[0]
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        assert len(tables_reup) == 41
+        assert len(tables_reup) == 43
     finally:
         conn.close()

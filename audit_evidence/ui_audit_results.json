@@ -1,0 +1,79 @@
+{
+  "api_startup_s": 11.202,
+  "tabs": {
+    "Project Launcher": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "1. Design Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "2. Image Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "3. Video Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "4. AI Video Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "5. Audio Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "6. Writing Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "7. Animation Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "8. BrandDNA Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "9. Campaign Factory": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "10. Asset Library": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "11. Clipping Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "12. Publishing Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "13. Analytics Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "14. Automation Studio": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "15. Review & Collab": {
+      "clicked": true,
+      "horizontal_overflow": false
+    },
+    "16. Providers & Vault": {
+      "clicked": true,
+      "horizontal_overflow": false
+    }
+  },
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "page_errors": [],
+  "mobile_overflow": false
+}

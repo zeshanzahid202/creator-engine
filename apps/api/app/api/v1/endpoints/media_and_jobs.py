@@ -254,11 +254,12 @@ async def upload_media_file(
     )
 
 
-_IMAGE_ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+_IMAGE_ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
 _AUDIO_ASSET_EXTS = {".wav", ".mp3", ".ogg", ".m4a", ".aac"}
+_LOTTIE_ASSET_EXTS = {".json", ".lottie"}
 
 
-@media_router.post("/assets/upload", response_model=APIResponse[MediaAssetResponse], status_code=status.HTTP_201_CREATED, summary="Upload Verified Image or Audio Creative Asset")
+@media_router.post("/assets/upload", response_model=APIResponse[MediaAssetResponse], status_code=status.HTTP_201_CREATED, summary="Upload Verified Image, Vector, Lottie or Audio Creative Asset")
 async def upload_creative_asset(
     workspace_id: str = Form(...),
     project_id: Optional[str] = Form(None),
@@ -267,6 +268,8 @@ async def upload_creative_asset(
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from engines.security.guards import inspect_image_dimensions, sanitize_svg_bytes, validate_lottie_bytes
+
     role = await get_user_workspace_role(workspace_id, user, db)
     if role not in ("owner", "admin", "editor"):
         raise HTTPException(status_code=403, detail="Viewers cannot upload creative assets.")
@@ -279,25 +282,49 @@ async def upload_creative_asset(
     safe_name = sanitize_filename(file.filename, default="asset_file.png")
     _, ext = os.path.splitext(safe_name)
     ext_l = ext.lower()
-    is_image = ext_l in _IMAGE_ASSET_EXTS
+    is_svg = ext_l == ".svg"
+    is_lottie = ext_l in _LOTTIE_ASSET_EXTS
+    is_image = ext_l in _IMAGE_ASSET_EXTS and not is_svg
     is_audio = ext_l in _AUDIO_ASSET_EXTS
-    if not (is_image or is_audio):
+    if not (is_image or is_audio or is_svg or is_lottie):
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported asset extension '{ext}'. Allowed images: PNG/JPEG/WEBP; audio: WAV/MP3/OGG/M4A/AAC.",
+            detail=f"Unsupported asset extension '{ext}'. Allowed: PNG/JPEG/WEBP/SVG, JSON/LOTTIE, WAV/MP3/OGG/M4A/AAC.",
         )
 
     payload = await file.read(25 * 1024 * 1024 + 1)
     if not payload or len(payload) > 25 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Creative asset must be non-empty and <= 25 MB.")
 
-    valid_magic = (
-        validate_image_magic_bytes(payload[:512], ext_l)
-        if is_image
-        else validate_audio_magic_bytes(payload[:512], ext_l)
-    )
-    if not valid_magic:
-        raise HTTPException(status_code=400, detail="Uploaded asset failed container magic-byte verification.")
+    width: Optional[int] = None
+    height: Optional[int] = None
+    duration_seconds: float = 0.0
+
+    if is_svg:
+        try:
+            payload = sanitize_svg_bytes(payload)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    elif is_lottie:
+        try:
+            lmeta = validate_lottie_bytes(payload, filename=safe_name)
+            width = lmeta.get("width")
+            height = lmeta.get("height")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    else:
+        valid_magic = (
+            validate_image_magic_bytes(payload[:512], ext_l)
+            if is_image
+            else validate_audio_magic_bytes(payload[:512], ext_l)
+        )
+        if not valid_magic:
+            raise HTTPException(status_code=400, detail="Uploaded asset failed container magic-byte verification.")
+        if is_image:
+            try:
+                inspect_image_dimensions(payload)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     asset_id = str(uuid.uuid4())
     secure_filename = f"asset_{asset_id[:8]}{ext_l}"
@@ -307,12 +334,9 @@ async def upload_creative_asset(
     with open(dest_path, "wb") as fh:
         fh.write(payload)
 
-    width: Optional[int] = None
-    height: Optional[int] = None
-    duration_seconds: float = 0.0
     if is_image:
         import cv2
-        img = cv2.imread(dest_path, cv2.IMREAD_COLOR)
+        img = await asyncio.to_thread(cv2.imread, dest_path, cv2.IMREAD_COLOR)
         if img is None:
             os.remove(dest_path)
             raise HTTPException(status_code=400, detail="Uploaded image could not be decoded safely.")
@@ -320,7 +344,7 @@ async def upload_creative_asset(
     elif ext_l == ".wav":
         from engines.rendering.audio.audio_processor import probe_wav_metadata
         try:
-            wmeta = probe_wav_metadata(dest_path)
+            wmeta = await asyncio.to_thread(probe_wav_metadata, dest_path)
             duration_seconds = float(wmeta["duration_seconds"])
         except Exception as exc:
             os.remove(dest_path)
@@ -331,6 +355,9 @@ async def upload_creative_asset(
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
         ".webp": "image/webp",
+        ".svg": "image/svg+xml",
+        ".json": "application/json",
+        ".lottie": "application/zip",
         ".wav": "audio/wav",
         ".mp3": "audio/mpeg",
         ".ogg": "audio/ogg",
@@ -369,6 +396,13 @@ async def upload_creative_asset(
     return APIResponse(data=build_media_response(asset), message="Creative asset verified and stored.")
 
 
+@media_router.get("/video-effects", response_model=APIResponse[Dict[str, Any]], summary="List Supported FFmpeg Video Transitions, Motion, Blur, LUTs & Captions")
+async def list_video_effects_endpoint():
+    from engines.rendering.video_composer import list_video_effects_catalog
+
+    return APIResponse(data=list_video_effects_catalog())
+
+
 class ComposeTimelineClip(BaseModel):
     media_asset_id: str
     start_sec: float = Field(default=0.0, ge=0.0)
@@ -388,6 +422,20 @@ class ComposeTimelineRequest(BaseModel):
     audio_volume: float = Field(default=0.85, ge=0.0, le=3.0)
     transition_sec: float = Field(default=0.0, ge=0.0, le=3.0)
     transition_style: str = "fade"
+    reframe_mode: str = "fit"  # fit | active
+    subtitle_srt: Optional[str] = None
+    caption_preset: str = "viral_karaoke"
+    speed_ramp: str = "constant"
+    motion_effect: str = "none"
+    motion_intensity: float = Field(default=0.6, ge=0.0, le=1.0)
+    blur_mode: str = "none"
+    blur_strength: float = Field(default=0.0, ge=0.0, le=20.0)
+    color_preset: str = "none"
+    brightness: float = Field(default=0.0, ge=-0.5, le=0.5)
+    contrast: float = Field(default=1.0, ge=0.3, le=2.0)
+    saturation: float = Field(default=1.0, ge=0.0, le=2.5)
+    text_animation: str = "static_bottom"
+    save_to_assets: bool = False
 
 
 @media_router.post("/compose-timeline", response_model=APIResponse[Dict[str, Any]], status_code=status.HTTP_201_CREATED, summary="Render Multi-Clip Video Timeline with Aspect Reframe & Overlays")
@@ -463,6 +511,19 @@ async def compose_video_timeline_endpoint(
             audio_volume=req.audio_volume,
             transition_sec=req.transition_sec,
             transition_style=req.transition_style,
+            reframe_mode=req.reframe_mode,
+            subtitle_srt=req.subtitle_srt,
+            caption_preset=req.caption_preset,
+            speed_ramp=req.speed_ramp,
+            motion_effect=req.motion_effect,
+            motion_intensity=req.motion_intensity,
+            blur_mode=req.blur_mode,
+            blur_strength=req.blur_strength,
+            color_preset=req.color_preset,
+            brightness=req.brightness,
+            contrast=req.contrast,
+            saturation=req.saturation,
+            text_animation=req.text_animation,
         )
     except Exception as exc:
         raise HTTPException(status_code=422, detail=f"Timeline compose failed: {exc}") from exc
@@ -486,10 +547,30 @@ async def compose_video_timeline_endpoint(
             download_url=f"/api/v1/exports/{exp_id}/download",
         )
     )
+    saved_asset_id: Optional[str] = None
+    if req.save_to_assets:
+        saved_asset_id = str(uuid.uuid4())
+        db.add(
+            MediaAsset(
+                id=saved_asset_id,
+                workspace_id=req.workspace_id,
+                project_id=proj_id,
+                file_name=out_name,
+                file_path=out_path.replace("\\", "/"),
+                file_size_bytes=meta["file_size_bytes"],
+                mime_type="video/webm" if ext == "webm" else "video/mp4",
+                media_type="video",
+                duration_seconds=meta.get("duration_seconds", 0.0),
+                aspect_ratio=req.aspect_ratio,
+                source_type="generated_timeline",
+                rights_confirmed=True,
+            )
+        )
     await db.commit()
     return APIResponse(
         data={
             "export_id": exp_id,
+            "asset_id": saved_asset_id,
             "file_name": out_name,
             "download_url": f"/api/v1/exports/{exp_id}/download",
             **meta,
@@ -576,6 +657,28 @@ async def stream_media_video(
 
     file_size = os.path.getsize(video_path)
     range_header = request.headers.get("range")
+    ext_lower = os.path.splitext(video_path)[1].lower()
+    stream_mime_map = {
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".mov": "video/quicktime",
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
+        ".m4a": "audio/mp4",
+        ".aac": "audio/aac",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+        ".svg": "image/svg+xml",
+        ".json": "application/json",
+    }
+    media_type = stream_mime_map.get(ext_lower) or (asset.mime_type or "application/octet-stream")
+    base_sec_headers = {"X-Content-Type-Options": "nosniff"}
+    if media_type == "image/svg+xml" or ext_lower == ".svg":
+        # Defense-in-depth: prevent SVG active script execution even on direct stream navigation
+        base_sec_headers["Content-Security-Policy"] = "default-src 'none'; sandbox; style-src 'unsafe-inline'"
 
     if not range_header:
         # Stream from beginning
@@ -585,9 +688,10 @@ async def stream_media_video(
                     yield chunk
 
         headers = {
-            "Content-Type": "video/mp4",
+            "Content-Type": media_type,
             "Content-Length": str(file_size),
-            "Accept-Ranges": "bytes"
+            "Accept-Ranges": "bytes",
+            **base_sec_headers,
         }
         return StreamingResponse(iter_file(), headers=headers)
 
@@ -624,7 +728,8 @@ async def stream_media_video(
         "Content-Range": f"bytes {start}-{end}/{file_size}",
         "Accept-Ranges": "bytes",
         "Content-Length": str(content_length),
-        "Content-Type": "video/mp4"
+        "Content-Type": media_type,
+        **base_sec_headers,
     }
     return StreamingResponse(ranged_iter(), status_code=206, headers=headers)
 
@@ -785,6 +890,16 @@ async def delete_media_asset(
 # JOBS & REALTIME SSE ENDPOINTS
 # ------------------------------------------------------------------------
 
+@jobs_router.get("/hardware-profile", response_model=APIResponse[Dict[str, Any]], summary="Inspect Runtime CPU/RAM Profile & Job Hardware Advisories")
+async def get_jobs_hardware_profile(
+    user: AuthenticatedUser = Depends(get_current_user),
+):
+    from engines.rendering.utils.ffmpeg_base import get_hardware_profile
+
+    _ = user
+    return APIResponse(data=get_hardware_profile())
+
+
 @jobs_router.get("/", response_model=APIResponse[List[JobResponse]], summary="List Processing Jobs")
 async def list_jobs(
     workspace_id: str,
@@ -833,9 +948,7 @@ async def get_job(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    role = await get_user_workspace_role(job.workspace_id, user, db)
-    if role not in ("owner", "admin", "editor"):
-        raise HTTPException(status_code=403, detail="Viewers cannot cancel processing jobs.")
+    await get_user_workspace_role(job.workspace_id, user, db)
 
     return APIResponse(
         data=JobResponse(
@@ -868,9 +981,7 @@ async def stream_job_progress(
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    role = await get_user_workspace_role(job.workspace_id, user, db)
-    if role not in ("owner", "admin", "editor"):
-        raise HTTPException(status_code=403, detail="Viewers cannot cancel processing jobs.")
+    await get_user_workspace_role(job.workspace_id, user, db)
 
     q = worker_service.subscribe_to_job(job_id)
 
@@ -927,6 +1038,8 @@ async def cancel_job(
     job.current_stage = "Cancelled by user"
     job.completed_at = datetime.now(timezone.utc)
     await db.commit()
+
+    await worker_service.cancel_job(job_id)
 
     worker_service.broadcast_progress(job_id, {
         "job_id": job.id,
@@ -1278,11 +1391,9 @@ async def export_creator_analytics_csv(
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["metric", "value"])
+    from engines.security.guards import sanitize_csv_cell
     for k, v in summary.items():
-        s_val = str(v)
-        if s_val.startswith(("=", "+", "-", "@")):
-            s_val = "'" + s_val
-        writer.writerow([k, s_val])
+        writer.writerow([sanitize_csv_cell(k), sanitize_csv_cell(v)])
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",

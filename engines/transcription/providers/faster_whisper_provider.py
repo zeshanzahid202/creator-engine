@@ -15,22 +15,54 @@ class FasterWhisperProvider:
         self.compute_type = compute_type
         self._model = None
 
+    @classmethod
+    def discover_cached_models(cls) -> List[str]:
+        """Inspect local HuggingFace hub cache for pre-downloaded Systran/faster-whisper models."""
+        cache_roots = [
+            os.environ.get("HF_HUB_CACHE", "").strip(),
+            os.path.join(os.path.expanduser("~"), ".cache", "huggingface", "hub"),
+        ]
+        found: List[str] = []
+        for root in cache_roots:
+            if not root or not os.path.isdir(root):
+                continue
+            for entry in os.listdir(root):
+                if entry.startswith("models--Systran--faster-whisper-"):
+                    size_name = entry.split("models--Systran--faster-whisper-", 1)[1]
+                    snaps = os.path.join(root, entry, "snapshots")
+                    if os.path.isdir(snaps) and os.listdir(snaps):
+                        if size_name not in found:
+                            found.append(size_name)
+        return sorted(found)
+
     def _load_model(self):
         if self._model is None:
-            # Python 3.14 compatibility wrapper for tokenizers/huggingface_hub open()
+            cached = self.discover_cached_models()
+            effective_size = self.model_size
+            local_only = effective_size in cached
+            if not local_only and cached:
+                # Prefer an existing cached local weight snapshot (e.g., base/tiny) offline at zero network cost
+                effective_size = "base" if "base" in cached else cached[0]
+                local_only = True
+
+            # Temporary Python 3.14 compatibility wrapper for tokenizers/huggingface_hub open(), restored in finally
             import builtins
             orig_open = builtins.open
-            builtins.open = lambda *a, **k: orig_open(*a, **{k_: v_ for k_, v_ in k.items() if k_ != "metadata_errors"})
-
-            from faster_whisper import WhisperModel
-            # Download or load cached model weights locally in user cache
-            self._model = WhisperModel(
-                self.model_size,
-                device=self.device,
-                compute_type=self.compute_type,
-                cpu_threads=4,
-                num_workers=1
+            builtins.open = lambda *a, **k: orig_open(
+                *a, **{k_: v_ for k_, v_ in k.items() if k_ != "metadata_errors"}
             )
+            try:
+                from faster_whisper import WhisperModel
+                self._model = WhisperModel(
+                    effective_size,
+                    device=self.device,
+                    compute_type=self.compute_type,
+                    cpu_threads=4,
+                    num_workers=1,
+                    local_files_only=local_only,
+                )
+            finally:
+                builtins.open = orig_open
         return self._model
 
     async def transcribe(
@@ -52,8 +84,33 @@ class FasterWhisperProvider:
             model = self._load_model()
             # If language is None or 'auto', Whisper auto-detects
             lang_param = language if (language and language.lower() not in ["auto", ""]) else None
+            audio_input: Any = audio_path
+            if audio_path.lower().endswith(".wav"):
+                try:
+                    import wave
+                    import numpy as np
+                    with wave.open(audio_path, "rb") as wf:
+                        rate = wf.getframerate()
+                        width = wf.getsampwidth()
+                        nch = wf.getnchannels()
+                        if width == 2 and wf.getnframes() > 0:
+                            frames = wf.readframes(wf.getnframes())
+                            pcm = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+                            if nch > 1:
+                                pcm = pcm.reshape(-1, nch).mean(axis=1)
+                            if rate != 16000 and len(pcm) > 1:
+                                target_len = max(1, int(round(len(pcm) * 16000.0 / float(rate))))
+                                pcm = np.interp(
+                                    np.linspace(0.0, float(len(pcm) - 1), target_len),
+                                    np.arange(len(pcm), dtype=np.float32),
+                                    pcm,
+                                ).astype(np.float32)
+                            audio_input = pcm
+                except Exception:
+                    audio_input = audio_path
+
             segments_gen, info = model.transcribe(
-                audio_path,
+                audio_input,
                 language=lang_param,
                 word_timestamps=word_timestamps,
                 vad_filter=True, # Built-in Silero VAD to prune non-speech silence

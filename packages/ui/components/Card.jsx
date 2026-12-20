@@ -10,18 +10,18 @@ export function Card({
   ...props
 }) {
   const base =
-    "rounded-2xl transition-all duration-200 border text-pearl-text dark:text-obsidian-text";
+    "rounded-2xl transition-all duration-150 motion-reduce:transition-none motion-reduce:transform-none border text-pearl-text dark:text-obsidian-text";
 
   const surface = elevated
     ? "bg-pearl-elevated dark:bg-obsidian-elevated border-pearl-border dark:border-obsidian-border"
     : "bg-pearl-surface dark:bg-obsidian-surface border-pearl-border dark:border-obsidian-border";
 
   const glassEffect = glass
-    ? "backdrop-blur-md bg-pearl-surface/80 dark:bg-obsidian-surface/75 border-pearl-border/80 dark:border-obsidian-border/80"
+    ? "backdrop-blur-md bg-pearl-surface/85 dark:bg-obsidian-surface/80 border-pearl-border/80 dark:border-obsidian-border/80"
     : "";
 
   const hoverEffect = hover
-    ? "hover:border-pearl-accent/40 dark:hover:border-obsidian-accent/40 hover:shadow-xl hover:shadow-purple-500/5 hover:-translate-y-0.5 cursor-pointer"
+    ? "hover:border-pearl-accent/55 dark:hover:border-obsidian-accent/55 hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
     : "";
 
   return (

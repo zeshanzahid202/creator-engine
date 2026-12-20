@@ -17,4 +17,20 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 3002,
   },
+  build: {
+    outDir: "dist",
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) return "react-vendor";
+          if (id.includes("node_modules/konva/")) return "konva-vendor";
+          if (id.includes("node_modules/wavesurfer.js/")) return "wavesurfer-vendor";
+          if (id.includes("node_modules/@lottiefiles/")) return "lottie-vendor";
+          if (id.includes("node_modules/@iconify-json/")) return "iconify-lucide-data";
+          if (id.includes("node_modules/marked/")) return "markdown-vendor";
+        },
+      },
+    },
+  },
 });

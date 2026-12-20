@@ -211,17 +211,38 @@ export function UnifiedAssetLibraryPanel({
     return out;
   }, [stockItems, templates, animPresets, assets, typography.catalogFonts, typography.installedFonts]);
 
-  const filtered = entries.filter((item) => {
-    if (category !== "All" && category !== "User Uploads" && item.category !== category) return false;
-    if (category === "User Uploads" && item.actionKind !== "upload") return false;
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      if (!item.title.toLowerCase().includes(q) && !item.sublabel.toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) {
+  const [debouncedQuery, setDebouncedQuery] = useState(query);
+  const [visibleCount, setVisibleCount] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem("ce_perf_settings_v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { assetPageSize?: number };
+        if (typeof parsed.assetPageSize === "number" && parsed.assetPageSize >= 12) return parsed.assetPageSize;
+      }
+    } catch {
+      // ignore
+    }
+    return 24;
+  });
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 140);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const filtered = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase();
+    return entries.filter((item) => {
+      if (category !== "All" && category !== "User Uploads" && item.category !== category) return false;
+      if (category === "User Uploads" && item.actionKind !== "upload") return false;
+      if (q && !item.title.toLowerCase().includes(q) && !item.sublabel.toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) {
         return false;
       }
-    }
-    return true;
-  });
+      return true;
+    });
+  }, [entries, category, debouncedQuery]);
+
+  const visibleItems = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
 
   const handleUploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0 || !workspaceId) return;
@@ -454,7 +475,7 @@ export function UnifiedAssetLibraryPanel({
           )}
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(265px, 1fr))", gap: 14 }}>
-            {filtered.map((item) => {
+            {visibleItems.map((item) => {
               const isFav = favorites.includes(item.id);
               return (
                 <div key={item.id} className="ce-card" style={{ padding: 14, display: "grid", gap: 10, alignContent: "space-between" }}>
@@ -476,6 +497,8 @@ export function UnifiedAssetLibraryPanel({
                       <img
                         src={item.previewUrl}
                         alt={item.title}
+                        loading="lazy"
+                        decoding="async"
                         style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 6, border: "1px solid var(--ce-border)", background: "var(--ce-bg)" }}
                       />
                     ) : (
@@ -552,6 +575,17 @@ export function UnifiedAssetLibraryPanel({
               );
             })}
           </div>
+          {filtered.length > visibleItems.length && (
+            <div style={{ display: "flex", justifyContent: "center", paddingTop: 6 }}>
+              <button
+                type="button"
+                className="ce-btn"
+                onClick={() => setVisibleCount((c) => c + 24)}
+              >
+                Show More ({visibleItems.length} of {filtered.length} loaded)
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

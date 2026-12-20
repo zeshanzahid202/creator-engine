@@ -20,7 +20,13 @@ import cv2
 from engines.quality.brand_dna import BrandDNAV1, validate_brand_dna
 from engines.reflow.scene_graph import SceneGraphV1, validate_scene_graph
 from engines.rendering.creative_renderer import _rasterize_scene_bgr
-from engines.rendering.utils.ffmpeg_base import get_ffmpeg_binary, resolve_codec_profile
+from engines.rendering.utils.ffmpeg_base import (
+    get_ffmpeg_binary,
+    get_hardware_profile,
+    register_sync_process,
+    resolve_codec_profile,
+    unregister_sync_process,
+)
 
 
 def apply_easing(t: float, easing: str = "easeInOut") -> float:
@@ -84,6 +90,54 @@ ANIMATION_PRESETS: Dict[str, Dict[str, Any]] = {
         "tracks": [
             {"targetRole": "brand_logo", "property": "rotation", "keyframes": [{"timeMs": 0, "value": -12.0, "easing": "easeOut"}, {"timeMs": 750, "value": 0.0, "easing": "easeOut"}]},
             {"targetRole": "brand_logo", "property": "opacity", "keyframes": [{"timeMs": 0, "value": 0.0, "easing": "easeOut"}, {"timeMs": 550, "value": 1.0, "easing": "easeOut"}]},
+        ],
+    },
+    "slide_left_lower_third": {
+        "presetId": "slide_left_lower_third",
+        "name": "Lower-Third Broadcast Slide",
+        "durationMs": 3200,
+        "tracks": [
+            {"targetRole": "headline", "property": "x_offset", "keyframes": [{"timeMs": 0, "value": -140.0, "easing": "easeOut"}, {"timeMs": 600, "value": 0.0, "easing": "easeOut"}, {"timeMs": 2600, "value": 0.0, "easing": "linear"}, {"timeMs": 3200, "value": -140.0, "easing": "easeIn"}]},
+            {"targetRole": "headline", "property": "opacity", "keyframes": [{"timeMs": 0, "value": 0.0, "easing": "easeOut"}, {"timeMs": 450, "value": 1.0, "easing": "easeOut"}]},
+        ],
+    },
+    "zoom_spotlight": {
+        "presetId": "zoom_spotlight",
+        "name": "Hero Zoom Spotlight",
+        "durationMs": 2400,
+        "tracks": [
+            {"targetRole": "hero_media", "property": "scaleX", "keyframes": [{"timeMs": 0, "value": 0.86, "easing": "easeOut"}, {"timeMs": 1200, "value": 1.04, "easing": "easeInOut"}]},
+            {"targetRole": "hero_media", "property": "scaleY", "keyframes": [{"timeMs": 0, "value": 0.86, "easing": "easeOut"}, {"timeMs": 1200, "value": 1.04, "easing": "easeInOut"}]},
+            {"targetRole": "headline", "property": "opacity", "keyframes": [{"timeMs": 0, "value": 0.0, "easing": "linear"}, {"timeMs": 700, "value": 1.0, "easing": "easeOut"}]},
+        ],
+    },
+    "editorial_stagger": {
+        "presetId": "editorial_stagger",
+        "name": "Editorial Staggered Hierarchy",
+        "durationMs": 2600,
+        "tracks": [
+            {"targetRole": "kicker", "property": "opacity", "keyframes": [{"timeMs": 0, "value": 0.0, "easing": "easeOut"}, {"timeMs": 400, "value": 1.0, "easing": "easeOut"}]},
+            {"targetRole": "headline", "property": "y_offset", "keyframes": [{"timeMs": 150, "value": 36.0, "easing": "easeOut"}, {"timeMs": 850, "value": 0.0, "easing": "easeOut"}]},
+            {"targetRole": "headline", "property": "opacity", "keyframes": [{"timeMs": 150, "value": 0.0, "easing": "easeOut"}, {"timeMs": 700, "value": 1.0, "easing": "easeOut"}]},
+            {"targetRole": "subtext", "property": "opacity", "keyframes": [{"timeMs": 450, "value": 0.0, "easing": "easeOut"}, {"timeMs": 1100, "value": 1.0, "easing": "easeOut"}]},
+        ],
+    },
+    "blur_reveal_title": {
+        "presetId": "blur_reveal_title",
+        "name": "Cinema Opener Reveal",
+        "durationMs": 2500,
+        "tracks": [
+            {"targetRole": "headline", "property": "opacity", "keyframes": [{"timeMs": 0, "value": 0.0, "easing": "easeInOut"}, {"timeMs": 950, "value": 1.0, "easing": "easeOut"}]},
+            {"targetRole": "headline", "property": "scaleX", "keyframes": [{"timeMs": 0, "value": 1.12, "easing": "easeOut"}, {"timeMs": 950, "value": 1.0, "easing": "easeOut"}]},
+        ],
+    },
+    "outro_endscreen_cards": {
+        "presetId": "outro_endscreen_cards",
+        "name": "Outro Endscreen Cards",
+        "durationMs": 3200,
+        "tracks": [
+            {"targetRole": "hero_media", "property": "y_offset", "keyframes": [{"timeMs": 0, "value": 48.0, "easing": "easeOut"}, {"timeMs": 750, "value": 0.0, "easing": "easeOut"}]},
+            {"targetRole": "cta_container", "property": "scaleX", "keyframes": [{"timeMs": 500, "value": 0.88, "easing": "bounceOut"}, {"timeMs": 1400, "value": 1.0, "easing": "bounceOut"}]},
         ],
     },
 }
@@ -184,11 +238,15 @@ async def export_animated_scene(
     duration_ms: int = 2000,
     fps: int = 15,
     max_width: int = 720,
+    quality_preset: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Render interpolated SceneGraph animation frames to playable royalty-free WebM VP9 (or WebP fallback)."""
+    hw = get_hardware_profile()
+    eff_quality = (quality_preset or hw["default_quality_preset"] or "balanced").strip().lower()
     dur = max(500, min(10000, int(duration_ms)))
-    target_fps = max(8, min(30, int(fps)))
-    total_frames = max(8, int(round((dur / 1000.0) * target_fps)))
+    target_fps = max(8, min(18 if eff_quality in ("low", "preview") else 30, int(fps)))
+    total_frames = min(300, max(8, int(round((dur / 1000.0) * target_fps))))
+    eff_max_width = min(max_width, 540) if eff_quality in ("low", "preview") else max_width
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
 
     base_scene = validate_scene_graph(scene_input)
@@ -199,12 +257,18 @@ async def export_animated_scene(
     )
 
     src_w, src_h = base_scene.canvas.width, base_scene.canvas.height
-    scale = min(1.0, max_width / float(max(src_w, 1)))
+    scale = min(1.0, eff_max_width / float(max(src_w, 1)))
     out_w = max(64, (int(round(src_w * scale)) // 2) * 2)
     out_h = max(64, (int(round(src_h * scale)) // 2) * 2)
 
     ffmpeg_bin = get_ffmpeg_binary()
-    profile = resolve_codec_profile(output_path, preset="faster", crf=26, audio_bitrate="96k")
+    profile = resolve_codec_profile(
+        output_path,
+        preset="faster",
+        crf=26,
+        audio_bitrate="96k",
+        quality_preset=eff_quality,
+    )
 
     # Render frames in a threadpool and pipe raw BGR24 frames into FFmpeg (silent VP9 WebM)
     def _render_and_encode() -> None:
@@ -233,6 +297,7 @@ async def export_animated_scene(
             output_path,
         ]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        register_sync_process(proc)
         assert proc.stdin is not None
         try:
             for idx in range(total_frames):
@@ -247,9 +312,25 @@ async def export_animated_scene(
             _, stderr_b = proc.communicate(timeout=180)
             if proc.returncode != 0:
                 raise RuntimeError(f"FFmpeg animated WebM encode failed: {stderr_b.decode('utf-8', errors='replace')[-400:]}")
+        except Exception:
+            if proc.poll() is None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            if os.path.isfile(output_path):
+                try:
+                    os.remove(output_path)
+                except OSError:
+                    pass
+            raise
         finally:
             if proc.stdin is not None:
-                proc.stdin.close()
+                try:
+                    proc.stdin.close()
+                except Exception:
+                    pass
+            unregister_sync_process(proc)
 
     await asyncio.to_thread(_render_and_encode)
 

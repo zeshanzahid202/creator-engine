@@ -6,7 +6,7 @@ import json
 import os
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
@@ -25,7 +25,7 @@ from app.models.creative import (
     SceneRevision,
 )
 from app.models.editing import Export
-from app.models.projects import Project
+from app.models.projects import MediaAsset, Project
 from app.schemas.common import APIResponse
 from engines.campaign.factory import build_campaign_deliverables
 from engines.quality.brand_dna import validate_brand_dna
@@ -52,6 +52,7 @@ class CampaignCreateRequest(BaseModel):
     cta: str = "Explore Now"
     language: str = "en"
     generation_mode: str = "deterministic"
+    hero_asset_id: Optional[str] = None
 
 
 def _serialize_campaign(c: Campaign, deliverables: List[CampaignDeliverable]) -> Dict[str, Any]:
@@ -137,6 +138,18 @@ async def create_campaign_factory(
             raise HTTPException(status_code=404, detail="Referenced BrandDNA version not found.")
         brand_dna = validate_brand_dna(json.loads(bv.dna_json))
 
+    resolved_hero_ref: Optional[str] = None
+    if req.hero_asset_id:
+        clean_hero = req.hero_asset_id.replace("asset://", "")
+        hero_row = (
+            await db.execute(
+                select(MediaAsset).where(MediaAsset.workspace_id == req.workspace_id, MediaAsset.id == clean_hero)
+            )
+        ).scalar_one_or_none()
+        if not hero_row:
+            raise HTTPException(status_code=404, detail="Referenced hero_asset_id not found in workspace.")
+        resolved_hero_ref = f"asset://{hero_row.id}"
+
     built_items = await build_campaign_deliverables(
         campaign_name=req.name,
         objective=req.objective,
@@ -148,6 +161,7 @@ async def create_campaign_factory(
         cta=req.cta,
         language=req.language,
         generation_mode=req.generation_mode,
+        hero_asset_id=resolved_hero_ref,
     )
 
     camp_id = str(uuid.uuid4())
@@ -248,9 +262,13 @@ async def create_campaign_factory(
 @router.post("/{campaign_id}/export-zip", response_model=APIResponse[Dict[str, Any]], summary="Batch Render All Campaign Deliverables Into Verified ZIP Package")
 async def export_campaign_package_zip(
     campaign_id: str,
+    include_project_media: bool = Query(False),
+    media_asset_ids: Optional[List[str]] = Query(None),
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from app.api.v1.endpoints.scenes import _resolve_scene_asset_paths
+
     camp = (await db.execute(select(Campaign).where(Campaign.id == campaign_id))).scalar_one_or_none()
     if not camp:
         raise HTTPException(status_code=404, detail="Campaign not found.")
@@ -287,6 +305,7 @@ async def export_campaign_package_zip(
         if not scn:
             continue
         sg = json.loads(scn.scene_json)
+        asset_paths = await _resolve_scene_asset_paths(sg, camp.workspace_id, db)
         prefix = f"{d.channel}_{d.aspect_ratio.replace(':', 'x')}"
 
         png_path = resolve_safe_storage_path(out_dir, f"{prefix}.png")
@@ -294,7 +313,7 @@ async def export_campaign_package_zip(
         pdf_path = resolve_safe_storage_path(out_dir, f"{prefix}.pdf")
         copy_path = resolve_safe_storage_path(out_dir, f"{prefix}_copy.md")
 
-        render_scene_raster(sg, png_path, image_format="png", brand_dna_input=brand_dna)
+        render_scene_raster(sg, png_path, image_format="png", brand_dna_input=brand_dna, asset_paths=asset_paths)
         render_scene_to_svg(sg, svg_path, brand_dna_input=brand_dna)
         render_scene_to_pdf(sg, pdf_path, brand_dna_input=brand_dna)
         with open(copy_path, "w", encoding="utf-8") as cf:
@@ -313,6 +332,35 @@ async def export_campaign_package_zip(
             }
         )
 
+    attached_media: List[Dict[str, Any]] = []
+    if media_asset_ids or (include_project_media and camp.project_id):
+        media_stmt = select(MediaAsset).where(MediaAsset.workspace_id == camp.workspace_id)
+        if media_asset_ids:
+            clean_mids = [m.replace("asset://", "") for m in media_asset_ids]
+            media_stmt = media_stmt.where(MediaAsset.id.in_(clean_mids))
+        else:
+            media_stmt = media_stmt.where(
+                MediaAsset.project_id == camp.project_id,
+                MediaAsset.source_type.in_(
+                    ("generated_voiceover", "generated_audio_mix", "generated_timeline", "generated_animation")
+                ),
+            )
+        for m in (await db.execute(media_stmt)).scalars().all():
+            try:
+                safe_m = resolve_safe_storage_path(settings.MEDIA_STORAGE_ROOT, m.file_path)
+            except ValueError:
+                continue
+            if os.path.isfile(safe_m):
+                arc = f"media/{m.file_name}"
+                package_files[arc] = safe_m
+                attached_media.append({
+                    "asset_id": m.id,
+                    "file_name": m.file_name,
+                    "media_type": m.media_type,
+                    "source_type": m.source_type,
+                    "archive_path": arc,
+                })
+
     zip_name = f"campaign_{camp.id[:8]}_{batch_id}.zip"
     zip_path = resolve_safe_storage_path(out_dir, zip_name)
     zip_meta = build_creative_zip_package(
@@ -323,6 +371,7 @@ async def export_campaign_package_zip(
             "campaignName": camp.name,
             "brandVersionId": camp.brand_version_id,
             "deliverables": manifest_delivs,
+            "attachedMedia": attached_media,
         },
     )
 

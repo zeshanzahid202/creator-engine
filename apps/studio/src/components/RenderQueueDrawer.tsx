@@ -17,12 +17,14 @@ export function RenderQueueDrawer({
   items,
   exportFolder,
   onSelectExportFolder,
+  onDownloadItem,
 }: {
   open: boolean;
   onClose: () => void;
   items: RenderQueueEntry[];
   exportFolder?: string;
   onSelectExportFolder?: () => void;
+  onDownloadItem?: (item: RenderQueueEntry) => Promise<void> | void;
 }): React.ReactElement | null {
   if (!open) return null;
 
@@ -87,9 +89,20 @@ export function RenderQueueDrawer({
                 <span>{item.sizeBytes ? `${(item.sizeBytes / 1024).toFixed(1)} KB` : item.createdAt}</span>
               </div>
               {item.downloadUrl && (
-                <a className="ce-btn" style={{ padding: "4px 8px", fontSize: 11, justifySelf: "start" }} href={item.downloadUrl} download={item.label}>
-                  <Download size={12} /> Download
-                </a>
+                onDownloadItem ? (
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ padding: "4px 8px", fontSize: 11, justifySelf: "start" }}
+                    onClick={() => void onDownloadItem(item)}
+                  >
+                    <Download size={12} /> Download
+                  </button>
+                ) : (
+                  <a className="ce-btn" style={{ padding: "4px 8px", fontSize: 11, justifySelf: "start" }} href={item.downloadUrl} download={item.label}>
+                    <Download size={12} /> Download
+                  </a>
+                )
               )}
             </div>
           ))

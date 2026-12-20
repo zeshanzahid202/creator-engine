@@ -3,12 +3,37 @@ import type { CreatorEngineClient } from "@creator-engine/sdk";
 import { validateSceneGraph, type SceneGraphV1, type SceneLayer } from "@creator-engine/scene-engine";
 import type { BrandDNAV1 } from "@creator-engine/brand-engine";
 import { PLATFORM_SAFE_ZONES } from "@creator-engine/shared-contracts";
-import { KonvaSceneStage } from "./KonvaSceneStage";
+import { KonvaSceneStage, type CanvasToolMode } from "./KonvaSceneStage";
 import { StudioThreeColumnDock } from "./StudioThreeColumnDock";
 import { InspectorTabs, WorkspaceHeaderBar } from "./WorkspaceFramework";
 import { useTypographyLibrary } from "../typography/useTypographyLibrary";
 import { WEIGHT_LABELS } from "../typography/fontConstants";
 import { loadFaceForCanvas } from "../typography/fontLoader";
+
+function buildPolygonPathSvg(w: number, h: number, sides = 6): string {
+  const rx = w / 2;
+  const ry = h / 2;
+  const cmds: string[] = [];
+  for (let i = 0; i < sides; i++) {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / sides;
+    cmds.push(`${i === 0 ? "M" : "L"} ${(rx + rx * Math.cos(a)).toFixed(1)} ${(ry + ry * Math.sin(a)).toFixed(1)}`);
+  }
+  cmds.push("Z");
+  return cmds.join(" ");
+}
+
+function buildStarPathSvg(w: number, h: number, pointsCount = 5): string {
+  const rx = w / 2;
+  const ry = h / 2;
+  const cmds: string[] = [];
+  for (let i = 0; i < pointsCount * 2; i++) {
+    const a = -Math.PI / 2 + (Math.PI * i) / pointsCount;
+    const s = i % 2 === 0 ? 1 : 0.44;
+    cmds.push(`${i === 0 ? "M" : "L"} ${(rx + rx * s * Math.cos(a)).toFixed(1)} ${(ry + ry * s * Math.sin(a)).toFixed(1)}`);
+  }
+  cmds.push("Z");
+  return cmds.join(" ");
+}
 
 interface Props {
   client: CreatorEngineClient;
@@ -30,7 +55,7 @@ interface SceneListItem {
   scene: SceneGraphV1;
 }
 
-function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#0057FF"): string {
+function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#1D4ED8"): string {
   if (!token) return fallback;
   if (token.startsWith("#")) return token;
   if (brand && token.startsWith("$dna.color.")) {
@@ -39,13 +64,13 @@ function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = 
     if (pal[role]) return pal[role];
   }
   const map: Record<string, string> = {
-    "$dna.color.primary": "#0057FF",
-    "$dna.color.secondary": "#151D2B",
-    "$dna.color.accent": "#00C8E8",
-    "$dna.color.background": "#0B1220",
-    "$dna.color.surface": "#151D2B",
-    "$dna.color.text_primary": "#F7F9FC",
-    "$dna.color.text_inverse": "#0B1220",
+    "$dna.color.primary": "#1D4ED8",
+    "$dna.color.secondary": "#1B1917",
+    "$dna.color.accent": "#3B82F6",
+    "$dna.color.background": "#141312",
+    "$dna.color.surface": "#22201D",
+    "$dna.color.text_primary": "#FAF8F4",
+    "$dna.color.text_inverse": "#151412",
   };
   return map[token] || fallback;
 }
@@ -82,7 +107,7 @@ export function DesignCanvasStudio({
   onRecordExport,
 }: Props): React.ReactElement {
   const [scenes, setScenes] = useState<SceneListItem[]>([]);
-  const [templates, setTemplates] = useState<Array<{ templateId: string; name: string }>>([]);
+  const [templates, setTemplates] = useState<Array<{ templateId: string; name: string; category?: string }>>([]);
   const [selectedTpl, setSelectedTpl] = useState("tpl_product_launch");
   const [newTitle, setNewTitle] = useState("Campaign Hero Scene");
   const [activeSceneId, setActiveSceneId] = useState<string>(initialSceneId || "");
@@ -90,6 +115,10 @@ export function DesignCanvasStudio({
   const [undoStack, setUndoStack] = useState<SceneGraphV1[]>([]);
   const [redoStack, setRedoStack] = useState<SceneGraphV1[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string>("");
+  const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
+  const [toolMode, setToolMode] = useState<CanvasToolMode>("select");
+  const [showRulers, setShowRulers] = useState(true);
+  const [activePageIdx, setActivePageIdx] = useState(0);
   const [showSafeZones, setShowSafeZones] = useState(true);
   const [qualityGate, setQualityGate] = useState<Record<string, unknown> | null>(null);
   const [revisions, setRevisions] = useState<Array<{ version_no: number; change_summary: string; content_hash: string }>>([]);
@@ -103,6 +132,13 @@ export function DesignCanvasStudio({
   const [inspectorTab, setInspectorTab] = useState<"layer" | "governance">("layer");
   const [dragHover, setDragHover] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [presentationOpen, setPresentationOpen] = useState(false);
+  const [svgImportOpen, setSvgImportOpen] = useState(false);
+  const [svgImportMarkup, setSvgImportMarkup] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><circle cx="200" cy="200" r="140" fill="#7650D7"/><rect x="110" y="160" width="180" height="80" rx="16" fill="#49D5DF"/></svg>');
+  const [traceAssetId, setTraceAssetId] = useState("");
+  const [harmonyBase, setHarmonyBase] = useState("#7650D7");
+  const [harmonyScheme, setHarmonyScheme] = useState<"analogous" | "complementary" | "triadic" | "monochrome">("triadic");
+  const [harmonySwatches, setHarmonySwatches] = useState<Array<{ hex: string; best_text: string; contrast_on_dark: number; wcag_aa: boolean }>>([]);
   const [busy, setBusy] = useState(false);
   const typography = useTypographyLibrary({ client, onNotify });
   const [fontTick, setFontTick] = useState(0);
@@ -177,6 +213,8 @@ export function DesignCanvasStudio({
       setRedoStack([]);
       const firstLayer = detRes.data.scene.layers[0]?.id || "";
       setSelectedLayerId(firstLayer);
+      setSelectedLayerIds(firstLayer ? [firstLayer] : []);
+      setActivePageIdx(0);
     } catch (e) {
       onNotify((e as Error).message, true);
     }
@@ -292,37 +330,109 @@ export function DesignCanvasStudio({
     }
   };
 
-  const handleAddLayer = (type: "text" | "rect") => {
+  const handleSelectLayer = (layerId: string, additive = false) => {
+    if (!layerId) {
+      setSelectedLayerId("");
+      setSelectedLayerIds([]);
+      return;
+    }
+    setSelectedLayerId(layerId);
+    setSelectedLayerIds((prev) => {
+      if (!additive) return [layerId];
+      return prev.includes(layerId) ? prev.filter((id) => id !== layerId) : [...prev, layerId];
+    });
+  };
+
+  const handleAddLayer = (type: "text" | "rect" | "ellipse" | "star" | "hex" | "qr" | "chart" | "table") => {
     mutateDraft((scn) => {
       const id = `lyr_${type}_${Math.random().toString(36).slice(2, 7)}`;
       const maxZ = scn.layers.reduce((m, l) => Math.max(m, l.geometry.zIndex), 0);
+      const isVec = type === "star" || type === "hex";
+      const actualType: SceneLayer["type"] = isVec ? "path" : type;
+      const w = type === "chart" ? 480 : type === "table" ? 560 : type === "qr" ? 220 : type === "text" ? 420 : 240;
+      const h = type === "chart" ? 300 : type === "table" ? 240 : type === "qr" ? 220 : type === "text" ? 80 : 240;
+      const content: SceneLayer["content"] =
+        type === "text"
+          ? { text: "New editable text block", assetId: null }
+          : type === "star"
+          ? { shapeKind: "star", pathData: buildStarPathSvg(w, h, 5) }
+          : type === "hex"
+          ? { shapeKind: "polygon", pathData: buildPolygonPathSvg(w, h, 6) }
+          : type === "qr"
+          ? { qrPayload: "https://creatorengine.local/share" }
+          : type === "chart"
+          ? { chartSpec: { kind: "bar", title: "Campaign Metrics", labels: ["Q1", "Q2", "Q3", "Q4"], values: [32, 58, 49, 86] } }
+          : type === "table"
+          ? { tableData: { headers: ["Metric", "Target", "Actual"], rows: [["Reach", "10K", "12.4K"], ["Clicks", "850", "1.1K"]], striped: true } }
+          : { assetId: null };
+
       scn.layers.push({
         id,
-        type,
+        type: actualType,
         role: type === "text" ? "subtext" : "decorative",
         priority: 3,
         visible: true,
-        geometry: { x: 80, y: 140, width: 380, height: type === "text" ? 72 : 120, rotation: 0, opacity: 1, zIndex: maxZ + 1 },
+        geometry: { x: 80, y: 120, width: w, height: h, rotation: 0, opacity: 1, zIndex: maxZ + 1 },
         constraints: {
           pinX: "left",
           pinY: "top",
           marginPx: { top: 24, right: 24, bottom: 24, left: 24 },
           preserveAspect: true,
-          lockBrandToken: true,
+          lockBrandToken: false,
         },
         style: {
-          fill: type === "text" ? "$dna.color.text_primary" : "$dna.color.accent",
+          fill: type === "text" ? "$dna.color.text_primary" : type === "qr" ? "#111827" : "$dna.color.accent",
           fontSize: type === "text" ? 32 : undefined,
           lineHeight: 1.25,
         },
-        content: {
-          text: type === "text" ? "New editable text block" : undefined,
-          assetId: null,
-        },
+        content,
       });
       setSelectedLayerId(id);
+      setSelectedLayerIds([id]);
       return scn;
     });
+  };
+
+  const handleCreatePathLayer = (pathData: string, bounds: { x: number; y: number; width: number; height: number }) => {
+    mutateDraft((scn) => {
+      const id = `lyr_path_${Math.random().toString(36).slice(2, 7)}`;
+      const maxZ = scn.layers.reduce((m, l) => Math.max(m, l.geometry.zIndex), 0);
+      const closed = pathData.trim().endsWith("Z");
+      scn.layers.push({
+        id,
+        type: "path",
+        role: "decorative",
+        priority: 4,
+        visible: true,
+        geometry: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, rotation: 0, opacity: 1, zIndex: maxZ + 1 },
+        constraints: { pinX: "left", pinY: "top", marginPx: { top: 16, right: 16, bottom: 16, left: 16 }, preserveAspect: true, lockBrandToken: false },
+        style: { fill: closed ? "$dna.color.primary" : "none", stroke: "#49D5DF", strokeWidth: 4 },
+        content: { shapeKind: "path", pathData },
+      });
+      setSelectedLayerId(id);
+      setSelectedLayerIds([id]);
+      return scn;
+    });
+    setToolMode("select");
+    onNotify("Created vector path layer on canvas.");
+  };
+
+  const handleSwitchPage = (idx: number) => {
+    if (!draft?.pages || !draft.pages[idx]) return;
+    // Sync current active page layers back before switching
+    mutateDraft((scn) => {
+      if (scn.pages && scn.pages[activePageIdx]) {
+        scn.pages[activePageIdx].layers = structuredClone(scn.layers);
+      }
+      if (scn.pages && scn.pages[idx]) {
+        scn.layers = structuredClone(scn.pages[idx].layers);
+      }
+      return scn;
+    });
+    setActivePageIdx(idx);
+    const nextFirst = draft.pages[idx].layers[0]?.id || "";
+    setSelectedLayerId(nextFirst);
+    setSelectedLayerIds(nextFirst ? [nextFirst] : []);
   };
 
   const handleExport = async (formats: string[], includeZip = false) => {
@@ -397,15 +507,23 @@ export function DesignCanvasStudio({
     }
   };
 
-  const handleSceneOp = async (op: "align" | "add_page" | "group" | "ungroup", alignMode = "center") => {
+  const handleSceneOp = async (
+    op: "align" | "add_page" | "delete_page" | "group" | "ungroup" | "reorder_z" | "boolean_op",
+    option = "center"
+  ) => {
     if (!activeSceneId || !draft) return;
     setBusy(true);
     try {
-      const layerIds = selectedLayerId ? [selectedLayerId] : draft.layers.map((l) => l.id).slice(0, 2);
+      const multi = selectedLayerIds.length >= 2 ? selectedLayerIds : selectedLayerId ? [selectedLayerId] : draft.layers.map((l) => l.id).slice(0, 2);
+      const activePgId = draft.pages?.[activePageIdx]?.id;
       const res = await client.applySceneOp(activeSceneId, {
         op,
-        layer_ids: layerIds,
-        align_mode: alignMode,
+        layer_ids: multi,
+        group_id: selectedLayer?.type === "group" ? selectedLayer.id : undefined,
+        align_mode: option,
+        direction: option as "front" | "back" | "forward" | "backward",
+        boolean_mode: option as "union" | "subtract" | "intersect" | "exclude",
+        page_id: activePgId,
         page_name: `Page ${(draft.pages?.length || 1) + 1}`,
       });
       setDraft(res.data.scene.scene);
@@ -417,6 +535,76 @@ export function DesignCanvasStudio({
       onNotify((e as Error).message, true);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleImportSvg = async () => {
+    if (!svgImportMarkup.trim()) return;
+    setBusy(true);
+    try {
+      const res = await client.importSvgScene({
+        workspace_id: workspaceId,
+        svg_markup: svgImportMarkup,
+        title: `${newTitle || "SVG"} Import`,
+        project_id: projectId || undefined,
+        brand_version_id: brandVersionId || undefined,
+      });
+      setSvgImportOpen(false);
+      await loadList();
+      setActiveSceneId(res.data.id);
+      onNotify("Imported SVG geometry as editable vector SceneGraph.");
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTraceAsset = async () => {
+    if (!traceAssetId) return;
+    setBusy(true);
+    try {
+      const res = await client.traceRasterScene(workspaceId, {
+        title: "Traced Vector Graphic",
+        mediaAssetId: traceAssetId,
+        projectId: projectId || undefined,
+      });
+      await loadList();
+      setActiveSceneId(res.data.id);
+      onNotify("Traced raster asset into editable vector path layers.");
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGeneratePalette = async () => {
+    try {
+      const res = await client.getPaletteHarmony(harmonyBase, harmonyScheme);
+      setHarmonySwatches(res.data.swatches || []);
+      onNotify(`Generated WCAG ${harmonyScheme} palette.`);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
+
+  const handlePickEyeDropper = async () => {
+    const EyeDropperCtor = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper;
+    if (!EyeDropperCtor || !selectedLayer) {
+      onNotify("Use color swatch input below or Chromium EyeDropper API to sample canvas pixels.");
+      return;
+    }
+    try {
+      const res = await new EyeDropperCtor().open();
+      mutateDraft((scn) => {
+        const t = scn.layers.find((l) => l.id === selectedLayer.id);
+        if (t) t.style = { ...(t.style || {}), fill: res.sRGBHex };
+        return scn;
+      });
+      onNotify(`Sampled color ${res.sRGBHex}.`);
+    } catch {
+      // user cancelled eyedropper
     }
   };
 
@@ -555,17 +743,20 @@ export function DesignCanvasStudio({
             <input className="ce-input" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
           </div>
           <div>
-            <label className="ce-label">Template</label>
+            <label className="ce-label">Template ({templates.length})</label>
             <select className="ce-select" value={selectedTpl} onChange={(e) => setSelectedTpl(e.target.value)}>
               {templates.map((t) => (
                 <option key={t.templateId} value={t.templateId}>
-                  {t.name}
+                  {t.category ? `[${t.category}] ` : ""}{t.name}
                 </option>
               ))}
             </select>
           </div>
           <button className="ce-btn ce-btn-primary" type="button" disabled={busy} onClick={handleCreateScene}>
             + Create Scene
+          </button>
+          <button className="ce-btn" type="button" onClick={() => setSvgImportOpen((v) => !v)}>
+            Import SVG
           </button>
         </div>
 
@@ -595,46 +786,96 @@ export function DesignCanvasStudio({
         </div>
       </div>
 
+      {svgImportOpen && (
+        <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <strong style={{ fontSize: 13 }}>Vector Import &amp; Raster-to-Vector Tracing</strong>
+            <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setSvgImportOpen(false)}>Close</button>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ display: "grid", gap: 6 }}>
+              <label className="ce-label">Paste SVG Markup (Safe defusedxml Import)</label>
+              <textarea className="ce-textarea ce-mono" rows={4} value={svgImportMarkup} onChange={(e) => setSvgImportMarkup(e.target.value)} style={{ fontSize: 11 }} />
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" className="ce-btn ce-btn-primary" disabled={busy} onClick={handleImportSvg}>Import SVG Into Editable Layers</button>
+                <label className="ce-btn" style={{ cursor: "pointer" }}>
+                  Upload .svg File
+                  <input type="file" accept=".svg,image/svg+xml" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setSvgImportMarkup(await f.text()); e.target.value = ""; }} />
+                </label>
+              </div>
+            </div>
+            <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
+              <label className="ce-label">Trace Workspace Image Into Vector Contours</label>
+              <select className="ce-select" value={traceAssetId} onChange={(e) => setTraceAssetId(e.target.value)}>
+                <option value="">-- Select uploaded PNG/JPEG asset --</option>
+                {assets.filter((a) => a.mime_type.startsWith("image/")).map((a) => (
+                  <option key={a.id} value={a.id}>{a.file_name}</option>
+                ))}
+              </select>
+              <button type="button" className="ce-btn" disabled={busy || !traceAssetId} onClick={handleTraceAsset}>Trace Image to SVG Path Layers</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {draft ? (
         <StudioThreeColumnDock
           left={(
           <div className="ce-card" style={{ display: "grid", gap: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
               <strong style={{ fontSize: 13 }}>Layers ({draft.layers.length})</strong>
-              <div style={{ display: "flex", gap: 4 }}>
-                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleAddLayer("text")}>
-                  + Text
-                </button>
-                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleAddLayer("rect")}>
-                  + Shape
-                </button>
-                <button className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} type="button" onClick={() => handleSceneOp("add_page")}>
-                  + Page
-                </button>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("text")}>+ Text</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("rect")}>+ Rect</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("ellipse")}>+ Circle</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("star")}>+ Star</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("hex")}>+ Hex</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("qr")}>+ QR</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("chart")}>+ Chart</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleAddLayer("table")}>+ Table</button>
+                <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 10.5 }} type="button" onClick={() => handleSceneOp("add_page")}>+ Page</button>
               </div>
             </div>
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "left")}>Align L</button>
-              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "center")}>Align C</button>
-              <button className="ce-btn" style={{ padding: "3px 7px", fontSize: 11 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "right")}>Align R</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "left")}>Align L</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "center")}>Align C</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("align", "right")}>Align R</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 3} onClick={() => handleSceneOp("align", "distribute_h")}>Dist H</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("group")}>Group</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayer?.type !== "group"} onClick={() => handleSceneOp("ungroup")}>Ungroup</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("reorder_z", "front")}>To Front</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("reorder_z", "back")}>To Back</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "union")}>Bool Union</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "subtract")}>Subtract</button>
             </div>
 
-            <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ display: "grid", gap: 5, maxHeight: 230, overflowY: "auto" }}>
               {[...draft.layers]
                 .sort((a, b) => b.geometry.zIndex - a.geometry.zIndex)
-                .map((lyr) => (
-                  <button
-                    key={lyr.id}
-                    type="button"
-                    className={`ce-nav-btn ${selectedLayerId === lyr.id ? "active" : ""}`}
-                    onClick={() => setSelectedLayerId(lyr.id)}
-                  >
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {lyr.role} ({lyr.type})
-                    </span>
-                    <span style={{ fontSize: 11 }}>{lyr.visible === false ? "hidden" : `z${lyr.geometry.zIndex}`}</span>
-                  </button>
-                ))}
+                .map((lyr) => {
+                  const isSel = selectedLayerIds.includes(lyr.id) || selectedLayerId === lyr.id;
+                  return (
+                    <div key={lyr.id} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${lyr.id}`}
+                        checked={selectedLayerIds.includes(lyr.id)}
+                        onChange={() => handleSelectLayer(lyr.id, true)}
+                      />
+                      <button
+                        type="button"
+                        className={`ce-nav-btn ${isSel ? "active" : ""}`}
+                        style={{ flex: 1 }}
+                        onClick={(e) => handleSelectLayer(lyr.id, e.shiftKey)}
+                      >
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {lyr.role} ({lyr.type})
+                        </span>
+                        <span style={{ fontSize: 10.5 }}>{lyr.visible === false ? "hidden" : `z${lyr.geometry.zIndex}`}</span>
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
 
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
@@ -708,6 +949,19 @@ export function DesignCanvasStudio({
                 </label>
                 {stageMode === "konva" && (
                   <>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      {(["select", "pen", "freehand"] as const).map((tm) => (
+                        <button
+                          key={tm}
+                          type="button"
+                          className={toolMode === tm ? "ce-btn ce-btn-primary" : "ce-btn"}
+                          style={{ padding: "3px 7px", fontSize: 10.5, textTransform: "capitalize" }}
+                          onClick={() => setToolMode(tm)}
+                        >
+                          {tm}
+                        </button>
+                      ))}
+                    </div>
                     <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
                       <input type="checkbox" checked={snapEnabled} onChange={(e) => setSnapEnabled(e.target.checked)} />
                       Snap
@@ -716,10 +970,14 @@ export function DesignCanvasStudio({
                       <input type="checkbox" checked={snapGrid} onChange={(e) => setSnapGrid(e.target.checked)} />
                       Grid
                     </label>
+                    <label style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 4 }}>
+                      <input type="checkbox" checked={showRulers} onChange={(e) => setShowRulers(e.target.checked)} />
+                      Rulers
+                    </label>
                     <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))))}>-</button>
+                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.max(0.35, Number((z - 0.1).toFixed(2))))}>-</button>
                       <span style={{ fontSize: 11, minWidth: 34, textAlign: "center" }}>{Math.round(canvasZoom * 100)}%</span>
-                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(2))))}>+</button>
+                      <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setCanvasZoom((z) => Math.min(2.2, Number((z + 0.1).toFixed(2))))}>+</button>
                     </div>
                   </>
                 )}
@@ -734,6 +992,30 @@ export function DesignCanvasStudio({
               <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} onClick={handleApplyCustomDimensions}>
                 Apply Size
               </button>
+              {draft.pages && draft.pages.length > 0 && (
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center", marginLeft: "auto" }}>
+                  <span style={{ color: "var(--ce-muted)" }}>Slides/Pages:</span>
+                  {draft.pages.map((pg, idx) => (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      className={activePageIdx === idx ? "ce-btn ce-btn-primary" : "ce-btn"}
+                      style={{ padding: "3px 8px", fontSize: 10.5 }}
+                      onClick={() => handleSwitchPage(idx)}
+                    >
+                      {pg.name}
+                    </button>
+                  ))}
+                  {draft.pages.length > 1 && (
+                    <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 10.5 }} onClick={() => handleSceneOp("delete_page")}>
+                      - Del Page
+                    </button>
+                  )}
+                  <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "3px 9px", fontSize: 10.5 }} onClick={() => setPresentationOpen(true)}>
+                    Present Deck
+                  </button>
+                </div>
+              )}
             </div>
 
             <div
@@ -767,14 +1049,19 @@ export function DesignCanvasStudio({
                   draft={draft}
                   activeBrandDna={activeBrandDna}
                   selectedLayerId={selectedLayerId}
+                  selectedLayerIds={selectedLayerIds}
                   showSafeZones={showSafeZones}
                   safeInsets={safeInsets}
                   snapEnabled={snapEnabled}
                   snapGrid={snapGrid}
+                  showRulers={showRulers}
                   zoom={canvasZoom}
+                  onZoomChange={setCanvasZoom}
+                  toolMode={toolMode}
                   resolveColor={resolveColor}
-                  onSelectLayer={setSelectedLayerId}
+                  onSelectLayer={handleSelectLayer}
                   onCommitGeometry={handleCommitGeometry}
+                  onCreatePathLayer={handleCreatePathLayer}
                 />
               ) : (
                 <svg
@@ -795,7 +1082,7 @@ export function DesignCanvasStudio({
                     const g = lyr.geometry;
                     const cx = g.x + g.width / 2;
                     const cy = g.y + g.height / 2;
-                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#0057FF");
+                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#1D4ED8");
                     const isSel = lyr.id === selectedLayerId;
                     const strokeProps = isSel ? { stroke: "#2dd4bf", strokeWidth: 4, strokeDasharray: "10 6" } : {};
                     const rotTransform = g.rotation ? `rotate(${g.rotation} ${cx} ${cy})` : undefined;
@@ -895,7 +1182,10 @@ export function DesignCanvasStudio({
                 <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["pdf"])}>
                   Export PDF
                 </button>
-                <button className="ce-btn ce-btn-primary" type="button" disabled={busy} onClick={() => handleExport(["png", "jpeg", "svg", "pdf"], true)}>
+                <button className="ce-btn" type="button" disabled={busy} onClick={() => handleExport(["pptx"])}>
+                  Export PPTX
+                </button>
+                <button className="ce-btn ce-btn-primary" type="button" disabled={busy} onClick={() => handleExport(["png", "jpeg", "svg", "pdf", "pptx"], true)}>
                   Export Full ZIP
                 </button>
               </div>
@@ -1199,6 +1489,240 @@ export function DesignCanvasStudio({
                   />
                 </div>
 
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, padding: 8, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)" }}>
+                  <div>
+                    <label className="ce-label">Fill Hex / Token</label>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <input
+                        className="ce-input"
+                        value={selectedLayer.style?.fill || "#7650D7"}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.style = { ...(t.style || {}), fill: v };
+                            return scn;
+                          });
+                        }}
+                      />
+                      <button type="button" className="ce-btn" style={{ padding: "4px 6px", fontSize: 10 }} onClick={handlePickEyeDropper} title="Sample Pixel">Pick</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="ce-label">Stroke Color &amp; Width</label>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <input
+                        className="ce-input"
+                        placeholder="none or #FFF"
+                        value={selectedLayer.style?.stroke || ""}
+                        onChange={(e) => {
+                          const v = e.target.value || null;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.style = { ...(t.style || {}), stroke: v };
+                            return scn;
+                          });
+                        }}
+                      />
+                      <input
+                        className="ce-input"
+                        type="number"
+                        min={0}
+                        max={24}
+                        style={{ width: 52 }}
+                        value={Number(selectedLayer.style?.strokeWidth || 0)}
+                        onChange={(e) => {
+                          const w = Number(e.target.value);
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.style = { ...(t.style || {}), strokeWidth: w };
+                            return scn;
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="ce-label">Corner Radius</label>
+                    <input
+                      className="ce-input"
+                      type="number"
+                      min={0}
+                      max={120}
+                      value={Number(selectedLayer.style?.cornerRadius ?? 8)}
+                      onChange={(e) => {
+                        const cr = Number(e.target.value);
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.style = { ...(t.style || {}), cornerRadius: cr };
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label className="ce-label">Blend Mode</label>
+                    <select
+                      className="ce-select"
+                      value={selectedLayer.style?.blendMode || "normal"}
+                      onChange={(e) => {
+                        const bm = e.target.value as NonNullable<SceneLayer["style"]>["blendMode"];
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.style = { ...(t.style || {}), blendMode: bm };
+                          return scn;
+                        });
+                      }}
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="multiply">Multiply</option>
+                      <option value="screen">Screen</option>
+                      <option value="overlay">Overlay</option>
+                      <option value="darken">Darken</option>
+                      <option value="lighten">Lighten</option>
+                    </select>
+                  </div>
+                </div>
+
+                {selectedLayer.type === "qr" && (
+                  <div>
+                    <label className="ce-label">QR Payload URL / Text</label>
+                    <input
+                      className="ce-input"
+                      value={selectedLayer.content?.qrPayload || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.content = { ...(t.content || {}), qrPayload: val };
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
+                {selectedLayer.type === "chart" && selectedLayer.content?.chartSpec && (
+                  <div style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)" }}>
+                    <label className="ce-label">Chart Type &amp; Data</label>
+                    <select
+                      className="ce-select"
+                      value={selectedLayer.content.chartSpec.kind}
+                      onChange={(e) => {
+                        const kind = e.target.value as "bar" | "line" | "pie";
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t && t.content?.chartSpec) t.content.chartSpec.kind = kind;
+                          return scn;
+                        });
+                      }}
+                    >
+                      <option value="bar">Bar Chart</option>
+                      <option value="line">Line Chart</option>
+                      <option value="pie">Pie Chart</option>
+                    </select>
+                    <input
+                      className="ce-input"
+                      placeholder="Labels CSV (Q1, Q2, Q3)"
+                      value={(selectedLayer.content.chartSpec.labels || []).join(", ")}
+                      onChange={(e) => {
+                        const labels = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t && t.content?.chartSpec) t.content.chartSpec.labels = labels;
+                          return scn;
+                        });
+                      }}
+                    />
+                    <input
+                      className="ce-input"
+                      placeholder="Values CSV (30, 50, 80)"
+                      value={(selectedLayer.content.chartSpec.values || []).join(", ")}
+                      onChange={(e) => {
+                        const values = e.target.value.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t && t.content?.chartSpec) t.content.chartSpec.values = values;
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
+                {selectedLayer.type === "table" && selectedLayer.content?.tableData && (
+                  <div style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)" }}>
+                    <label className="ce-label">Table Headers (CSV)</label>
+                    <input
+                      className="ce-input"
+                      value={(selectedLayer.content.tableData.headers || []).join(", ")}
+                      onChange={(e) => {
+                        const headers = e.target.value.split(",").map((s) => s.trim());
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t && t.content?.tableData) t.content.tableData.headers = headers;
+                          return scn;
+                        });
+                      }}
+                    />
+                    <label className="ce-label">Rows (One line per row, comma-separated)</label>
+                    <textarea
+                      className="ce-textarea ce-mono"
+                      rows={3}
+                      style={{ fontSize: 11 }}
+                      value={(selectedLayer.content.tableData.rows || []).map((r) => r.join(", ")).join("\n")}
+                      onChange={(e) => {
+                        const rows = e.target.value.split("\n").filter((l) => l.trim()).map((l) => l.split(",").map((c) => c.trim()));
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t && t.content?.tableData) t.content.tableData.rows = rows;
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
+                {selectedLayer.type === "path" && (
+                  <div style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)" }}>
+                    <label className="ce-label">Text On Path (Optional SVG Curve Label)</label>
+                    <input
+                      className="ce-input"
+                      placeholder="Curved text label..."
+                      value={selectedLayer.content?.textOnPath || ""}
+                      onChange={(e) => {
+                        const v = e.target.value || null;
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.content = { ...(t.content || {}), textOnPath: v };
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
+                {draft?.pages && draft.pages[activePageIdx] && (
+                  <div style={{ padding: 8, borderRadius: 8, background: "var(--ce-elevated)", display: "grid", gap: 4 }}>
+                    <label className="ce-label">Slide Speaker Notes ({draft.pages[activePageIdx].name})</label>
+                    <textarea
+                      className="ce-textarea"
+                      rows={2}
+                      placeholder="Presenter notes exported directly into PPTX..."
+                      value={draft.pages[activePageIdx].notes || ""}
+                      onChange={(e) => {
+                        const notes = e.target.value;
+                        mutateDraft((scn) => {
+                          if (scn.pages && scn.pages[activePageIdx]) {
+                            scn.pages[activePageIdx].notes = notes;
+                          }
+                          return scn;
+                        });
+                      }}
+                    />
+                  </div>
+                )}
+
                 {(selectedLayer.type === "image" || selectedLayer.type === "logo_slot") && (
                   <div>
                     <label className="ce-label">Attach Uploaded Asset</label>
@@ -1257,6 +1781,42 @@ export function DesignCanvasStudio({
               </div>
             )}
 
+              <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
+                <strong style={{ fontSize: 12 }}>WCAG Palette Harmony Generator</strong>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <input className="ce-input" style={{ width: 92, padding: "4px 6px", fontSize: 11 }} value={harmonyBase} onChange={(e) => setHarmonyBase(e.target.value)} />
+                  <select className="ce-select" style={{ flex: 1, fontSize: 11 }} value={harmonyScheme} onChange={(e) => setHarmonyScheme(e.target.value as "analogous" | "complementary" | "triadic" | "monochrome")}>
+                    <option value="triadic">Triadic</option>
+                    <option value="complementary">Complementary</option>
+                    <option value="analogous">Analogous</option>
+                    <option value="monochrome">Monochrome</option>
+                  </select>
+                  <button type="button" className="ce-btn" style={{ fontSize: 11 }} onClick={handleGeneratePalette}>Generate</button>
+                </div>
+                {harmonySwatches.length > 0 && (
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {harmonySwatches.map((sw, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          if (!selectedLayer) return;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.style = { ...(t.style || {}), fill: sw.hex };
+                            return scn;
+                          });
+                        }}
+                        style={{ flex: 1, padding: 6, borderRadius: 6, border: "1px solid var(--ce-border)", background: sw.hex, color: sw.best_text, fontSize: 10, cursor: "pointer" }}
+                        title={`Click to apply ${sw.hex} (WCAG dark contrast ${sw.contrast_on_dark}:1)`}
+                      >
+                        {sw.hex}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 12 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ fontSize: 13 }}>QualityGate v1.0</strong>
@@ -1314,10 +1874,46 @@ export function DesignCanvasStudio({
                 snapGrid={snapGrid}
                 zoom={Math.min(1.0, 560 / draft.canvas.height)}
                 resolveColor={resolveColor}
-                onSelectLayer={setSelectedLayerId}
+                onSelectLayer={handleSelectLayer}
                 onCommitGeometry={handleCommitGeometry}
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {presentationOpen && draft && draft.pages && draft.pages.length > 0 && (
+        <div className="ce-modal-backdrop" onClick={() => setPresentationOpen(false)}>
+          <div className="ce-modal-card" style={{ width: "min(1020px, 96vw)", display: "grid", gap: 12 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong className="ce-serif" style={{ fontSize: 18 }}>
+                Presentation Playback — Slide {activePageIdx + 1} / {draft.pages.length}: {draft.pages[activePageIdx]?.name}
+              </strong>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" className="ce-btn" disabled={activePageIdx <= 0} onClick={() => handleSwitchPage(activePageIdx - 1)}>Prev</button>
+                <button type="button" className="ce-btn" disabled={activePageIdx >= draft.pages.length - 1} onClick={() => handleSwitchPage(activePageIdx + 1)}>Next</button>
+                <button type="button" className="ce-btn ce-btn-primary" onClick={() => setPresentationOpen(false)}>Exit Show</button>
+              </div>
+            </div>
+            <div style={{ background: "#111110", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
+              <KonvaSceneStage
+                draft={draft}
+                activeBrandDna={activeBrandDna}
+                selectedLayerId=""
+                showSafeZones={false}
+                snapEnabled={false}
+                snapGrid={false}
+                zoom={Math.min(1.0, 500 / draft.canvas.height)}
+                resolveColor={resolveColor}
+                onSelectLayer={() => undefined}
+                onCommitGeometry={() => undefined}
+              />
+            </div>
+            {draft.pages[activePageIdx]?.notes && (
+              <div style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 12.5 }}>
+                <strong>Speaker Notes:</strong> {draft.pages[activePageIdx].notes}
+              </div>
+            )}
           </div>
         </div>
       )}

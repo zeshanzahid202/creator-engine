@@ -60,13 +60,23 @@ class ReframeHandler(BaseJobHandler):
         if progress_callback:
             progress_callback(5, f"Beginning conversion to {target_aspect} (mode: {mode})")
 
-        await convert_aspect_ratio(
-            input_path=input_path,
-            output_path=out_path,
-            target_aspect=target_aspect,
-            mode=mode,
-            progress_callback=on_ffmpeg_progress
-        )
+        if mode in ("active", "active_opencv", "smart"):
+            from engines.reframing.active_tracker import convert_active_reframe
+
+            await convert_active_reframe(
+                input_path=input_path,
+                output_path=out_path,
+                target_aspect=target_aspect,
+                progress_callback=on_ffmpeg_progress,
+            )
+        else:
+            await convert_aspect_ratio(
+                input_path=input_path,
+                output_path=out_path,
+                target_aspect=target_aspect,
+                mode=mode,
+                progress_callback=on_ffmpeg_progress
+            )
 
         file_size = os.path.getsize(out_path)
 

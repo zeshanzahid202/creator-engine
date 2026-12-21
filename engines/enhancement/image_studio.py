@@ -54,6 +54,7 @@ def _apply_tone_and_color(
     brightness: float = 0.0,
     contrast: float = 1.0,
     saturation: float = 1.0,
+    temperature: float = 0.0,
 ) -> np.ndarray:
     has_alpha = img.ndim == 3 and img.shape[2] == 4
     alpha = img[:, :, 3] if has_alpha else None
@@ -63,6 +64,14 @@ def _apply_tone_and_color(
         c = max(0.2, min(3.0, float(contrast)))
         b = max(-100.0, min(100.0, float(brightness)))
         bgr = cv2.convertScaleAbs(bgr, alpha=c, beta=b)
+
+    if abs(temperature) > 0.01:
+        temp = max(-100.0, min(100.0, float(temperature)))
+        delta = temp * 0.45
+        bgr_f = bgr.astype(np.float32)
+        bgr_f[:, :, 2] = np.clip(bgr_f[:, :, 2] + delta, 0, 255)  # Red
+        bgr_f[:, :, 0] = np.clip(bgr_f[:, :, 0] - delta, 0, 255)  # Blue
+        bgr = bgr_f.astype(np.uint8)
 
     if abs(saturation - 1.0) > 0.005:
         s = max(0.0, min(3.0, float(saturation)))
@@ -259,6 +268,7 @@ def process_image_pipeline(
         brightness=float(operations.get("brightness") or 0.0),
         contrast=float(operations.get("contrast") or 1.0),
         saturation=float(operations.get("saturation") or 1.0),
+        temperature=float(operations.get("temperature") or 0.0),
     )
     img = _apply_filter_preset(
         img,

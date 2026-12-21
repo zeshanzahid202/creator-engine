@@ -56,7 +56,7 @@ function findFreePort(preferred = 18080) {
   });
 }
 
-function waitForHealth(port, timeoutMs = 25000) {
+function waitForHealth(port, timeoutMs = 60000) {
   const start = Date.now();
   return new Promise((resolve, reject) => {
     const check = () => {

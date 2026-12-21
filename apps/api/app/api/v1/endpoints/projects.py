@@ -363,6 +363,7 @@ async def duplicate_project(
         ai_speaker_tracking=src_set.ai_speaker_tracking if src_set else True,
     )
     db.add(dup_set)
+    await db.flush()
 
     # Clone linked SceneDocuments & CopyDocuments cleanly
     scenes = (await db.execute(select(SceneDocument).where(SceneDocument.project_id == src.id))).scalars().all()
@@ -385,6 +386,7 @@ async def duplicate_project(
                 created_by_id=user.user_id,
             )
         )
+        await db.flush()
         db.add(
             SceneRevision(
                 id=str(uuid.uuid4()),
@@ -636,6 +638,7 @@ async def import_project_bundle(
         ai_speaker_tracking=bool(b_set.get("ai_speaker_tracking", True)),
     )
     db.add(st_obj)
+    await db.flush()
 
     for s_item in req.bundle.get("scenes") or []:
         if not isinstance(s_item, dict) or not isinstance(s_item.get("scene_graph"), dict):
@@ -657,6 +660,7 @@ async def import_project_bundle(
                 created_by_id=user.user_id,
             )
         )
+        await db.flush()
         db.add(
             SceneRevision(
                 id=str(uuid.uuid4()),

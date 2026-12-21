@@ -1,0 +1,113 @@
+{
+  "actions": {
+    "create": true,
+    "rename": true,
+    "duplicate": true,
+    "archive": true,
+    "restore": true,
+    "export_ceproj": true,
+    "import_invalid_rejected": true,
+    "import_missing_refs_warned": true,
+    "import_ceproj": true,
+    "delete_with_confirm": true
+  },
+  "console_errors": [],
+  "db_snapshots": {
+    "after_create": [
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Alpha",
+        "status": "draft"
+      }
+    ],
+    "after_rename": [
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      }
+    ],
+    "after_duplicate": [
+      {
+        "id": "393fcfeb-1af9-4658-b14e-0ab70b501df3",
+        "title": "Disposable QA Beta (Copy)",
+        "status": "draft"
+      },
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      }
+    ],
+    "after_archive": [
+      {
+        "id": "393fcfeb-1af9-4658-b14e-0ab70b501df3",
+        "title": "Disposable QA Beta (Copy)",
+        "status": "draft"
+      },
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "archived"
+      }
+    ],
+    "after_restore": [
+      {
+        "id": "393fcfeb-1af9-4658-b14e-0ab70b501df3",
+        "title": "Disposable QA Beta (Copy)",
+        "status": "draft"
+      },
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      }
+    ],
+    "after_import": [
+      {
+        "id": "11db1a2c-48c6-4e02-a993-47a543c5b92f",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      },
+      {
+        "id": "a20e554a-1ff5-4f86-a4d5-d5633830d19f",
+        "title": "Disposable QA Imported",
+        "status": "draft"
+      },
+      {
+        "id": "393fcfeb-1af9-4658-b14e-0ab70b501df3",
+        "title": "Disposable QA Beta (Copy)",
+        "status": "draft"
+      },
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      }
+    ],
+    "after_delete": [
+      {
+        "id": "11db1a2c-48c6-4e02-a993-47a543c5b92f",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      },
+      {
+        "id": "a20e554a-1ff5-4f86-a4d5-d5633830d19f",
+        "title": "Disposable QA Imported",
+        "status": "draft"
+      },
+      {
+        "id": "7d6c03df-4bf2-4275-b3dd-abc1e96f5b0d",
+        "title": "Disposable QA Beta",
+        "status": "draft"
+      }
+    ]
+  },
+  "screenshots": [
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\launcher-wiring\\before_actions.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\launcher-wiring\\lifecycle_toolbar_before.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\launcher-wiring\\after_actions.png"
+  ],
+  "import_invalid_toast": "Import failed: \"broken.ceproj\" is not valid JSON.\n\u00d7",
+  "import_warn_toast": "Imported \"Disposable QA Imported\" (1 scene(s)) \u2014 note: 1 referenced asset(s) not found in this workspace; unverified font(s): NonExistentCustomFont.\n\u00d7\nImport failed: \"broken.ceproj\" is not valid JSON.\n\u00d7"
+}

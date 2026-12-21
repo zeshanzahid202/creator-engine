@@ -516,6 +516,182 @@ export function App(): React.ReactElement {
     }
   };
 
+  const handleRenameProject = async (projectId: string, nextTitle: string) => {
+    const trimmed = nextTitle.trim();
+    if (!trimmed) {
+      notify("Project title cannot be empty.", true);
+      return;
+    }
+    try {
+      const res = await client.updateProject(projectId, { title: trimmed });
+      await hydrateWorkspaceData(activeWorkspaceId);
+      notify(`Renamed project to "${res.data.title}".`);
+    } catch (err) {
+      notify(`Rename failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleDuplicateProject = async (projectId: string) => {
+    try {
+      const res = await client.duplicateProject(projectId);
+      await hydrateWorkspaceData(activeWorkspaceId);
+      setActiveProjectId(res.data.id);
+      notify(`Duplicated project as "${res.data.title}".`);
+    } catch (err) {
+      notify(`Duplicate failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleArchiveProject = async (projectId: string) => {
+    try {
+      const res = await client.archiveProject(projectId);
+      await hydrateWorkspaceData(activeWorkspaceId);
+      notify(`Archived project "${res.data.title}".`);
+    } catch (err) {
+      notify(`Archive failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleRestoreProject = async (projectId: string) => {
+    try {
+      const res = await client.restoreProject(projectId);
+      await hydrateWorkspaceData(activeWorkspaceId);
+      setActiveProjectId(res.data.id);
+      notify(`Restored project "${res.data.title}" to active drafts.`);
+    } catch (err) {
+      notify(`Restore failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    const targetTitle = projects.find((p) => p.id === projectId)?.title || projectId;
+    try {
+      await client.deleteProject(projectId);
+      await hydrateWorkspaceData(activeWorkspaceId);
+      if (activeProjectId === projectId) {
+        setActiveProjectId("");
+      }
+      notify(`Deleted project "${targetTitle}".`);
+    } catch (err) {
+      notify(`Delete failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleExportProject = async (projectId: string, format: "ceproj" | "zip" = "ceproj") => {
+    const projTitle = projects.find((p) => p.id === projectId)?.title || "project";
+    try {
+      const blob = await client.exportProjectBundle(projectId, format);
+      const safeSlug = projTitle.replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 48) || "project";
+      const fileName = format === "zip" ? `${safeSlug}.ceproj.zip` : `${safeSlug}.ceproj`;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify(`Exported "${projTitle}" (${fileName}).`);
+    } catch (err) {
+      notify(`Export failed: ${(err as Error).message}`, true);
+    }
+  };
+
+  const handleImportProjectFile = async (file: File) => {
+    if (!activeWorkspaceId) {
+      notify("Select an active workspace before importing a .ceproj file.", true);
+      return;
+    }
+    try {
+      const rawText = await file.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        throw new Error(`"${file.name}" is not valid JSON.`);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error(`"${file.name}" must contain a JSON object bundle.`);
+      }
+      const bundle = parsed as Record<string, unknown>;
+      const bProj = bundle.project;
+      if (!bProj || typeof bProj !== "object" || Array.isArray(bProj)) {
+        throw new Error('Invalid .ceproj bundle: missing "project" metadata object.');
+      }
+      const projTitle = String((bProj as Record<string, unknown>).title || "").trim();
+      if (!projTitle) {
+        throw new Error('Invalid .ceproj bundle: missing non-empty "project.title".');
+      }
+
+      // Inspect referenced assets and font families honestly before/after import
+      const workspaceAssetIds = new Set(assets.map((a) => a.id));
+      const missingAssets = new Set<string>();
+      const externalFonts = new Set<string>();
+      const knownLocalFonts = new Set([
+        "inter",
+        "clash display",
+        "jetbrains mono",
+        "georgia",
+        "arial",
+        "helvetica",
+        "times new roman",
+        "consolas",
+        "system-ui",
+        "sans-serif",
+        "serif",
+        "monospace",
+      ]);
+
+      const scenesArr = Array.isArray(bundle.scenes) ? bundle.scenes : [];
+      for (const sItem of scenesArr) {
+        if (!sItem || typeof sItem !== "object") continue;
+        const sg = (sItem as Record<string, unknown>).scene_graph;
+        if (!sg || typeof sg !== "object") continue;
+        const layers = Array.isArray((sg as Record<string, unknown>).layers)
+          ? ((sg as Record<string, unknown>).layers as Array<Record<string, unknown>>)
+          : [];
+        for (const lyr of layers) {
+          const content = (lyr?.content && typeof lyr.content === "object"
+            ? lyr.content
+            : {}) as Record<string, unknown>;
+          const style = (lyr?.style && typeof lyr.style === "object"
+            ? lyr.style
+            : {}) as Record<string, unknown>;
+          const refAssetId = content.assetId ?? content.mediaAssetId ?? content.source_asset_id;
+          if (typeof refAssetId === "string" && refAssetId && !workspaceAssetIds.has(refAssetId)) {
+            missingAssets.add(refAssetId);
+          }
+          const rawFont = style.fontFamily ?? content.fontFamily;
+          if (typeof rawFont === "string" && rawFont.trim()) {
+            const primaryFamily = rawFont.split(",")[0].replace(/['"]/g, "").trim();
+            if (primaryFamily && !knownLocalFonts.has(primaryFamily.toLowerCase())) {
+              externalFonts.add(primaryFamily);
+            }
+          }
+        }
+      }
+
+      const res = await client.importProjectBundle(activeWorkspaceId, bundle);
+      await hydrateWorkspaceData(activeWorkspaceId);
+      setActiveProjectId(res.data.id);
+
+      const warnings: string[] = [];
+      if (missingAssets.size > 0) {
+        warnings.push(`${missingAssets.size} referenced asset(s) not found in this workspace`);
+      }
+      if (externalFonts.size > 0) {
+        warnings.push(`unverified font(s): ${Array.from(externalFonts).slice(0, 4).join(", ")}`);
+      }
+      if (warnings.length > 0) {
+        notify(`Imported "${res.data.title}" (${scenesArr.length} scene(s)) — note: ${warnings.join("; ")}.`, false);
+      } else {
+        notify(`Imported "${res.data.title}" (${scenesArr.length} scene(s)).`);
+      }
+    } catch (err) {
+      notify(`Import failed: ${(err as Error).message}`, true);
+    }
+  };
+
   const handleSeedIndustryTemplate = async (spec: IndustryBrandKitSpec) => {
     if (!activeWorkspaceId) return;
     try {
@@ -873,7 +1049,22 @@ export function App(): React.ReactElement {
               recentFiles={recentDesktopFiles}
               onOpenRecentFile={handleOpenRecentProject}
               onOpenProjectFile={handleDesktopOpenProject}
-              onSaveProjectSnapshot={() => handleDesktopSaveProject(true)}
+              onImportProjectFile={handleImportProjectFile}
+              onSaveProjectSnapshot={() => {
+                if (desktopBridge) {
+                  void handleDesktopSaveProject(true);
+                } else if (activeProjectId) {
+                  void handleExportProject(activeProjectId, "ceproj");
+                } else {
+                  notify("Select a project first to export a .ceproj bundle.", true);
+                }
+              }}
+              onRenameProject={handleRenameProject}
+              onDuplicateProject={handleDuplicateProject}
+              onArchiveProject={handleArchiveProject}
+              onRestoreProject={handleRestoreProject}
+              onDeleteProject={handleDeleteProject}
+              onExportProject={handleExportProject}
               onLaunchTab={(t) => selectTab(t as StudioTab)}
               onOpenAssistant={() => setAssistantOpen(true)}
               onOpenRenderQueue={() => setRenderQueueOpen(true)}

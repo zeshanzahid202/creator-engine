@@ -41,7 +41,7 @@ export function Editor() {
               <span>1080x1920</span>
             </div>
             <div className="text-center">
-              <p className="text-xs font-black uppercase text-amber-300 bg-black/80 px-2 py-1 rounded">
+              <p className="text-xs font-black uppercase text-obsidian-sand bg-black/80 px-2 py-1 rounded">
                 MULTI-TRACK TIMELINE
               </p>
             </div>
@@ -57,13 +57,13 @@ export function Editor() {
             <span>TIMELINE TRACKS</span>
             <span>00:00:14 / 00:00:45</span>
           </div>
-          <div className="h-8 rounded bg-blue-900/40 border border-blue-500/40 flex items-center px-3 text-[11px] font-mono text-blue-300">
+          <div className="h-8 rounded bg-obsidian-accent/20 border border-obsidian-accent/45 flex items-center px-3 text-[11px] font-mono text-obsidian-sand">
             VIDEO TRACK 1: 4K_Master_Footage.mp4
           </div>
-          <div className="h-8 rounded bg-emerald-900/40 border border-emerald-500/40 flex items-center px-3 text-[11px] font-mono text-emerald-300">
+          <div className="h-8 rounded bg-obsidian-elevated border border-obsidian-sienna/45 flex items-center px-3 text-[11px] font-mono text-obsidian-sand">
             AUDIO TRACK 1: Wavesurfer_Audio_Track.wav [Normalized -14 LUFS]
           </div>
-          <div className="h-8 rounded bg-purple-900/40 border border-purple-500/40 flex items-center px-3 text-[11px] font-mono text-purple-300">
+          <div className="h-8 rounded bg-obsidian-sienna/20 border border-obsidian-sienna/45 flex items-center px-3 text-[11px] font-mono text-obsidian-sand">
             SUBTITLE TRACK 1: Dynamic_Bouncing_Karaoke.ass
           </div>
         </div>

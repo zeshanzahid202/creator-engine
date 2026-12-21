@@ -1,41 +1,73 @@
-/* Creator Engine — ATELIER Unified Design & Motion System
- * Combines:
- *   - Editorial: Warm ivory (#FAF8F4), archival charcoal (#151412), serif display accents
- *   - Precision: Compact graphite (#111110 / #191816) pro editing surfaces & dense telemetry
- *   - Expression: Cobalt (#1D4ED8 / #2563EB) gallery showcase accents
+/* Creator Engine — Darkroom Editorial Design & Motion System
+ * Warm black (#14110F), surface (#211B16), elevated (#2A231C), border (#3A322A)
+ * Bone text (#F4EEE3), muted (#A89B8A), vermilion accent (#FF4A1F / #E63E14)
+ * Secondary palette: sienna (#B44A22), clay (#8A7B6B), sand (#E7DCC8)
  */
 
 :root {
-  --ce-bg: #111110;
-  --ce-surface: #191816;
-  --ce-elevated: #23221E;
-  --ce-chrome: #161513;
-  --ce-border: #312F2A;
-  --ce-border-strong: #4A463E;
-  --ce-text: #F4F1EB;
-  --ce-muted: #A6A095;
-  --ce-accent: #2563EB;
-  --ce-accent-hover: #3B82F6;
-  --ce-teal: #38BDF8;
-  --ce-danger: #EF4444;
-  --ce-warn: #F59E0B;
-  --ce-ok: #10B981;
-  --ce-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+  --bg: #14110F;
+  --surface: #211B16;
+  --elevated: #2A231C;
+  --border: #3A322A;
+  --text: #F4EEE3;
+  --muted: #A89B8A;
+  --accent: #FF4A1F;
+  --accent-hover: #E63E14;
+  --sienna: #B44A22;
+  --clay: #8A7B6B;
+  --sand: #E7DCC8;
+  --danger: #EF4444;
+  --warn: #F59E0B;
+  --ok: #10B981;
+
+  --ce-bg: var(--bg);
+  --ce-surface: var(--surface);
+  --ce-elevated: var(--elevated);
+  --ce-chrome: #1A1512;
+  --ce-border: var(--border);
+  --ce-border-strong: #4F443A;
+  --ce-text: var(--text);
+  --ce-muted: var(--muted);
+  --ce-accent: var(--accent);
+  --ce-accent-hover: var(--accent-hover);
+  --ce-sienna: var(--sienna);
+  --ce-clay: var(--clay);
+  --ce-sand: var(--sand);
+  --ce-teal: var(--sand);
+  --ce-danger: var(--danger);
+  --ce-warn: var(--warn);
+  --ce-ok: var(--ok);
+  --ce-font-display: "Clash Display", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ce-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ce-font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --ce-shadow: 0 16px 38px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme="light"] {
-  --ce-bg: #FAF8F4;
-  --ce-surface: #FFFFFF;
-  --ce-elevated: #EFECE4;
-  --ce-chrome: #F5F2EB;
-  --ce-border: #DFD9CD;
-  --ce-border-strong: #C6BEB0;
-  --ce-text: #151412;
-  --ce-muted: #6A655E;
-  --ce-accent: #1D4ED8;
-  --ce-accent-hover: #1E40AF;
-  --ce-teal: #0284C7;
-  --ce-shadow: 0 10px 28px rgba(21, 20, 18, 0.07);
+  --bg: #F4EEE3;
+  --surface: #FFFFFF;
+  --elevated: #EAE1D2;
+  --border: #DDD2BE;
+  --text: #14110F;
+  --muted: #6E6152;
+  --accent: #E63E14;
+  --accent-hover: #B44A22;
+  --sienna: #B44A22;
+  --clay: #8A7B6B;
+  --sand: #E7DCC8;
+
+  --ce-bg: var(--bg);
+  --ce-surface: var(--surface);
+  --ce-elevated: var(--elevated);
+  --ce-chrome: #ECE4D6;
+  --ce-border: var(--border);
+  --ce-border-strong: #C7B99E;
+  --ce-text: var(--text);
+  --ce-muted: var(--muted);
+  --ce-accent: var(--accent);
+  --ce-accent-hover: var(--accent-hover);
+  --ce-teal: var(--sienna);
+  --ce-shadow: 0 10px 28px rgba(20, 17, 15, 0.08);
 }
 
 * {
@@ -44,11 +76,16 @@
 
 body {
   margin: 0;
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--ce-font-sans);
   background: var(--ce-bg);
   color: var(--ce-text);
   -webkit-font-smoothing: antialiased;
   transition: background-color 180ms ease, color 180ms ease;
+}
+
+h1, h2, h3 {
+  font-family: var(--ce-font-display);
+  letter-spacing: -0.02em;
 }
 
 button,
@@ -60,7 +97,7 @@ textarea {
 }
 
 .ce-mono {
-  font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  font-family: var(--ce-font-mono);
 }
 
 .ce-shell {
@@ -115,10 +152,10 @@ textarea {
 
 @keyframes ceOrbPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    box-shadow: 0 0 0 0 rgba(255, 74, 31, 0.34), inset 0 0 0 1px rgba(244, 238, 227, 0.2);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(37, 99, 235, 0), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 5px rgba(255, 74, 31, 0), inset 0 0 0 1px rgba(244, 238, 227, 0.35);
   }
 }
 
@@ -131,8 +168,8 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #FAF8F4;
-  font-family: Georgia, "Times New Roman", serif;
+  color: #F4EEE3;
+  font-family: var(--ce-font-display);
   font-weight: 700;
   font-size: 11px;
   flex-shrink: 0;
@@ -161,7 +198,7 @@ textarea {
 }
 
 .ce-artgrid {
-  background-image: radial-gradient(rgba(140, 154, 175, 0.2) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(138, 123, 107, 0.22) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
@@ -279,8 +316,8 @@ textarea {
 }
 
 .ce-btn-cyan {
-  background: rgba(0, 200, 232, 0.14);
-  border-color: rgba(0, 200, 232, 0.45);
+  background: rgba(180, 74, 34, 0.16);
+  border-color: rgba(180, 74, 34, 0.45);
   color: var(--ce-teal);
 }
 
@@ -347,18 +384,20 @@ textarea {
 }
 
 .ce-badge-cobalt {
-  background: rgba(29, 78, 216, 0.14);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60A5FA;
+  background: rgba(255, 74, 31, 0.14);
+  border-color: rgba(255, 74, 31, 0.42);
+  color: var(--ce-sand);
 }
 
 [data-theme="light"] .ce-badge-cobalt {
-  color: #1D4ED8;
+  background: rgba(230, 62, 20, 0.1);
+  border-color: rgba(230, 62, 20, 0.35);
+  color: var(--ce-accent);
 }
 
 .ce-badge-cyan {
-  background: rgba(2, 132, 199, 0.13);
-  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(180, 74, 34, 0.16);
+  border-color: rgba(180, 74, 34, 0.45);
   color: var(--ce-teal);
 }
 
@@ -481,7 +520,7 @@ textarea {
 }
 
 .ce-serif {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--ce-font-display);
   letter-spacing: -0.02em;
 }
 
@@ -561,7 +600,7 @@ textarea {
 
 .ce-dropzone-active {
   border-color: var(--ce-accent) !important;
-  box-shadow: inset 0 0 0 2px rgba(29, 78, 216, 0.35), var(--ce-shadow);
+  box-shadow: inset 0 0 0 2px rgba(255, 74, 31, 0.35), var(--ce-shadow);
 }
 
 button:focus-visible,
@@ -624,7 +663,7 @@ textarea:focus-visible {
 }
 
 .ce-stage-frame {
-  background: #10100F;
+  background: var(--ce-bg);
   border-radius: 10px;
   padding: 16px;
   min-height: 290px;
@@ -635,7 +674,7 @@ textarea:focus-visible {
 }
 
 [data-theme="light"] .ce-stage-frame {
-  background: #EFEBE2;
+  background: var(--ce-elevated);
 }
 
 .ce-empty-state {

@@ -66,7 +66,7 @@ function AuthAccountCard({ initialMode }) {
 
       {account ? (
         <div className="p-6 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border shadow-xl space-y-4">
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-mono">
+          <div className="flex items-center gap-2 text-pearl-sienna dark:text-obsidian-sand text-xs font-mono">
             <CheckCircle2 className="w-4 h-4" /> Signed in as {account.email}
           </div>
 
@@ -112,7 +112,7 @@ function AuthAccountCard({ initialMode }) {
       ) : (
         <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border shadow-xl space-y-4">
           {errorMsg && <div className="p-3 rounded-lg text-xs border border-red-500/40 bg-red-500/10">{errorMsg}</div>}
-          {statusMsg && <div className="p-3 rounded-lg text-xs border border-emerald-500/40 bg-emerald-500/10">{statusMsg}</div>}
+          {statusMsg && <div className="p-3 rounded-lg text-xs border border-obsidian-sienna/45 bg-obsidian-sienna/12">{statusMsg}</div>}
 
           {mode === "register" && (
             <div>
@@ -162,13 +162,13 @@ function AuthAccountCard({ initialMode }) {
           </button>
 
           <div className="pt-1 flex items-center justify-between text-xs text-pearl-muted dark:text-obsidian-muted">
-            <span className="inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Local SQLite Auth</span>
+            <span className="inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-pearl-sienna dark:text-obsidian-sand" /> Local SQLite Auth</span>
             {mode === "login" ? (
-              <Link to="/signup" onClick={() => setMode("register")} className="text-pearl-accent dark:text-obsidian-ai font-semibold hover:underline">
+              <Link to="/signup" onClick={() => setMode("register")} className="text-pearl-accent dark:text-obsidian-sand font-semibold hover:underline">
                 Create Account
               </Link>
             ) : (
-              <Link to="/login" onClick={() => setMode("login")} className="text-pearl-accent dark:text-obsidian-ai font-semibold hover:underline">
+              <Link to="/login" onClick={() => setMode("login")} className="text-pearl-accent dark:text-obsidian-sand font-semibold hover:underline">
                 Sign In Instead
               </Link>
             )}

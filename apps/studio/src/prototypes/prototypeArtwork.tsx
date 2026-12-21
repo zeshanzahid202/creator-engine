@@ -56,7 +56,7 @@ export const SAMPLE_CAMPAIGNS: Record<
     campaignTitle: "Autumn Single-Origin Micro-Lot Launch",
     briefPrompt: "Seasonal launch for washed Ethiopian highland beans — calm editorial copy, tasting notes, 4 formats.",
     primaryHex: "#C2410C",
-    accentHex: "#D97706",
+    accentHex: "#B44A22",
     surfaceHex: "#F4EFE6",
     inkHex: "#171614",
     genomeChips: [
@@ -77,9 +77,9 @@ export const SAMPLE_CAMPAIGNS: Record<
     campaignTitle: "MK-IV Spatial Monitor Hardware Drop",
     briefPrompt: "Technical launch for calibrated dual-DSP studio monitors — acoustic specs, unboxing reel, keynote thumbnail.",
     primaryHex: "#F59E0B",
-    accentHex: "#06B6D4",
+    accentHex: "#FF4A1F",
     surfaceHex: "#161B22",
-    inkHex: "#E6EDF3",
+    inkHex: "#F4EEE3",
     genomeChips: [
       "Monospace Telemetry Spec Strip (approved 6x)",
       "SMPTE Safe-Zone Reticle Locked",
@@ -97,10 +97,10 @@ export const SAMPLE_CAMPAIGNS: Record<
     industry: "Clean Urban Micro-Transit (SAMPLE)",
     campaignTitle: "Zero-Emission City Commute Series",
     briefPrompt: "Energetic spring launch highlighting 65 km swappable battery, commuter savings, 4 social formats.",
-    primaryHex: "#2563EB",
+    primaryHex: "#FF4A1F",
     accentHex: "#FF5A36",
     surfaceHex: "#FFFFFF",
-    inkHex: "#0F172A",
+    inkHex: "#14110F",
     genomeChips: [
       "Rounded Coral Pill Tag + Bold Type (approved 5x)",
       "Mobile Feed Thumb 14% Text Ratio",
@@ -129,7 +129,7 @@ export function SampleCampaignVisual({
     direction === "atelier"
       ? "#F4EFE6"
       : direction === "nexus"
-      ? "#0E1218"
+      ? "#14110F"
       : "#FFFFFF";
   const fg = brand.inkHex;
 
@@ -139,7 +139,7 @@ export function SampleCampaignVisual({
         position: "relative",
         background: bg,
         color: fg,
-        border: direction === "nexus" ? "1px solid #28303b" : direction === "atelier" ? "1px solid #d6ccbe" : "1px solid #dfe5f1",
+        border: direction === "nexus" ? "1px solid #3A322A" : direction === "atelier" ? "1px solid #d6ccbe" : "1px solid #dfe5f1",
         borderRadius: direction === "atelier" ? 3 : direction === "nexus" ? 4 : 14,
         padding: compact ? 12 : 16,
         display: "grid",
@@ -219,7 +219,7 @@ export function SampleCampaignVisual({
             padding: compact ? "4px 9px" : "5px 11px",
             borderRadius: direction === "spectrum" ? 999 : 2,
             background: brand.primaryHex,
-            color: direction === "nexus" ? "#090B0E" : "#FFFFFF",
+            color: direction === "nexus" ? "#14110F" : "#FFFFFF",
             fontSize: 10.5,
             fontWeight: 700,
           }}

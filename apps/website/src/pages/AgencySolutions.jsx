@@ -25,7 +25,7 @@ export function AgencySolutions() {
         </div>
 
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-4">
-          <CheckSquare className="w-8 h-8 text-obsidian-ai" />
+          <CheckSquare className="w-8 h-8 text-obsidian-sand" />
           <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Interactive Approval Portals</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
             Generate private, password-protected review links where clients can approve, reject, or comment on clips before they go live on social feeds.
@@ -33,7 +33,7 @@ export function AgencySolutions() {
         </div>
 
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-4">
-          <Users className="w-8 h-8 text-purple-400" />
+          <Users className="w-8 h-8 text-obsidian-accent" />
           <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Role-Based Team Access</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
             Assign Editors, Copywriters, Account Strategists, and Client Viewers with granular permission levels to prevent accidental exports or brand mismatches.
@@ -41,7 +41,7 @@ export function AgencySolutions() {
         </div>
 
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-4">
-          <Shield className="w-8 h-8 text-emerald-400" />
+          <Shield className="w-8 h-8 text-obsidian-sand" />
           <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Client Data Isolation</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
             Media storage, transcripts, and draft projects are isolated at the workspace layer, ensuring client confidentiality and compliance with enterprise NDAs.

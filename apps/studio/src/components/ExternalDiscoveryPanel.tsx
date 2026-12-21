@@ -238,7 +238,7 @@ export function ExternalDiscoveryView({
 export function IconifyBrowserView({ onNotify }: { onNotify: (msg: string, isError?: boolean) => void }): React.ReactElement {
   const [filter, setFilter] = useState("");
   const [size, setSize] = useState(28);
-  const [color, setColor] = useState("#1D4ED8");
+  const [color, setColor] = useState("#FF4A1F");
   const [iconifyReady, setIconifyReady] = useState<{ IconComp: React.ComponentType<{ icon: string; width?: number; color?: string }> } | null>(null);
 
   useEffect(() => {

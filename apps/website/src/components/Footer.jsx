@@ -12,8 +12,8 @@ export function Footer() {
           <div className="md:col-span-2 space-y-4">
             <Link to="/" className="flex items-center gap-2.5">
               <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-                <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
-                <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#E63E14" />
+                <text x="16" y="22" textAnchor="middle" fill="#F4EEE3" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
               </svg>
               <span className="font-serif font-bold text-lg tracking-tight text-pearl-text dark:text-white">
                 Creator Engine
@@ -23,7 +23,7 @@ export function Footer() {
               Brand-governed creative production infrastructure combining SceneGraph v1.0, BrandDNA enforcement, WaveSurfer audio mastering, TypeVault offline fonts, and Campaign Factory automation.
             </p>
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-obsidian-sienna/12 text-pearl-sienna dark:text-obsidian-sand border border-obsidian-sienna/35">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Local-First Clean-Room Architecture
               </span>
@@ -35,10 +35,10 @@ export function Footer() {
               Studio Suite
             </h4>
             <ul className="space-y-2 text-sm text-pearl-muted dark:text-obsidian-muted">
-              <li><Link to="/features" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">All 15 Studios</Link></li>
-              <li><Link to="/showcase" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Templates &amp; Assets</Link></li>
-              <li><Link to="/download" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Desktop Download</Link></li>
-              <li><a href={STUDIO_WEB_URL} className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Launch Online Studio</a></li>
+              <li><Link to="/features" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">All 15 Studios</Link></li>
+              <li><Link to="/showcase" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Templates &amp; Assets</Link></li>
+              <li><Link to="/download" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Desktop Download</Link></li>
+              <li><a href={STUDIO_WEB_URL} className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Launch Online Studio</a></li>
             </ul>
           </div>
 
@@ -47,10 +47,10 @@ export function Footer() {
               Documentation
             </h4>
             <ul className="space-y-2 text-sm text-pearl-muted dark:text-obsidian-muted">
-              <li><Link to="/docs" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">System Requirements</Link></li>
-              <li><Link to="/docs" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Installation Guide</Link></li>
-              <li><Link to="/login" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Account &amp; Auth</Link></li>
-              <li><Link to="/pricing" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Deployment Tiers</Link></li>
+              <li><Link to="/docs" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">System Requirements</Link></li>
+              <li><Link to="/docs" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Installation Guide</Link></li>
+              <li><Link to="/login" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Account &amp; Auth</Link></li>
+              <li><Link to="/pricing" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Deployment Tiers</Link></li>
             </ul>
           </div>
 
@@ -59,10 +59,10 @@ export function Footer() {
               Company &amp; Legal
             </h4>
             <ul className="space-y-2 text-sm text-pearl-muted dark:text-obsidian-muted">
-              <li><Link to="/about" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Engineering Architecture</Link></li>
-              <li><Link to="/contact" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Support &amp; Contact</Link></li>
-              <li><Link to="/privacy" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="hover:text-pearl-accent dark:hover:text-obsidian-ai">Terms of Service</Link></li>
+              <li><Link to="/about" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Engineering Architecture</Link></li>
+              <li><Link to="/contact" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Support &amp; Contact</Link></li>
+              <li><Link to="/privacy" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-pearl-accent dark:hover:text-obsidian-sand">Terms of Service</Link></li>
             </ul>
           </div>
         </div>
@@ -72,7 +72,7 @@ export function Footer() {
           <div className="flex items-center gap-3 font-mono">
             <span>ATELIER · FastAPI + React + Electron</span>
             <span>•</span>
-            <span className="text-pearl-accent dark:text-obsidian-ai">v1.1.0-RC.3</span>
+            <span className="text-pearl-accent dark:text-obsidian-sand">v1.1.0-RC.3</span>
           </div>
         </div>
       </div>

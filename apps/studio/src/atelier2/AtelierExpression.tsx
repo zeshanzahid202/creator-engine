@@ -248,7 +248,7 @@ export function AtelierExpression({
         {/* 5. VIDEO STUDIO */}
         {screen === "video" && (
           <div style={{ display: "grid", gap: 18 }}>
-            <div style={{ background: "#141312", color: "#faf7f2", border: "1px solid var(--a-line)", padding: 22, display: "grid", gap: 16 }}>
+            <div style={{ background: "#14110F", color: "#F4EEE3", border: "1px solid var(--a-line)", padding: 22, display: "grid", gap: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong className="at2-serif" style={{ fontSize: 22 }}><Film size={15} style={{ verticalAlign: "middle", marginRight: 6 }} />Storyline Filmstrip — {brand.name}</strong>
                 <button type="button" className="at2-btn at2-btn-primary" onClick={() => setBanner("Rendered VP9 Master Clip")}><Play size={12} /> Render Cut</button>
@@ -258,7 +258,7 @@ export function AtelierExpression({
                   <BrandEditorialArtwork key={f.id} brand={brand} aspect={f.aspect} compact />
                 ))}
               </div>
-              <div className="at2-mono" style={{ padding: 10, background: "#1f1d1a", fontSize: 11, color: "#60a5fa" }}>
+              <div className="at2-mono" style={{ padding: 10, background: "#1f1d1a", fontSize: 11, color: "#E7DCC8" }}>
                 WaveSurfer Audio Track: Analog Drone Bed (-16 LUFS) · Burned Editorial Subtitles + .srt
               </div>
             </div>
@@ -325,7 +325,7 @@ export function AtelierExpression({
         {screen === "assistant" && (
           <div style={{ maxWidth: 840, margin: "0 auto", background: "var(--a-surface)", border: "1px solid var(--a-line)", padding: 24, display: "grid", gap: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <Bot size={20} color="#2563eb" />
+              <Bot size={20} color="#FF4A1F" />
               <strong className="at2-serif" style={{ fontSize: 22 }}>Atelier Expressive Co-Pilot ({brand.name})</strong>
             </div>
             <div style={{ display: "grid", gap: 8 }}>
@@ -384,7 +384,7 @@ export function AtelierExpression({
               flexShrink: 0,
               borderRadius: 999,
               border: "none",
-              background: screen === item.id ? "#1d4ed8" : "transparent",
+              background: screen === item.id ? "#FF4A1F" : "transparent",
               color: screen === item.id ? "#ffffff" : "#d6cfc4",
               fontSize: 11,
               fontWeight: 600,

@@ -560,8 +560,8 @@ export function App(): React.ReactElement {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-                <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
-                <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#FF4A1F" />
+                <text x="16" y="22" textAnchor="middle" fill="#F4EEE3" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="700">A</text>
               </svg>
               <div>
                 <h1 className="ce-serif" style={{ margin: 0, fontSize: 22 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</h1>
@@ -652,8 +652,8 @@ export function App(): React.ReactElement {
           {!sidebarCollapsed && (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-                <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
-                <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
+                <rect x="2" y="2" width="28" height="28" rx="7" fill="#FF4A1F" />
+                <text x="16" y="22" textAnchor="middle" fill="#F4EEE3" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="700">A</text>
               </svg>
               <div>
                 <strong className="ce-serif" style={{ fontSize: 15.5 }}>{DEFAULT_WHITE_LABEL_CONFIG.productName}</strong>

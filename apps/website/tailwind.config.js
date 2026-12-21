@@ -10,29 +10,43 @@ export default {
     extend: {
       colors: {
         obsidian: {
-          bg: "#111110",
-          surface: "#191816",
-          elevated: "#23221E",
-          accent: "#2563EB",
-          ai: "#38BDF8",
-          text: "#F4F1EB",
-          muted: "#A6A095",
-          border: "#312F2A"
+          bg: "#14110F",
+          surface: "#211B16",
+          elevated: "#2A231C",
+          accent: "#FF4A1F",
+          "accent-hover": "#E63E14",
+          ai: "#B44A22",
+          sienna: "#B44A22",
+          clay: "#8A7B6B",
+          sand: "#E7DCC8",
+          text: "#F4EEE3",
+          muted: "#A89B8A",
+          border: "#3A322A",
+          danger: "#EF4444",
+          warn: "#F59E0B",
+          ok: "#10B981"
         },
         pearl: {
-          bg: "#FAF8F4",
+          bg: "#F4EEE3",
           surface: "#FFFFFF",
-          elevated: "#EFECE4",
-          accent: "#1D4ED8",
-          ai: "#0284C7",
-          text: "#151412",
-          muted: "#6A655E",
-          border: "#DFD9CD"
+          elevated: "#EAE1D2",
+          accent: "#E63E14",
+          "accent-hover": "#B44A22",
+          ai: "#B44A22",
+          sienna: "#B44A22",
+          clay: "#8A7B6B",
+          sand: "#E7DCC8",
+          text: "#14110F",
+          muted: "#6E6152",
+          border: "#DDD2BE",
+          danger: "#EF4444",
+          warn: "#F59E0B",
+          ok: "#10B981"
         }
       },
       fontFamily: {
-        serif: ["Georgia", "'Times New Roman'", "serif"],
-        heading: ["Georgia", "'Times New Roman'", "serif"],
+        serif: ["'Clash Display'", "system-ui", "-apple-system", "sans-serif"],
+        heading: ["'Clash Display'", "system-ui", "-apple-system", "sans-serif"],
         sans: ["'Inter'", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["'JetBrains Mono'", "Consolas", "monospace"]
       }

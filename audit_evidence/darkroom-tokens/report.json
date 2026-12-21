@@ -1,0 +1,47 @@
+{
+  "screenshots": [
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\studio_launcher_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\studio_launcher_desktop_light.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\studio_design_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\studio_design_mobile_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\studio_launcher_mobile_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\website_home_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\website_home_desktop_light.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\darkroom-tokens\\website_home_mobile_dark.png"
+  ],
+  "console_errors": [
+    "studio:Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)",
+    "studio:The above error occurred in one of your React components:\n\n    at Lazy\n    at Suspense\n    at main\n    at div\n    at div\n    at App (http://127.0.0.1:3002/src/App.tsx?t=1797875629630:161:18)\n\nConsider adding an error boundary to your tree to customize error handling behavior.\nVisit https://reactjs.org/link/error-boundaries to learn more about error boundaries.",
+    "studio:Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)",
+    "studio:The above error occurred in one of your React components:\n\n    at Lazy\n    at Suspense\n    at main\n    at div\n    at div\n    at App (http://127.0.0.1:3002/src/App.tsx?t=1797875629630:161:18)\n\nConsider adding an error boundary to your tree to customize error handling behavior.\nVisit https://reactjs.org/link/error-boundaries to learn more about error boundaries.",
+    "studio:Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)"
+  ],
+  "contrast_samples": {
+    "studio_dark": {
+      "body_bg": "rgb(20, 17, 15)",
+      "body_color": "rgb(244, 238, 227)",
+      "heading_font": "\"Clash Display\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "heading_color": "rgb(244, 238, 227)",
+      "primary_btn_bg": "rgb(255, 74, 31)",
+      "primary_btn_color": "rgb(255, 255, 255)"
+    },
+    "studio_light": {
+      "body_bg": "rgb(244, 238, 227)",
+      "body_color": "rgb(20, 17, 15)",
+      "primary_btn_bg": "rgb(230, 62, 20)",
+      "primary_btn_color": "rgb(255, 255, 255)"
+    },
+    "website_dark": {
+      "body_bg": "rgb(20, 17, 15)",
+      "body_color": "rgb(244, 238, 227)",
+      "h1_font": "\"Clash Display\", system-ui, -apple-system, sans-serif",
+      "h1_color": "rgb(244, 238, 227)"
+    },
+    "website_light": {
+      "body_bg": "rgb(244, 238, 227)",
+      "body_color": "rgb(20, 17, 15)",
+      "h1_color": "rgb(20, 17, 15)"
+    }
+  },
+  "studio_title_text": "A\nCreator Engine\nSG 1.0.0 \u00b7 BD 1.0.0\nProject Launcher\nAUTHORING STUDIOS\n1. Design Studio\n2. Image Studio\n3. Video Studio\n4. AI Video Studio\n5. Audio Studio\n6. Writing Studio\n7. Animation Studio\nBRAND, ASSETS & OPS\n8. BrandDNA Studio\n9. Campaign Factory\n10. Asset Library\n11. Clipping Studio\n12. Publi"
+}

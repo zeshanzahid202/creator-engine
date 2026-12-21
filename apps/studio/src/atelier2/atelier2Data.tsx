@@ -58,7 +58,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Restorative lipid rituals, distilled in glass.",
     kicker: "EDITION NO. 09 · BOTANICAL ELIXIR",
     cta: "Discover Formula",
-    palette: { primary: "#1D4ED8", secondary: "#B4925A", bg: "#FAF6EE", surface: "#EFE7D6", ink: "#1B1714" },
+    palette: { primary: "#FF4A1F", secondary: "#B44A22", bg: "#FAF6EE", surface: "#EFE7D6", ink: "#1B1714" },
     typography: { display: "Georgia Serif Display", ui: "Clean Grotesk + Tabular Mono", sampleRatio: "12.4:1 AAA" },
     hash: "a94c18e2",
     qualityScore: 100,
@@ -85,7 +85,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Daylight carved through raw limestone.",
     kicker: "MONOGRAPH IV · ZURICH PAVILION",
     cta: "Inspect Plates",
-    palette: { primary: "#1E40AF", secondary: "#78716C", bg: "#F4F1EC", surface: "#E7E2D9", ink: "#171614" },
+    palette: { primary: "#E63E14", secondary: "#78716C", bg: "#F4F1EC", surface: "#E7E2D9", ink: "#171614" },
     typography: { display: "Editorial Serif / Blueprint Caps", ui: "Inter 13px", sampleRatio: "13.2:1 AAA" },
     hash: "f28e710b",
     qualityScore: 100,
@@ -112,7 +112,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Zero coloration. Pure reference acoustic path.",
     kicker: "REFERENT-01 · ANODIZED SERIES",
     cta: "Explore Specs",
-    palette: { primary: "#2563EB", secondary: "#475569", bg: "#F8FAFC", surface: "#E2E8F0", ink: "#0F172A" },
+    palette: { primary: "#FF4A1F", secondary: "#6E6152", bg: "#F4EEE3", surface: "#E2E8F0", ink: "#14110F" },
     typography: { display: "Tight Grotesk + Spec Mono", ui: "Inter + JetBrains Mono", sampleRatio: "14.1:1 AAA" },
     hash: "c31b902d",
     qualityScore: 100,
@@ -139,7 +139,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Architectural tailoring for cold crossings.",
     kicker: "AUTUMN LOOKBOOK · ISSUE 07",
     cta: "View Lookbook",
-    palette: { primary: "#1D4ED8", secondary: "#8C7A6B", bg: "#F6F3EE", surface: "#EAE4DA", ink: "#181715" },
+    palette: { primary: "#FF4A1F", secondary: "#8C7A6B", bg: "#F6F3EE", surface: "#EAE4DA", ink: "#181715" },
     typography: { display: "Classical Serif + Editorial Tracking", ui: "Inter Light", sampleRatio: "11.8:1 AAA" },
     hash: "9d40b712",
     qualityScore: 98,
@@ -165,7 +165,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Single-cultivar leaves, milled to order.",
     kicker: "SINGLE ORIGIN · KYOTO HARVEST",
     cta: "Shop Harvest",
-    palette: { primary: "#1D4ED8", secondary: "#6E7F6B", bg: "#F9F7F1", surface: "#ECE8DC", ink: "#1C1B18" },
+    palette: { primary: "#FF4A1F", secondary: "#8A7B6B", bg: "#F9F7F1", surface: "#ECE8DC", ink: "#1C1B18" },
     typography: { display: "Editorial Serif", ui: "Inter 13px", sampleRatio: "12.0:1 AAA" },
     hash: "5b72c83a",
     qualityScore: 100,
@@ -191,7 +191,7 @@ export const SHOWCASE_BRANDS: BrandShowcaseProject[] = [
     tagline: "Three vessels across winter latitudes.",
     kicker: "DOCUMENTARY FEATURE · 4K MASTER",
     cta: "Watch Trailer",
-    palette: { primary: "#2563EB", secondary: "#64748B", bg: "#F3F5F8", surface: "#E3E8EF", ink: "#111827" },
+    palette: { primary: "#FF4A1F", secondary: "#8A7B6B", bg: "#F3F5F8", surface: "#E3E8EF", ink: "#14110F" },
     typography: { display: "Cinematic Serif + Widescreen Tracking", ui: "JetBrains Mono", sampleRatio: "13.5:1 AAA" },
     hash: "8e13f4c9",
     qualityScore: 100,
@@ -333,17 +333,17 @@ export function BrandEditorialArtwork({
         {brand.key === "maison" && (
           <g transform="translate(0, 16)" opacity="0.88">
             <ellipse cx="305" cy="175" rx="68" ry="14" fill="#d8cbb6" opacity="0.55" />
-            <rect x="278" y="64" width="54" height="110" rx="14" fill="#b4925a" opacity="0.32" stroke="#96743d" strokeWidth="1.2" />
+            <rect x="278" y="64" width="54" height="110" rx="14" fill="#B44A22" opacity="0.32" stroke="#B44A22" strokeWidth="1.2" />
             <rect x="292" y="38" width="26" height="26" rx="4" fill="#1b1714" opacity="0.82" />
             <rect x="288" y="96" width="34" height="44" fill="#faf6ee" opacity="0.92" />
-            <circle cx="352" cy="70" r="46" fill="#1d4ed8" opacity="0.08" />
+            <circle cx="352" cy="70" r="46" fill="#FF4A1F" opacity="0.08" />
           </g>
         )}
 
         {brand.key === "forma" && (
           <g transform="translate(0, 14)">
             <polygon points="220,260 220,40 380,40 380,260" fill="#ded7ca" />
-            <path d="M258,260 V125 A44,44 0 0,1 346,125 V260 Z" fill="#1d4ed8" opacity="0.14" />
+            <path d="M258,260 V125 A44,44 0 0,1 346,125 V260 Z" fill="#FF4A1F" opacity="0.14" />
             <line x1="205" y1="0" x2="205" y2="260" stroke="#78716c" strokeWidth="0.8" strokeDasharray="3 3" />
             <rect x="236" y="56" width="126" height="180" fill="none" stroke="#171614" strokeOpacity="0.22" strokeWidth="1" />
           </g>
@@ -351,11 +351,11 @@ export function BrandEditorialArtwork({
 
         {brand.key === "orbit" && (
           <g transform="translate(0, 12)">
-            <circle cx="305" cy="130" r="72" fill="none" stroke="#2563eb" strokeWidth="2.2" opacity="0.28" />
-            <circle cx="305" cy="130" r="50" fill="#0f172a" opacity="0.1" />
-            <circle cx="305" cy="130" r="34" fill="none" stroke="#0f172a" strokeWidth="8" opacity="0.72" />
-            <path d="M252,130 A53,53 0 0,1 358,130" fill="none" stroke="#2563eb" strokeWidth="3.5" strokeLinecap="round" />
-            <line x1="16" y1="224" x2="384" y2="224" stroke="#2563eb" strokeOpacity="0.25" strokeWidth="1" />
+            <circle cx="305" cy="130" r="72" fill="none" stroke="#FF4A1F" strokeWidth="2.2" opacity="0.28" />
+            <circle cx="305" cy="130" r="50" fill="#14110F" opacity="0.1" />
+            <circle cx="305" cy="130" r="34" fill="none" stroke="#14110F" strokeWidth="8" opacity="0.72" />
+            <path d="M252,130 A53,53 0 0,1 358,130" fill="none" stroke="#FF4A1F" strokeWidth="3.5" strokeLinecap="round" />
+            <line x1="16" y1="224" x2="384" y2="224" stroke="#FF4A1F" strokeOpacity="0.25" strokeWidth="1" />
           </g>
         )}
 
@@ -364,25 +364,25 @@ export function BrandEditorialArtwork({
             <rect x="235" y="24" width="138" height="210" fill="#dfd7ca" />
             <path d="M276,72 L304,48 L332,72 L348,194 L260,194 Z" fill="#181715" opacity="0.76" />
             <line x1="304" y1="54" x2="304" y2="194" stroke="#eae4da" strokeWidth="1" opacity="0.6" />
-            <rect x="220" y="38" width="138" height="190" fill="none" stroke="#1d4ed8" strokeOpacity="0.3" strokeWidth="1" />
+            <rect x="220" y="38" width="138" height="190" fill="none" stroke="#FF4A1F" strokeOpacity="0.3" strokeWidth="1" />
           </g>
         )}
 
         {brand.key === "botanica" && (
           <g transform="translate(0, 14)">
-            <path d="M250,152 Q305,212 360,152 Z" fill="#4d6b53" opacity="0.28" />
-            <ellipse cx="305" cy="152" rx="55" ry="12" fill="#4d6b53" opacity="0.48" />
-            <path d="M322,102 C352,66 376,78 358,118 C344,126 324,116 322,102 Z" fill="#4d6b53" opacity="0.55" />
-            <circle cx="268" cy="84" r="24" fill="#1d4ed8" opacity="0.08" />
+            <path d="M250,152 Q305,212 360,152 Z" fill="#8A7B6B" opacity="0.28" />
+            <ellipse cx="305" cy="152" rx="55" ry="12" fill="#8A7B6B" opacity="0.48" />
+            <path d="M322,102 C352,66 376,78 358,118 C344,126 324,116 322,102 Z" fill="#8A7B6B" opacity="0.55" />
+            <circle cx="268" cy="84" r="24" fill="#FF4A1F" opacity="0.08" />
           </g>
         )}
 
         {brand.key === "horizon" && (
           <g>
-            <rect x="0" y="0" width="400" height="10" fill="#111827" opacity="0.75" />
-            <rect x="0" y="244" width="400" height="16" fill="#111827" opacity="0.88" />
-            <path d="M0,175 Q90,118 190,158 T400,132 L400,244 L0,244 Z" fill="#1e293b" opacity="0.22" />
-            <path d="M0,192 Q130,150 245,180 T400,162 L400,244 L0,244 Z" fill="#2563eb" opacity="0.16" />
+            <rect x="0" y="0" width="400" height="10" fill="#14110F" opacity="0.75" />
+            <rect x="0" y="244" width="400" height="16" fill="#14110F" opacity="0.88" />
+            <path d="M0,175 Q90,118 190,158 T400,132 L400,244 L0,244 Z" fill="#2A231C" opacity="0.22" />
+            <path d="M0,192 Q130,150 245,180 T400,162 L400,244 L0,244 Z" fill="#FF4A1F" opacity="0.16" />
           </g>
         )}
       </svg>
@@ -392,7 +392,7 @@ export function BrandEditorialArtwork({
           style={{
             position: "absolute",
             inset: aspect === "9:16" ? "34px 18px 46px" : "14px",
-            border: "1.5px dashed #2563EB",
+            border: "1.5px dashed #FF4A1F",
             pointerEvents: "none",
             zIndex: 3,
           }}

@@ -55,7 +55,7 @@ interface SceneListItem {
   scene: SceneGraphV1;
 }
 
-function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#1D4ED8"): string {
+function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = "#FF4A1F"): string {
   if (!token) return fallback;
   if (token.startsWith("#")) return token;
   if (brand && token.startsWith("$dna.color.")) {
@@ -64,13 +64,13 @@ function resolveColor(token: string | undefined, brand?: BrandDNAV1, fallback = 
     if (pal[role]) return pal[role];
   }
   const map: Record<string, string> = {
-    "$dna.color.primary": "#1D4ED8",
+    "$dna.color.primary": "#FF4A1F",
     "$dna.color.secondary": "#1B1917",
-    "$dna.color.accent": "#3B82F6",
-    "$dna.color.background": "#141312",
+    "$dna.color.accent": "#FF4A1F",
+    "$dna.color.background": "#14110F",
     "$dna.color.surface": "#22201D",
-    "$dna.color.text_primary": "#FAF8F4",
-    "$dna.color.text_inverse": "#151412",
+    "$dna.color.text_primary": "#F4EEE3",
+    "$dna.color.text_inverse": "#14110F",
   };
   return map[token] || fallback;
 }
@@ -135,9 +135,9 @@ export function DesignCanvasStudio({
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [presentationOpen, setPresentationOpen] = useState(false);
   const [svgImportOpen, setSvgImportOpen] = useState(false);
-  const [svgImportMarkup, setSvgImportMarkup] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><circle cx="200" cy="200" r="140" fill="#7650D7"/><rect x="110" y="160" width="180" height="80" rx="16" fill="#49D5DF"/></svg>');
+  const [svgImportMarkup, setSvgImportMarkup] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><circle cx="200" cy="200" r="140" fill="#B44A22"/><rect x="110" y="160" width="180" height="80" rx="16" fill="#E7DCC8"/></svg>');
   const [traceAssetId, setTraceAssetId] = useState("");
-  const [harmonyBase, setHarmonyBase] = useState("#7650D7");
+  const [harmonyBase, setHarmonyBase] = useState("#B44A22");
   const [harmonyScheme, setHarmonyScheme] = useState<"analogous" | "complementary" | "triadic" | "monochrome">("triadic");
   const [harmonySwatches, setHarmonySwatches] = useState<Array<{ hex: string; best_text: string; contrast_on_dark: number; wcag_aa: boolean }>>([]);
   const [busy, setBusy] = useState(false);
@@ -390,7 +390,7 @@ export function DesignCanvasStudio({
           lockBrandToken: false,
         },
         style: {
-          fill: type === "text" ? "$dna.color.text_primary" : type === "qr" ? "#111827" : "$dna.color.accent",
+          fill: type === "text" ? "$dna.color.text_primary" : type === "qr" ? "#14110F" : "$dna.color.accent",
           fontSize: type === "text" ? 32 : undefined,
           lineHeight: 1.25,
         },
@@ -415,7 +415,7 @@ export function DesignCanvasStudio({
         visible: true,
         geometry: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, rotation: 0, opacity: 1, zIndex: maxZ + 1 },
         constraints: { pinX: "left", pinY: "top", marginPx: { top: 16, right: 16, bottom: 16, left: 16 }, preserveAspect: true, lockBrandToken: false },
-        style: { fill: closed ? "$dna.color.primary" : "none", stroke: "#49D5DF", strokeWidth: 4 },
+        style: { fill: closed ? "$dna.color.primary" : "none", stroke: "#E7DCC8", strokeWidth: 4 },
         content: { shapeKind: "path", pathData },
       });
       setSelectedLayerId(id);
@@ -1167,7 +1167,7 @@ export function DesignCanvasStudio({
                   // ignore malformed drops
                 }
               }}
-              style={{ backgroundColor: "#111110", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto", border: "1px solid var(--ce-border)", transition: "border-color 140ms ease, box-shadow 140ms ease" }}
+              style={{ backgroundColor: "#14110F", borderRadius: 10, padding: 16, display: "flex", justifyContent: "center", overflow: "auto", border: "1px solid var(--ce-border)", transition: "border-color 140ms ease, box-shadow 140ms ease" }}
             >
               {stageMode === "konva" ? (
                 <KonvaSceneStage
@@ -1199,7 +1199,7 @@ export function DesignCanvasStudio({
                   y={0}
                   width={draft.canvas.width}
                   height={draft.canvas.height}
-                  fill={resolveColor(draft.canvas.background.value, activeBrandDna, "#101116")}
+                  fill={resolveColor(draft.canvas.background.value, activeBrandDna, "#14110F")}
                 />
                 {[...draft.layers]
                   .filter((l) => l.visible !== false && l.type !== "group")
@@ -1208,9 +1208,9 @@ export function DesignCanvasStudio({
                     const g = lyr.geometry;
                     const cx = g.x + g.width / 2;
                     const cy = g.y + g.height / 2;
-                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#1D4ED8");
+                    const fill = resolveColor(lyr.style?.fill, activeBrandDna, "#FF4A1F");
                     const isSel = lyr.id === selectedLayerId;
-                    const strokeProps = isSel ? { stroke: "#2dd4bf", strokeWidth: 4, strokeDasharray: "10 6" } : {};
+                    const strokeProps = isSel ? { stroke: "#FF4A1F", strokeWidth: 4, strokeDasharray: "10 6" } : {};
                     const rotTransform = g.rotation ? `rotate(${g.rotation} ${cx} ${cy})` : undefined;
 
                     if (lyr.type === "ellipse") {
@@ -1269,7 +1269,7 @@ export function DesignCanvasStudio({
                           {...strokeProps}
                         />
                         {lyr.content?.text && (
-                          <text x={cx} y={cy + 7} textAnchor="middle" fill="#F0F0F6" fontSize={22} fontWeight={700}>
+                          <text x={cx} y={cy + 7} textAnchor="middle" fill="#F4EEE3" fontSize={22} fontWeight={700}>
                             {lyr.content.text}
                           </text>
                         )}
@@ -1640,7 +1640,7 @@ export function DesignCanvasStudio({
                     <div style={{ display: "flex", gap: 4 }}>
                       <input
                         className="ce-input"
-                        value={selectedLayer.style?.fill || "#7650D7"}
+                        value={selectedLayer.style?.fill || "#B44A22"}
                         onChange={(e) => {
                           const v = e.target.value;
                           mutateDraft((scn) => {
@@ -2126,7 +2126,7 @@ export function DesignCanvasStudio({
               </strong>
               <button type="button" className="ce-btn" onClick={() => setFullscreenOpen(false)}>Close</button>
             </div>
-            <div style={{ background: "#111110", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
+            <div style={{ background: "#14110F", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
               <KonvaSceneStage
                 draft={draft}
                 activeBrandDna={activeBrandDna}
@@ -2158,7 +2158,7 @@ export function DesignCanvasStudio({
                 <button type="button" className="ce-btn ce-btn-primary" onClick={() => setPresentationOpen(false)}>Exit Show</button>
               </div>
             </div>
-            <div style={{ background: "#111110", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
+            <div style={{ background: "#14110F", borderRadius: 10, padding: 16, display: "grid", placeItems: "center" }}>
               <KonvaSceneStage
                 draft={draft}
                 activeBrandDna={activeBrandDna}

@@ -52,7 +52,7 @@ export function Clipping() {
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border shadow-2xl space-y-4">
           <div className="flex items-center justify-between pb-4 border-b border-pearl-border/60 dark:border-obsidian-border/60">
             <span className="font-mono text-xs font-semibold">Clipping Engine Pipeline</span>
-            <span className="text-xs text-emerald-500 font-mono">STATUS: OPERATIONAL</span>
+            <span className="text-xs text-pearl-sienna dark:text-obsidian-sand font-mono">STATUS: OPERATIONAL</span>
           </div>
           <div className="space-y-3 font-mono text-xs">
             <div className="flex justify-between p-2 rounded bg-pearl-elevated dark:bg-obsidian-elevated">
@@ -65,7 +65,7 @@ export function Clipping() {
             </div>
             <div className="flex justify-between p-2 rounded bg-pearl-elevated dark:bg-obsidian-elevated">
               <span className="text-pearl-muted dark:text-obsidian-muted">Local Model:</span>
-              <span className="text-obsidian-ai">Faster-Whisper (INT8 quantized)</span>
+              <span className="text-obsidian-sand">Faster-Whisper (INT8 quantized)</span>
             </div>
             <div className="flex justify-between p-2 rounded bg-pearl-elevated dark:bg-obsidian-elevated">
               <span className="text-pearl-muted dark:text-obsidian-muted">Output Formats:</span>

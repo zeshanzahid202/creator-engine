@@ -5,7 +5,7 @@ export function DocsPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
       <div className="space-y-2">
-        <span className="px-3 py-1 rounded-md text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:text-obsidian-ai border border-pearl-accent/25">
+        <span className="px-3 py-1 rounded-md text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:text-obsidian-sand border border-pearl-accent/25">
           DOCUMENTATION · SYSTEM REQUIREMENTS · INSTALLATION
         </span>
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-pearl-text dark:text-white">
@@ -20,7 +20,7 @@ export function DocsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="p-6 rounded-2xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
           <div className="flex items-center gap-2 font-bold text-base">
-            <Cpu className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai" />
+            <Cpu className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
             <span>Minimum &amp; Verified Baseline Hardware</span>
           </div>
           <ul className="space-y-2 text-xs text-pearl-muted dark:text-obsidian-muted font-mono">
@@ -34,7 +34,7 @@ export function DocsPage() {
 
         <div className="p-6 rounded-2xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
           <div className="flex items-center gap-2 font-bold text-base">
-            <HardDrive className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai" />
+            <HardDrive className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
             <span>Optional AI &amp; Resource Connections</span>
           </div>
           <ul className="space-y-2 text-xs text-pearl-muted dark:text-obsidian-muted">
@@ -48,7 +48,7 @@ export function DocsPage() {
       {/* Installation Instructions */}
       <div className="p-6 rounded-2xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-4">
         <div className="flex items-center gap-2 font-bold text-base">
-          <Terminal className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai" />
+          <Terminal className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
           <span>Local Developer &amp; Evaluator Launch Instructions</span>
         </div>
         <pre className="p-4 rounded-xl bg-obsidian-bg text-obsidian-text font-mono text-xs overflow-x-auto leading-relaxed">
@@ -66,7 +66,7 @@ npm --prefix apps/desktop start`}
 
       <div className="p-6 rounded-2xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
         <div className="flex items-center gap-2 font-bold text-base">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" />
+          <ShieldCheck className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" />
           <span>Desktop Security &amp; Transferability Architecture</span>
         </div>
         <div className="text-xs text-pearl-muted dark:text-obsidian-muted space-y-2 leading-relaxed">

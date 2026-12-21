@@ -1,19 +1,19 @@
 /* Creator Engine — Integrated Offline Google Fonts Library (ATELIER + Studio Tokens) */
 
 .ce-typo-root {
-  --t-bg: var(--a-bg, var(--ce-bg, #111110));
-  --t-surface: var(--a-surface, var(--ce-surface, #191816));
-  --t-card: var(--a-card, var(--ce-elevated, #22201d));
-  --t-elevated: var(--a-elevated, var(--ce-elevated, #2a2723));
-  --t-ink: var(--a-ink, var(--ce-text, #f4f1eb));
-  --t-muted: var(--a-muted, var(--ce-muted, #a6a095));
-  --t-line: var(--a-line, var(--ce-border, #312f2a));
-  --t-accent: var(--a-blue, var(--ce-accent, #2563eb));
-  --t-accent-tint: var(--a-blue-tint, var(--ce-teal, #60a5fa));
-  --t-accent-soft: var(--a-blue-soft, rgba(37, 99, 235, 0.14));
-  --t-ok: var(--ce-ok, #10b981);
-  --t-warn: var(--ce-warn, #f59e0b);
-  --t-danger: var(--ce-danger, #ef4444);
+  --t-bg: var(--a-bg, var(--ce-bg, #14110F));
+  --t-surface: var(--a-surface, var(--ce-surface, #211B16));
+  --t-card: var(--a-card, var(--ce-elevated, #2A231C));
+  --t-elevated: var(--a-elevated, var(--ce-elevated, #2A231C));
+  --t-ink: var(--a-ink, var(--ce-text, #F4EEE3));
+  --t-muted: var(--a-muted, var(--ce-muted, #A89B8A));
+  --t-line: var(--a-line, var(--ce-border, #3A322A));
+  --t-accent: var(--a-blue, var(--ce-accent, #FF4A1F));
+  --t-accent-tint: var(--a-blue-tint, var(--ce-sand, #E7DCC8));
+  --t-accent-soft: var(--a-blue-soft, rgba(255, 74, 31, 0.14));
+  --t-ok: var(--ce-ok, #10B981);
+  --t-warn: var(--ce-warn, #F59E0B);
+  --t-danger: var(--ce-danger, #EF4444);
   display: grid;
   gap: 16px;
   color: var(--t-ink);

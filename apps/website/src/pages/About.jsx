@@ -27,7 +27,7 @@ export function About() {
 
         <div className="p-6 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-3">
           <h3 className="font-heading text-lg font-bold text-pearl-text dark:text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" /> The UniEraX Philosophy: Local-First Power
+            <ShieldCheck className="w-5 h-5 text-obsidian-sand" /> The UniEraX Philosophy: Local-First Power
           </h3>
           <p>
             UniEraX harnesses optimized open-source foundations—Faster-Whisper INT8 quantization, PySceneDetect, MediaPipe computer vision, and standard FFmpeg codecs. By running computation locally on standard personal computers, you retain total data sovereignty and zero per-minute bills.

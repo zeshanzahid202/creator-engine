@@ -24,14 +24,14 @@ export function CreatorSolutions() {
           </p>
         </div>
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-3">
-          <TrendingUp className="w-8 h-8 text-obsidian-ai" />
+          <TrendingUp className="w-8 h-8 text-obsidian-sand" />
           <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Boost Algorithm Retention</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
             High-contrast, animated word-level subtitles and instant visual hooks capture attention within the first 3 seconds.
           </p>
         </div>
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-3">
-          <Video className="w-8 h-8 text-emerald-400" />
+          <Video className="w-8 h-8 text-obsidian-sand" />
           <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Multi-Platform Publishing</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
             Schedule approved clips directly across YouTube Shorts, TikTok, Instagram Reels, and LinkedIn from your calendar.

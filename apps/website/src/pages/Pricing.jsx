@@ -28,10 +28,10 @@ export function Pricing() {
               Run on your own machine with local INT8 Whisper and MediaPipe.
             </p>
             <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Unlimited local audio transcription</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Full Creator Canvas video editor</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> 9:16 Smart Reframe Studio</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Thumbnail Studio & Caption styles</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Unlimited local audio transcription</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Full Creator Canvas video editor</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> 9:16 Smart Reframe Studio</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Thumbnail Studio & Caption styles</li>
             </ul>
           </div>
           <a href="http://localhost:3001" className="mt-8">
@@ -54,10 +54,10 @@ export function Pricing() {
               For active YouTubers and short-form creators requiring cloud sync and multi-platform publishing.
             </p>
             <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Everything in Local Creator</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Multi-Platform Auto Publishing</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Trend Intelligence Radar</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Content Planner Calendar</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Everything in Local Creator</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Multi-Platform Auto Publishing</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Trend Intelligence Radar</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Content Planner Calendar</li>
             </ul>
           </div>
           <a href="http://localhost:3001" className="mt-8">
@@ -77,10 +77,10 @@ export function Pricing() {
               For teams and agencies managing multiple content clients.
             </p>
             <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Unlimited Client Workspaces & Brand Kits</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Client Approval Portals</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Team Permissions & Activity Logs</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Custom Automation Workflows</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Unlimited Client Workspaces & Brand Kits</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Client Approval Portals</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Team Permissions & Activity Logs</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Custom Automation Workflows</li>
             </ul>
           </div>
           <a href="http://localhost:3001/agency" className="mt-8">

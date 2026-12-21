@@ -55,9 +55,9 @@ export function WaveSurferPanel({
     const regions = RegionsPlugin.create();
     const ws = WaveSurfer.create({
       container: el,
-      waveColor: "#2563EB",
-      progressColor: "#38BDF8",
-      cursorColor: "#FAF8F4",
+      waveColor: "#FF4A1F",
+      progressColor: "#B44A22",
+      cursorColor: "#F4EEE3",
       height: 76,
       barWidth: 2,
       barGap: 1,
@@ -79,7 +79,7 @@ export function WaveSurferPanel({
       regions.addRegion({
         start: s,
         end: e,
-        color: "rgba(37, 99, 235, 0.22)",
+        color: "rgba(255, 74, 31, 0.22)",
         drag: true,
         resize: true,
       });
@@ -177,7 +177,7 @@ export function WaveSurferPanel({
       <div
         ref={containerRef}
         data-testid="wavesurfer-container"
-        style={{ minHeight: 76, borderRadius: 6, background: "#141312", overflow: "hidden" }}
+        style={{ minHeight: 76, borderRadius: 6, background: "#14110F", overflow: "hidden" }}
       />
       {!assetId && (
         <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>

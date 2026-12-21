@@ -226,7 +226,7 @@ export function ImageStudioPanel(props: {
         rotate_deg: rotateDeg,
         flip,
         filter_preset: filterPreset,
-        brand_hex: activeBrandHex || "#1D4ED8",
+        brand_hex: activeBrandHex || "#FF4A1F",
         aspect_ratio: aspectRatio,
         quality,
         format,
@@ -743,14 +743,14 @@ export function AnimationStudioPanel(props: {
           {scene && (
             <svg
               viewBox={`0 0 ${scene.canvas.width} ${scene.canvas.height}`}
-              style={{ width: "100%", maxHeight: 330, background: "#111110", borderRadius: 8, border: "1px solid var(--ce-border)", userSelect: "none" }}
+              style={{ width: "100%", maxHeight: 330, background: "#14110F", borderRadius: 8, border: "1px solid var(--ce-border)", userSelect: "none" }}
             >
               <defs>
                 <clipPath id="ceAnimStageClip">
                   <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} />
                 </clipPath>
               </defs>
-              <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} fill="#111110" />
+              <rect x={0} y={0} width={scene.canvas.width} height={scene.canvas.height} fill="#14110F" />
               <g clipPath="url(#ceAnimStageClip)">
                 {scene.layers.filter((l) => l.visible !== false).map((lyr) => {
                   const st = evalLayerAtTime(lyr, playheadMs);
@@ -775,13 +775,13 @@ export function AnimationStudioPanel(props: {
                   return (
                     <g key={lyr.id} opacity={st.opacity} transform={`translate(${cx} ${cy}) rotate(${st.rot}) scale(${st.scale}) translate(${-cx} ${-cy})`}>
                       {lyr.type === "text" ? (
-                        <text x={gx} y={gy + fs} fill="#F4F1EB" fontSize={fs} fontWeight="700">
+                        <text x={gx} y={gy + fs} fill="#F4EEE3" fontSize={fs} fontWeight="700">
                           {lines.slice(0, lyr.constraints?.maxLines || 3).map((ln, idx) => (
                             <tspan key={idx} x={gx} dy={idx === 0 ? 0 : fs * 1.2}>{ln}</tspan>
                           ))}
                         </text>
                       ) : (
-                        <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#1D4ED8" : "#23221E"} />
+                        <rect x={gx} y={gy} width={lyr.geometry.width} height={lyr.geometry.height} rx={12} fill={lyr.role === "cta_container" ? "#FF4A1F" : "#2A231C"} />
                       )}
                     </g>
                   );

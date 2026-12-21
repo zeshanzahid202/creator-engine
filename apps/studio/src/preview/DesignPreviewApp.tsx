@@ -67,7 +67,7 @@ export function DesignPreviewApp(): React.ReactElement {
             left: "50%",
             transform: "translateX(-50%)",
             background: "rgba(11, 18, 32, 0.94)",
-            border: "1px solid rgba(0, 200, 232, 0.45)",
+            border: "1px solid rgba(180, 74, 34, 0.45)",
             borderRadius: 999,
             padding: "6px 10px",
             display: "flex",
@@ -89,8 +89,8 @@ export function DesignPreviewApp(): React.ReactElement {
                 fontSize: 11,
                 fontWeight: current === s.id ? 700 : 500,
                 textDecoration: "none",
-                background: current === s.id ? "#0057FF" : "transparent",
-                color: current === s.id ? "#FFFFFF" : "#8C9AAF",
+                background: current === s.id ? "#FF4A1F" : "transparent",
+                color: current === s.id ? "#FFFFFF" : "#A89B8A",
               }}
             >
               {s.label}

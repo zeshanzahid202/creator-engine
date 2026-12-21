@@ -78,7 +78,7 @@ export function SpectrumPrototype({
                 width: 30,
                 height: 30,
                 borderRadius: "50%",
-                background: "linear-gradient(135deg, #2563EB, #FF5A36)",
+                background: "linear-gradient(135deg, #FF4A1F, #FF5A36)",
                 color: "#fff",
                 display: "grid",
                 placeItems: "center",
@@ -112,7 +112,7 @@ export function SpectrumPrototype({
         {screen === "website" && (
           <div style={{ display: "grid", gap: 28 }}>
             <section style={{ textAlign: "center", maxWidth: 820, margin: "8px auto 0", display: "grid", gap: 16 }}>
-              <div style={{ justifySelf: "center", padding: "5px 14px", borderRadius: 999, background: "rgba(37,99,235,0.1)", color: "var(--sp-blue)", fontSize: 12, fontWeight: 700 }}>
+              <div style={{ justifySelf: "center", padding: "5px 14px", borderRadius: 999, background: "rgba(255, 74, 31,0.1)", color: "var(--sp-blue)", fontSize: 12, fontWeight: 700 }}>
                 15 Creative Studios · Brand DNA + Campaign Wall · Windows &amp; Web
               </div>
               <h1 style={{ margin: 0, fontSize: 50, lineHeight: 1.06, letterSpacing: "-0.03em", fontWeight: 900 }}>
@@ -207,7 +207,7 @@ export function SpectrumPrototype({
                       style={{
                         padding: "7px 14px",
                         borderRadius: 999,
-                        background: "rgba(37,99,235,0.1)",
+                        background: "rgba(255, 74, 31,0.1)",
                         color: "var(--sp-blue)",
                         fontSize: 12,
                         fontWeight: 700,
@@ -301,7 +301,7 @@ export function SpectrumPrototype({
                 <SampleCampaignVisual direction="spectrum" asset={brand.assets[0]} compact />
                 <SampleCampaignVisual direction="spectrum" asset={brand.assets[2]} compact />
               </div>
-              <div style={{ padding: 12, borderRadius: 12, background: "rgba(37,99,235,0.08)", fontSize: 12, fontWeight: 600 }}>
+              <div style={{ padding: 12, borderRadius: 12, background: "rgba(255, 74, 31,0.08)", fontSize: 12, fontWeight: 600 }}>
                 WaveSurfer Beat Grid: Peak Sync 124 BPM · Sub-Bass Transition Riser + Crossfade Ready
               </div>
             </div>
@@ -391,7 +391,7 @@ export function SpectrumPrototype({
                   style={{
                     padding: 12,
                     borderRadius: 12,
-                    background: c.role === "assistant" ? "rgba(37,99,235,0.08)" : "rgba(255,90,54,0.1)",
+                    background: c.role === "assistant" ? "rgba(255, 74, 31,0.08)" : "rgba(255,90,54,0.1)",
                     fontSize: 13,
                   }}
                 >
@@ -433,8 +433,8 @@ export function SpectrumPrototype({
               padding: "7px 13px",
               borderRadius: 999,
               border: "none",
-              background: screen === item.id ? "#2563EB" : "transparent",
-              color: screen === item.id ? "#FFFFFF" : "#CBD5E1",
+              background: screen === item.id ? "#FF4A1F" : "transparent",
+              color: screen === item.id ? "#FFFFFF" : "#E7DCC8",
               fontSize: 11.5,
               fontWeight: 700,
               cursor: "pointer",

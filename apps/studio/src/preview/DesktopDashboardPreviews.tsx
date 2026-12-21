@@ -149,7 +149,7 @@ export function DesktopWelcomePreview(): React.ReactElement {
           </div>
 
           {/* Crash-Safe Auto-Recovery Banner */}
-          <div style={{ padding: 12, borderRadius: 10, background: "rgba(0, 200, 232, 0.1)", border: "1px solid rgba(0, 200, 232, 0.35)", display: "grid", gap: 6 }}>
+          <div style={{ padding: 12, borderRadius: 10, background: "rgba(180, 74, 34, 0.1)", border: "1px solid rgba(180, 74, 34, 0.35)", display: "grid", gap: 6 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <strong style={{ fontSize: 12, color: "var(--pv-cyan)" }}>Automatic Recovery Snapshot Ready</strong>
               <span className="ce-pv-badge ce-pv-badge-cyan">SQLite WAL</span>
@@ -178,12 +178,12 @@ export function DesktopWelcomePreview(): React.ReactElement {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
               {[
-                { name: "NovaForge Autonomy Launch", meta: "Design + 9:16 Video · 3 deliverables", badge: "100/100 QG", accent: "#0057FF" },
-                { name: "Helios Drone Campaign", meta: "Campaign Factory · PNG + WEBP + ZIP", badge: "Approved", accent: "#00C8E8" },
-                { name: "Executive Product Brief", meta: "Writing + WaveSurfer Voice-Over", badge: "Draft v2", accent: "#8C9AAF" },
+                { name: "NovaForge Autonomy Launch", meta: "Design + 9:16 Video · 3 deliverables", badge: "100/100 QG", accent: "#FF4A1F" },
+                { name: "Helios Drone Campaign", meta: "Campaign Factory · PNG + WEBP + ZIP", badge: "Approved", accent: "#B44A22" },
+                { name: "Executive Product Brief", meta: "Writing + WaveSurfer Voice-Over", badge: "Draft v2", accent: "#A89B8A" },
               ].map((p) => (
                 <div key={p.name} style={{ padding: 14, borderRadius: 10, background: "var(--pv-surface-2)", border: "1px solid var(--pv-border)", display: "grid", gap: 10 }}>
-                  <div className="ce-pv-artgrid" style={{ height: 74, borderRadius: 8, backgroundColor: "#0B1220", border: `1px solid ${p.accent}`, padding: 10, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+                  <div className="ce-pv-artgrid" style={{ height: 74, borderRadius: 8, backgroundColor: "#14110F", border: `1px solid ${p.accent}`, padding: 10, display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
                     <span className="ce-pv-badge" style={{ fontSize: 10 }}>{p.badge}</span>
                   </div>
                   <div>
@@ -285,7 +285,7 @@ export function ProjectLauncherDashboardPreview(): React.ReactElement {
 
           {/* Continue Editing Spotlight */}
           <div className="ce-pv-panel" style={{ padding: 18, display: "grid", gridTemplateColumns: "220px 1fr", gap: 18, alignItems: "center" }}>
-            <div className="ce-pv-artgrid" style={{ height: 132, borderRadius: 10, backgroundColor: "#0B1220", border: "1px solid var(--pv-cobalt)", padding: 12, display: "grid", alignContent: "space-between" }}>
+            <div className="ce-pv-artgrid" style={{ height: 132, borderRadius: 10, backgroundColor: "#14110F", border: "1px solid var(--pv-cobalt)", padding: 12, display: "grid", alignContent: "space-between" }}>
               <span className="ce-pv-badge ce-pv-badge-cyan" style={{ justifySelf: "start" }}>9:16 SceneGraph v3</span>
               <div style={{ fontWeight: 800, fontSize: 14 }}>NOVAFORGE AERO</div>
             </div>
@@ -344,7 +344,7 @@ export function ProjectLauncherDashboardPreview(): React.ReactElement {
                 <span style={{ color: "var(--pv-cyan)" }}>78%</span>
               </div>
               <div style={{ height: 5, borderRadius: 99, background: "var(--pv-surface-3)", overflow: "hidden" }}>
-                <div style={{ width: "78%", height: "100%", background: "linear-gradient(90deg, #0057FF, #00C8E8)" }} />
+                <div style={{ width: "78%", height: "100%", background: "linear-gradient(90deg, #FF4A1F, #B44A22)" }} />
               </div>
               <div style={{ fontSize: 10.5, color: "var(--pv-text-muted)" }}>FFmpeg libvpx-vp9 · Clip #2 @ 1.5x</div>
             </div>

@@ -1,31 +1,27 @@
-/* Creator Engine — Visual Reinvention Design System Tokens (Non-Destructive Preview Scope)
- * Approved Brand Palette:
- *   Electric Cobalt: #0057FF
- *   Midnight Ink:    #0B1220
- *   Arctic White:    #F7F9FC
- *   Pure White:      #FFFFFF
- *   Glacier Cyan:    #00C8E8
- *   Titanium Gray:   #8C9AAF
- *   Deep Graphite:   #151D2B
+/* Creator Engine — Darkroom Editorial Preview Scope Tokens
+ *   Warm Black: #14110F   Surface: #211B16   Elevated: #2A231C
+ *   Border:     #3A322A   Bone:    #F4EEE3   Muted:    #A89B8A
+ *   Vermilion:  #FF4A1F   Hover:   #E63E14   Sienna:   #B44A22
+ *   Clay:       #8A7B6B   Sand:    #E7DCC8
  */
 
 .ce-pv-root {
-  --pv-cobalt: #0057ff;
-  --pv-cobalt-hover: #1a69ff;
-  --pv-cyan: #00c8e8;
-  --pv-titanium: #8c9aaf;
-  --pv-bg: #0b1220;
-  --pv-surface: #151d2b;
-  --pv-surface-2: #1b2538;
-  --pv-surface-3: #0e1728;
-  --pv-border: rgba(140, 154, 175, 0.2);
-  --pv-border-strong: rgba(140, 154, 175, 0.34);
-  --pv-text: #f7f9fc;
-  --pv-text-muted: #8c9aaf;
-  --pv-ok: #10b981;
-  --pv-warn: #f59e0b;
-  --pv-danger: #ef4444;
-  --pv-shadow: 0 18px 42px rgba(3, 8, 18, 0.45);
+  --pv-cobalt: #FF4A1F;
+  --pv-cobalt-hover: #E63E14;
+  --pv-cyan: #B44A22;
+  --pv-titanium: #A89B8A;
+  --pv-bg: #14110F;
+  --pv-surface: #211B16;
+  --pv-surface-2: #2A231C;
+  --pv-surface-3: #1A1512;
+  --pv-border: #3A322A;
+  --pv-border-strong: #4F443A;
+  --pv-text: #F4EEE3;
+  --pv-text-muted: #A89B8A;
+  --pv-ok: #10B981;
+  --pv-warn: #F59E0B;
+  --pv-danger: #EF4444;
+  --pv-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
   min-height: 100vh;
   background: var(--pv-bg);
   color: var(--pv-text);
@@ -35,15 +31,17 @@
 }
 
 .ce-pv-root[data-pv-theme="light"] {
-  --pv-bg: #f7f9fc;
-  --pv-surface: #ffffff;
-  --pv-surface-2: #edf2f8;
-  --pv-surface-3: #e4ebf5;
-  --pv-border: #d7e0ec;
-  --pv-border-strong: #b9c6d8;
-  --pv-text: #0b1220;
-  --pv-text-muted: #526178;
-  --pv-shadow: 0 12px 28px rgba(11, 18, 32, 0.08);
+  --pv-cobalt: #E63E14;
+  --pv-cobalt-hover: #B44A22;
+  --pv-bg: #F4EEE3;
+  --pv-surface: #FFFFFF;
+  --pv-surface-2: #EAE1D2;
+  --pv-surface-3: #E7DCC8;
+  --pv-border: #DDD2BE;
+  --pv-border-strong: #C7B99E;
+  --pv-text: #14110F;
+  --pv-text-muted: #6E6152;
+  --pv-shadow: 0 12px 28px rgba(20, 17, 15, 0.08);
 }
 
 .ce-pv-root * {
@@ -88,9 +86,13 @@
 }
 
 .ce-pv-btn-cyan {
-  background: rgba(0, 200, 232, 0.14);
-  border-color: rgba(0, 200, 232, 0.45);
-  color: var(--pv-cyan);
+  background: rgba(180, 74, 34, 0.16);
+  border-color: rgba(180, 74, 34, 0.45);
+  color: #E7DCC8;
+}
+
+.ce-pv-root[data-pv-theme="light"] .ce-pv-btn-cyan {
+  color: #B44A22;
 }
 
 .ce-pv-badge {
@@ -107,25 +109,29 @@
 }
 
 .ce-pv-badge-cobalt {
-  background: rgba(0, 87, 255, 0.14);
-  border-color: rgba(0, 87, 255, 0.42);
-  color: #5b94ff;
+  background: rgba(255, 74, 31, 0.14);
+  border-color: rgba(255, 74, 31, 0.42);
+  color: #E7DCC8;
 }
 
 .ce-pv-root[data-pv-theme="light"] .ce-pv-badge-cobalt {
-  color: #0057ff;
+  color: #E63E14;
 }
 
 .ce-pv-badge-cyan {
-  background: rgba(0, 200, 232, 0.12);
-  border-color: rgba(0, 200, 232, 0.4);
-  color: #00a8c6;
+  background: rgba(180, 74, 34, 0.14);
+  border-color: rgba(180, 74, 34, 0.4);
+  color: #E7DCC8;
+}
+
+.ce-pv-root[data-pv-theme="light"] .ce-pv-badge-cyan {
+  color: #B44A22;
 }
 
 .ce-pv-badge-ok {
   background: rgba(16, 185, 129, 0.14);
   border-color: rgba(16, 185, 129, 0.35);
-  color: #10b981;
+  color: #10B981;
 }
 
 .ce-pv-panel {
@@ -135,7 +141,7 @@
 }
 
 .ce-pv-artgrid {
-  background-image: radial-gradient(rgba(140, 154, 175, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(138, 123, 107, 0.24) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
@@ -152,10 +158,10 @@
 
 @keyframes cePvOrbPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(0, 200, 232, 0.35), 0 0 18px rgba(0, 87, 255, 0.45);
+    box-shadow: 0 0 0 0 rgba(255, 74, 31, 0.35), 0 0 18px rgba(180, 74, 34, 0.45);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(0, 200, 232, 0), 0 0 24px rgba(0, 200, 232, 0.55);
+    box-shadow: 0 0 0 8px rgba(255, 74, 31, 0), 0 0 24px rgba(180, 74, 34, 0.55);
   }
 }
 
@@ -167,12 +173,12 @@
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #0057ff 0%, #00c8e8 100%);
+  background: linear-gradient(135deg, #FF4A1F 0%, #B44A22 100%);
   animation: cePvOrbPulse 2.8s infinite;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: #F4EEE3;
   font-weight: 800;
   font-size: 12px;
   flex-shrink: 0;

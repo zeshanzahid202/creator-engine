@@ -2,18 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg: #14110F;
+  --surface: #211B16;
+  --elevated: #2A231C;
+  --border: #3A322A;
+  --text: #F4EEE3;
+  --muted: #A89B8A;
+  --accent: #FF4A1F;
+  --accent-hover: #E63E14;
+  --sienna: #B44A22;
+  --clay: #8A7B6B;
+  --sand: #E7DCC8;
+  --danger: #EF4444;
+  --warn: #F59E0B;
+  --ok: #10B981;
+}
+
+html:not(.dark) {
+  --bg: #F4EEE3;
+  --surface: #FFFFFF;
+  --elevated: #EAE1D2;
+  --border: #DDD2BE;
+  --text: #14110F;
+  --muted: #6E6152;
+  --accent: #E63E14;
+  --accent-hover: #B44A22;
+}
+
 @layer base {
   * {
     border-color: theme('colors.obsidian.border');
   }
   .dark * {
-    border-color: #312F2A;
+    border-color: #3A322A;
   }
   html:not(.dark) * {
-    border-color: #DFD9CD;
+    border-color: #DDD2BE;
   }
   html {
     scroll-behavior: smooth;
+  }
+  h1, h2, h3 {
+    font-family: 'Clash Display', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -48,7 +79,7 @@
 }
 
 .ce-artgrid {
-  background-image: radial-gradient(rgba(140, 154, 175, 0.22) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(138, 123, 107, 0.24) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
@@ -66,11 +97,11 @@
 }
 
 :focus-visible {
-  outline: 2px solid #2563EB;
+  outline: 2px solid #FF4A1F;
   outline-offset: 2px;
 }
 
-/* Custom ATELIER Graphite & Ivory Scrollbar */
+/* Custom Darkroom Editorial Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -79,16 +110,16 @@
   background: transparent;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #23221E;
+  background: #2A231C;
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #312F2A;
+  background: #3A322A;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb {
-  background: #DFD9CD;
+  background: #DDD2BE;
   border-radius: 4px;
 }
 html:not(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: #C6BEB0;
+  background: #C7B99E;
 }

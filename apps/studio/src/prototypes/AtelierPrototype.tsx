@@ -405,7 +405,7 @@ export function AtelierPrototype({
         {screen === "video" && (
           <div style={{ display: "grid", gap: 18 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 18 }}>
-              <div style={{ background: "var(--at-studio-dark)", color: "#faf7f2", padding: 20, border: "1px solid var(--at-line)", display: "grid", gap: 12 }}>
+              <div style={{ background: "var(--at-studio-dark)", color: "#F4EEE3", padding: 20, border: "1px solid var(--at-line)", display: "grid", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
                   <span>SCREENING ROOM · 9:16 REEL PREVIEW</span>
                   <span className="ce-at-mono">t = {playheadSec.toFixed(1)}s / 15.0s · FFmpeg VP9</span>

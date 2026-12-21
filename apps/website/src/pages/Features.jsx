@@ -43,7 +43,7 @@ export function Features() {
   return (
     <div className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <span className="inline-block px-3 py-1 rounded-md text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:text-obsidian-ai border border-pearl-accent/25">
+        <span className="inline-block px-3 py-1 rounded-md text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:text-obsidian-sand border border-pearl-accent/25">
           COMPLETE SUITE · 15 CREATIVE STUDIOS + PROVIDERS &amp; VAULT
         </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-bold text-pearl-text dark:text-white">
@@ -64,7 +64,7 @@ export function Features() {
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-pearl-accent/12 text-pearl-accent dark:text-obsidian-ai flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-pearl-accent/12 text-pearl-accent dark:text-obsidian-sand flex items-center justify-center">
                     <Icon className="w-5 h-5" />
                   </div>
                   <span className="font-mono text-[11px] px-2.5 py-0.5 rounded border border-pearl-border dark:border-obsidian-border text-pearl-muted dark:text-obsidian-muted">
@@ -77,7 +77,7 @@ export function Features() {
               <div className="mt-6 pt-4 border-t border-pearl-border/60 dark:border-obsidian-border/60">
                 <a
                   href={STUDIO_WEB_URL}
-                  className="text-xs font-semibold text-pearl-accent dark:text-obsidian-ai inline-flex items-center gap-1 hover:underline"
+                  className="text-xs font-semibold text-pearl-accent dark:text-obsidian-sand inline-flex items-center gap-1 hover:underline"
                 >
                   Open in Live Studio <ArrowRight className="w-3.5 h-3.5" />
                 </a>

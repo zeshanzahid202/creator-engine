@@ -79,7 +79,7 @@ export function NexusPrototype({
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 800, fontSize: 13.5, letterSpacing: "0.04em" }}>
             <Monitor size={15} color="#F59E0B" /> CREATOR ENGINE // NEXUS PRO
           </span>
-          <span className="ce-nx-mono" style={{ fontSize: 11, color: "var(--nx-teal)", background: "rgba(6,182,212,0.12)", padding: "2px 8px", borderRadius: 2 }}>
+          <span className="ce-nx-mono" style={{ fontSize: 11, color: "var(--nx-teal)", background: "rgba(180, 74, 34,0.12)", padding: "2px 8px", borderRadius: 2 }}>
             TC {formatTC(timecodeFrame)} · 30FPS · LGPL READY
           </span>
         </div>
@@ -225,7 +225,7 @@ export function NexusPrototype({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
               {[
                 { k: "PIPELINE STATUS", v: "15 STUDIOS READY", sub: "SceneGraph + BrandDNA + DAG" },
-                { k: "CONTRAST TELEMETRY", v: "13.1 : 1 AAA", sub: "Amber #F59E0B / Carbon #090B0E" },
+                { k: "CONTRAST TELEMETRY", v: "13.1 : 1 AAA", sub: "Amber #F59E0B / Carbon #14110F" },
                 { k: "LOCKED ASSETS", v: "3 / 4 VERIFIED", sub: `SHA #${lockedSha}` },
                 { k: "GENOME PATTERNS", v: "3 ACTIVE RULES", sub: "Telemetry Spec Strip Applied" },
               ].map((m) => (
@@ -279,7 +279,7 @@ export function NexusPrototype({
                   Reticle: {safeReticle ? "ON" : "OFF"}
                 </button>
               </div>
-              <div style={{ padding: 14, background: "#05070a", border: safeReticle ? "1px dashed #06B6D4" : "1px solid var(--nx-line)" }}>
+              <div style={{ padding: 14, background: "#14110F", border: safeReticle ? "1px dashed #FF4A1F" : "1px solid var(--nx-line)" }}>
                 <div style={{ maxWidth: aspect === "9:16" ? 310 : 560, margin: "0 auto" }}>
                   <SampleCampaignVisual direction="nexus" asset={{ ...brand.assets[0], formatLabel: aspect }} />
                 </div>
@@ -332,9 +332,9 @@ export function NexusPrototype({
               <div className="ce-nx-mono" style={{ fontSize: 10.5, color: "var(--nx-muted)" }}>4-TRACK MULTI-CLIP DECK</div>
               {[
                 { track: "V1", color: "#F59E0B", desc: "MK4_Chassis_Pan.webm [00:00 -> 00:12]  ⟶  xfade(" + xfadeStyle + ")  ⟶  DSP_Diagram.webm" },
-                { track: "C1", color: "#06B6D4", desc: "Burned-In Monospace Spec Captions + Exported .srt Sidecar" },
+                { track: "C1", color: "#FF4A1F", desc: "Burned-In Monospace Spec Captions + Exported .srt Sidecar" },
                 { track: "A1", color: "#10B981", desc: "WaveSurfer 44.1kHz Stereo Stem: Sub-Bass Riser + Broadcast EQ (-16 LUFS)" },
-                { track: "G1", color: "#94A3B8", desc: "Lower-Third Telemetry Overlay (SceneGraph RGBA)" },
+                { track: "G1", color: "#A89B8A", desc: "Lower-Third Telemetry Overlay (SceneGraph RGBA)" },
               ].map((tr) => (
                 <div key={tr.track} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", background: "var(--nx-elevated)", border: "1px solid var(--nx-line)" }}>
                   <span className="ce-nx-mono" style={{ fontWeight: 800, color: tr.color, minWidth: 28 }}>{tr.track}</span>
@@ -414,9 +414,9 @@ export function NexusPrototype({
                 </button>
               ))}
             </div>
-            <div style={{ background: "#05070a", border: "1px solid var(--nx-line)", padding: 12, display: "grid", gap: 8, minHeight: 190 }}>
+            <div style={{ background: "#14110F", border: "1px solid var(--nx-line)", padding: 12, display: "grid", gap: 8, minHeight: 190 }}>
               {consoleLog.map((entry, i) => (
-                <div key={i} className="ce-nx-mono" style={{ fontSize: 11.5, color: entry.type === "cmd" ? "#F59E0B" : "#94A3B8" }}>
+                <div key={i} className="ce-nx-mono" style={{ fontSize: 11.5, color: entry.type === "cmd" ? "#F59E0B" : "#A89B8A" }}>
                   <div>{entry.text}</div>
                   {entry.confirm && (
                     <button

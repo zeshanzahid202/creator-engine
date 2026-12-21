@@ -22,8 +22,8 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" className="transition-transform group-hover:scale-105">
-            <rect x="2" y="2" width="28" height="28" rx="7" fill="#1D4ED8" />
-            <text x="16" y="22" textAnchor="middle" fill="#FAF8F4" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
+            <rect x="2" y="2" width="28" height="28" rx="7" fill="#E63E14" />
+            <text x="16" y="22" textAnchor="middle" fill="#F4EEE3" fontFamily="Georgia, serif" fontSize="16" fontWeight="700">A</text>
           </svg>
           <div className="flex flex-col">
             <span className="font-serif font-bold text-base tracking-tight text-pearl-text dark:text-white">
@@ -44,7 +44,7 @@ export function Navbar() {
                 to={item.path}
                 className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
                   active
-                    ? "text-pearl-accent dark:text-obsidian-ai bg-pearl-elevated dark:bg-obsidian-elevated font-semibold"
+                    ? "text-pearl-accent dark:text-obsidian-sand bg-pearl-elevated dark:bg-obsidian-elevated font-semibold"
                     : "text-pearl-muted dark:text-obsidian-muted hover:text-pearl-text dark:hover:text-obsidian-text hover:bg-pearl-elevated/60 dark:hover:bg-obsidian-surface"
                 }`}
               >

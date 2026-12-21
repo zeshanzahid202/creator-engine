@@ -251,7 +251,7 @@ export function WorkflowOrchestratorPanel({
         </div>
 
         {pendingProposal && (
-          <div style={{ padding: 10, borderRadius: 8, background: "rgba(37,99,235,0.1)", border: "1px solid rgba(37,99,235,0.35)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div style={{ padding: 10, borderRadius: 8, background: "rgba(255, 74, 31,0.1)", border: "1px solid rgba(255, 74, 31,0.35)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 12 }}>
               <strong>Copilot Proposal:</strong> Apply "{pendingProposal.name}" ({pendingProposal.nodes.length} typed nodes)?
             </span>
@@ -313,7 +313,7 @@ export function WorkflowOrchestratorPanel({
                     y1={s.y + 28}
                     x2={t.x + 75}
                     y2={t.y + 28}
-                    stroke="#3b82f6"
+                    stroke="#FF4A1F"
                     strokeWidth={2}
                   />
                 );
@@ -333,12 +333,12 @@ export function WorkflowOrchestratorPanel({
                   borderRadius: 8,
                   textAlign: "left",
                   background: "var(--ce-surface)",
-                  border: selectedNodeId === n.id ? "2px solid #3b82f6" : "1px solid var(--ce-border)",
+                  border: selectedNodeId === n.id ? "2px solid #FF4A1F" : "1px solid var(--ce-border)",
                   color: "var(--ce-text)",
                   cursor: "pointer",
                 }}
               >
-                <div className="ce-mono" style={{ fontSize: 9.5, color: "#60a5fa" }}>{n.type.toUpperCase()}</div>
+                <div className="ce-mono" style={{ fontSize: 9.5, color: "#E7DCC8" }}>{n.type.toUpperCase()}</div>
                 <div style={{ fontSize: 11.5, fontWeight: 600 }}>{n.label}</div>
               </button>
             ))}

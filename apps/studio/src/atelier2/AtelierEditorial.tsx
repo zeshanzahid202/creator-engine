@@ -393,10 +393,10 @@ export function AtelierEditorial({
         {screen === "video" && (
           <div style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 320px", gap: 16 }}>
-              <div style={{ background: "#141312", color: "#faf7f2", border: "1px solid var(--a-line)", padding: 18, display: "grid", gap: 12 }}>
+              <div style={{ background: "#14110F", color: "#F4EEE3", border: "1px solid var(--a-line)", padding: 18, display: "grid", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }} className="at2-mono">
                   <span>SCREENING ROOM · {activeBrand.name.toUpperCase()}</span>
-                  <span style={{ color: "#60a5fa" }}>{playheadSec.toFixed(1)}s / 18.0s · {xfade}</span>
+                  <span style={{ color: "#E7DCC8" }}>{playheadSec.toFixed(1)}s / 18.0s · {xfade}</span>
                 </div>
                 <div style={{ maxWidth: 480, width: "100%", margin: "0 auto" }}>
                   <BrandEditorialArtwork brand={activeBrand} aspect="16:9" showSafeZone={false} />

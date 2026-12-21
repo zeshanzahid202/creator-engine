@@ -116,15 +116,15 @@ export function PrototypesApp(): React.ReactElement {
       </div>
 
       {showTruthMatrix && (
-        <div style={{ background: "#111827", color: "#F9FAFB", padding: 20, borderBottom: "1px solid #374151" }}>
+        <div style={{ background: "#14110F", color: "#F9FAFB", padding: 20, borderBottom: "1px solid #3A322A" }}>
           <div style={{ maxWidth: 1320, margin: "0 auto", display: "grid", gap: 10 }}>
             <strong>Blueprint PDF vs. Repository Reconciliation (v1.1.0-RC.4)</strong>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 8, fontSize: 12 }}>
               {RECONCILIATION_NOTES.map((row) => (
-                <div key={row.area} style={{ padding: 10, borderRadius: 6, background: "#1F2937", border: "1px solid #374151" }}>
+                <div key={row.area} style={{ padding: 10, borderRadius: 6, background: "#211B16", border: "1px solid #3A322A" }}>
                   <div style={{ fontWeight: 700 }}>{row.area}</div>
                   <div style={{ color: "#FCA5A5", fontSize: 11, marginTop: 2 }}>PDF: {row.pdf}</div>
-                  <div style={{ color: "#6EE7B7", fontSize: 11, marginTop: 2 }}>Repo: {row.repoReality}</div>
+                  <div style={{ color: "#E7DCC8", fontSize: 11, marginTop: 2 }}>Repo: {row.repoReality}</div>
                 </div>
               ))}
             </div>

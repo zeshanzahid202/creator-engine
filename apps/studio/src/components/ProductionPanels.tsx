@@ -45,10 +45,10 @@ export function BrandStudioPanel({
   onNotify,
 }: BrandPanelProps): React.ReactElement {
   const [brandName, setBrandName] = useState("Maison Luxe Atelier");
-  const [primary, setPrimary] = useState("#1D4ED8");
-  const [accent, setAccent] = useState("#96743D");
-  const [bgHex, setBgHex] = useState("#151412");
-  const [textHex, setTextHex] = useState("#FAF8F4");
+  const [primary, setPrimary] = useState("#FF4A1F");
+  const [accent, setAccent] = useState("#B44A22");
+  const [bgHex, setBgHex] = useState("#14110F");
+  const [textHex, setTextHex] = useState("#F4EEE3");
   const [restrictedCsv, setRestrictedCsv] = useState("guaranteed, miracle, free forever");
   const [maxWords, setMaxWords] = useState(12);
   const [voiceTone, setVoiceTone] = useState("authoritative");
@@ -121,12 +121,12 @@ export function BrandStudioPanel({
         brand_name: brandName,
         palette: {
           primary,
-          secondary: "#23221E",
+          secondary: "#2A231C",
           accent,
           background: bgHex,
-          surface: "#191816",
+          surface: "#211B16",
           text_primary: textHex,
-          text_inverse: "#151412",
+          text_inverse: "#14110F",
         },
         restricted_words: restrictedCsv.split(",").map((s) => s.trim()).filter(Boolean),
         max_headline_words: maxWords,
@@ -1630,7 +1630,7 @@ export function VideoStudioPanel({
             </select>
           </div>
 
-          <div className="ce-artgrid" style={{ backgroundColor: "#111110", borderRadius: 10, padding: 14, minHeight: 230, display: "grid", placeItems: "center", border: "1px solid var(--ce-border)" }}>
+          <div className="ce-artgrid" style={{ backgroundColor: "#14110F", borderRadius: 10, padding: 14, minHeight: 230, display: "grid", placeItems: "center", border: "1px solid var(--ce-border)" }}>
             {videoPreviewUrl ? (
               <div style={{ width: "100%", display: "grid", gap: 8 }}>
                 <video controls src={videoPreviewUrl} style={{ width: "100%", maxHeight: 280, borderRadius: 8 }} />

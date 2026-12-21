@@ -9,7 +9,7 @@ export function DownloadCenter() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:bg-obsidian-accent/15 dark:text-obsidian-ai border border-pearl-accent/25 dark:border-obsidian-accent/35">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:bg-obsidian-accent/15 dark:text-obsidian-sand border border-pearl-accent/25 dark:border-obsidian-accent/35">
             Creator Engine Desktop · Electron 40.10 (MIT) + Local FastAPI Sidecar
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-pearl-text dark:text-white">
@@ -38,10 +38,10 @@ export function DownloadCenter() {
       </div>
 
       {/* Commercial Release Transparency */}
-      <div className="p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 flex items-start gap-3 text-sm text-pearl-text dark:text-obsidian-text">
-        <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+      <div className="p-4 rounded-xl border border-obsidian-warn/45 bg-obsidian-warn/10 flex items-start gap-3 text-sm text-pearl-text dark:text-obsidian-text">
+        <ShieldAlert className="w-5 h-5 text-obsidian-warn shrink-0 mt-0.5" />
         <div>
-          <strong className="text-amber-600 dark:text-amber-400">Internal Evaluation Stage (v1.1.0-RC.3):</strong>{" "}
+          <strong className="text-obsidian-warn dark:text-obsidian-warn">Internal Evaluation Stage (v1.1.0-RC.3):</strong>{" "}
           External desktop installer distribution remains gated pending Commercial Blockers{" "}
           <code className="font-mono text-xs">CB-01..03</code> (LGPL FFmpeg CI verification &amp; wheel DLL legal review) and{" "}
           <code className="font-mono text-xs">CB-05</code> (signed Founder IP Assignment Deed).
@@ -53,17 +53,17 @@ export function DownloadCenter() {
         {/* Primary Windows Card */}
         <div className="lg:col-span-1 rounded-2xl p-6 border-2 border-pearl-accent dark:border-obsidian-accent bg-pearl-surface dark:bg-obsidian-surface space-y-5 shadow-lg">
           <div className="flex items-center justify-between">
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-pearl-accent/15 text-pearl-accent dark:text-obsidian-ai">
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-pearl-accent/15 text-pearl-accent dark:text-obsidian-sand">
               Primary Desktop Target
             </span>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-obsidian-sienna/15 text-pearl-sienna dark:text-obsidian-sand">
               Windows 10/11 x64
             </span>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center gap-2.5">
-              <Monitor className="w-5 h-5 text-pearl-accent dark:text-obsidian-ai" />
+              <Monitor className="w-5 h-5 text-pearl-accent dark:text-obsidian-sand" />
               <h2 className="text-xl font-bold text-pearl-text dark:text-white">Creator Engine for Windows</h2>
             </div>
             <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
@@ -125,16 +125,16 @@ export function DownloadCenter() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm text-pearl-text dark:text-white">
-            <HardDrive className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai" />
+            <HardDrive className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
             <span>Offline vs. Networked Capabilities</span>
           </div>
           <ul className="space-y-2 text-xs text-pearl-muted dark:text-obsidian-muted">
             <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand shrink-0 mt-0.5" />
               <span><strong>100% Offline:</strong> SceneGraph Konva Design, BrandDNA audits, OpenCV Image transforms, WaveSurfer WAV mastering, multi-clip WebM timeline, Campaign Factory &amp; SQLite persistence.</span>
             </li>
             <li className="flex items-start gap-2">
-              <Cpu className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai shrink-0 mt-0.5" />
+              <Cpu className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand shrink-0 mt-0.5" />
               <span><strong>Optional Network / Local Models:</strong> Local Ollama daemon (11434), BYOK OpenAI-compatible &amp; Google Gemini REST APIs (strict 503 fail-closed when offline).</span>
             </li>
           </ul>
@@ -142,11 +142,11 @@ export function DownloadCenter() {
 
         <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
           <div className="flex items-center gap-2 font-bold text-sm text-pearl-text dark:text-white">
-            <Terminal className="w-4 h-4 text-pearl-accent dark:text-obsidian-ai" />
+            <Terminal className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
             <span>v1.1.0-RC.3 Release Highlights</span>
           </div>
           <ul className="space-y-1.5 text-xs text-pearl-muted dark:text-obsidian-muted list-disc pl-4">
-            <li>ATELIER Unified System (Editorial Ivory, Precision Graphite &amp; Cobalt #1D4ED8)</li>
+            <li>ATELIER Unified System (Warm Black #14110F, Bone #F4EEE3 &amp; Vermilion #FF4A1F)</li>
             <li>15 Purpose-Built Creative Studios + 12-Industry Starter Brand Kits</li>
             <li>WaveSurfer regions + Multi-Clip timeline + Openverse/Unsplash/Pixabay/Iconify/TypeVault</li>
             <li>Electron context-isolated desktop wrapper with recent files &amp; recovery snapshots</li>

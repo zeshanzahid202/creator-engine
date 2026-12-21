@@ -20,7 +20,7 @@ export function Contact() {
       <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border shadow-xl">
         {submitted ? (
           <div className="text-center py-8 space-y-3">
-            <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
+            <CheckCircle2 className="w-12 h-12 text-pearl-sienna dark:text-obsidian-sand mx-auto" />
             <h3 className="font-heading text-xl font-bold">Message Received</h3>
             <p className="text-xs text-pearl-muted dark:text-obsidian-muted">
               Our engineering team responds within one business day.

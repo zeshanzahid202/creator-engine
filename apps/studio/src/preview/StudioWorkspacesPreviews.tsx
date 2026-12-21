@@ -60,7 +60,7 @@ export function DesignStudioPreview(): React.ReactElement {
                   fontSize: 11.5,
                   display: "flex",
                   justifyContent: "space-between",
-                  background: l.sel ? "rgba(0, 87, 255, 0.18)" : "var(--pv-surface-2)",
+                  background: l.sel ? "rgba(255, 74, 31, 0.18)" : "var(--pv-surface-2)",
                   border: l.sel ? "1px solid var(--pv-cobalt)" : "1px solid var(--pv-border)",
                 }}
               >
@@ -74,11 +74,11 @@ export function DesignStudioPreview(): React.ReactElement {
             <strong style={{ fontSize: 12 }}>Creative Asset Drawer</strong>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <div style={{ padding: 8, borderRadius: 8, background: "var(--pv-surface-2)", border: "1px solid var(--pv-border)", fontSize: 10.5 }}>
-                <div style={{ height: 40, borderRadius: 5, background: "#0B1220", border: "1px solid var(--pv-cyan)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 9 }}>LOGO</div>
+                <div style={{ height: 40, borderRadius: 5, background: "#14110F", border: "1px solid var(--pv-cyan)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 9 }}>LOGO</div>
                 <div style={{ marginTop: 4 }}>novaforge.png</div>
               </div>
               <div style={{ padding: 8, borderRadius: 8, background: "var(--pv-surface-2)", border: "1px solid var(--pv-border)", fontSize: 10.5 }}>
-                <div style={{ height: 40, borderRadius: 5, background: "#0B1220", border: "1px solid var(--pv-cobalt)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 9 }}>CLIP</div>
+                <div style={{ height: 40, borderRadius: 5, background: "#14110F", border: "1px solid var(--pv-cobalt)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 9 }}>CLIP</div>
                 <div style={{ marginTop: 4 }}>demo.webm</div>
               </div>
             </div>
@@ -86,13 +86,13 @@ export function DesignStudioPreview(): React.ReactElement {
         </aside>
 
         {/* Center: Konva Interactive Artboard with Smart Snap Guides */}
-        <main className="ce-pv-artgrid" style={{ backgroundColor: "#0B1220", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
+        <main className="ce-pv-artgrid" style={{ backgroundColor: "#14110F", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
           <div
             style={{
               width: 300,
               height: 520,
               borderRadius: 10,
-              background: "#151D2B",
+              background: "#211B16",
               border: "1px solid var(--pv-border-strong)",
               boxShadow: "0 22px 60px rgba(0, 0, 0, 0.55)",
               position: "relative",
@@ -118,18 +118,18 @@ export function DesignStudioPreview(): React.ReactElement {
                 top: 0,
                 bottom: 0,
                 width: 1.5,
-                background: "rgba(0, 200, 232, 0.85)",
+                background: "rgba(180, 74, 34, 0.85)",
                 pointerEvents: "none",
               }}
             />
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span className="ce-pv-badge ce-pv-badge-cobalt">NOVAFORGE AERO</span>
-              <span className="ce-pv-mono" style={{ fontSize: 10, color: "#00C8E8" }}>X: 540 SNAP</span>
+              <span className="ce-pv-mono" style={{ fontSize: 10, color: "#B44A22" }}>X: 540 SNAP</span>
             </div>
 
             {/* Selected Layer with Transformer Handles */}
-            <div style={{ border: "2px solid #00C8E8", padding: 12, position: "relative", background: "rgba(0, 87, 255, 0.1)" }}>
+            <div style={{ border: "2px solid #B44A22", padding: 12, position: "relative", background: "rgba(255, 74, 31, 0.1)" }}>
               {["-5px -5px", "-5px auto", "auto -5px", "auto auto"].map((_, i) => (
                 <span
                   key={i}
@@ -137,8 +137,8 @@ export function DesignStudioPreview(): React.ReactElement {
                     position: "absolute",
                     width: 8,
                     height: 8,
-                    background: "#0B1220",
-                    border: "2px solid #00C8E8",
+                    background: "#14110F",
+                    border: "2px solid #B44A22",
                     top: i < 2 ? -5 : undefined,
                     bottom: i >= 2 ? -5 : undefined,
                     left: i % 2 === 0 ? -5 : undefined,
@@ -147,10 +147,10 @@ export function DesignStudioPreview(): React.ReactElement {
                 />
               ))}
               <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15 }}>Autonomous Creative Velocity</div>
-              <div style={{ fontSize: 12, color: "#8C9AAF", marginTop: 6 }}>Reflow-safe across 9:16 Reels, 1:1 &amp; 16:9</div>
+              <div style={{ fontSize: 12, color: "#A89B8A", marginTop: 6 }}>Reflow-safe across 9:16 Reels, 1:1 &amp; 16:9</div>
             </div>
 
-            <div style={{ padding: "10px 14px", borderRadius: 8, background: "#0057FF", textAlign: "center", fontWeight: 700, fontSize: 12 }}>
+            <div style={{ padding: "10px 14px", borderRadius: 8, background: "#FF4A1F", textAlign: "center", fontWeight: 700, fontSize: 12 }}>
               Launch Mission Control
             </div>
           </div>
@@ -181,7 +181,7 @@ export function DesignStudioPreview(): React.ReactElement {
           <div style={{ borderTop: "1px solid var(--pv-border)", paddingTop: 12, display: "grid", gap: 8 }}>
             <strong style={{ fontSize: 12 }}>BrandDNA Inspector (Locked Tokens)</strong>
             <div style={{ display: "flex", gap: 6 }}>
-              {["#0057FF", "#0B1220", "#151D2B", "#00C8E8", "#F7F9FC"].map((hex) => (
+              {["#FF4A1F", "#14110F", "#211B16", "#B44A22", "#F4EEE3"].map((hex) => (
                 <div key={hex} style={{ flex: 1, textAlign: "center" }}>
                   <div style={{ height: 22, borderRadius: 5, background: hex, border: "1px solid var(--pv-border-strong)" }} />
                   <div className="ce-pv-mono" style={{ fontSize: 9, color: "var(--pv-text-muted)", marginTop: 3 }}>{hex}</div>
@@ -217,12 +217,12 @@ export function VideoStudioPreview(): React.ReactElement {
           </aside>
 
           {/* Program Monitor */}
-          <main style={{ background: "#0B1220", display: "grid", gridTemplateRows: "1fr auto", padding: 16, justifyItems: "center", gap: 10 }}>
-            <div style={{ width: 220, height: 340, borderRadius: 10, background: "linear-gradient(160deg, #151D2B, #0B1220)", border: "1px solid var(--pv-cyan)", display: "grid", placeItems: "center", position: "relative" }}>
+          <main style={{ background: "#14110F", display: "grid", gridTemplateRows: "1fr auto", padding: 16, justifyItems: "center", gap: 10 }}>
+            <div style={{ width: 220, height: 340, borderRadius: 10, background: "linear-gradient(160deg, #211B16, #14110F)", border: "1px solid var(--pv-cyan)", display: "grid", placeItems: "center", position: "relative" }}>
               <span className="ce-pv-badge ce-pv-badge-cyan" style={{ position: "absolute", top: 10, left: 10 }}>9:16 Program</span>
               <div style={{ textAlign: "center", padding: 14 }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>NOVAFORGE 2026</div>
-                <div style={{ fontSize: 11, color: "#00C8E8", marginTop: 4 }}>Speed 1.5x · Wipe Left</div>
+                <div style={{ fontSize: 11, color: "#B44A22", marginTop: 4 }}>Speed 1.5x · Wipe Left</div>
               </div>
             </div>
 
@@ -266,11 +266,11 @@ export function VideoStudioPreview(): React.ReactElement {
           <div style={{ display: "grid", gridTemplateColumns: "90px 1fr", gap: 10, alignItems: "center" }}>
             <span className="ce-pv-badge">V1 Video</span>
             <div style={{ display: "flex", gap: 6, height: 42, alignItems: "center", background: "var(--pv-surface-3)", borderRadius: 7, padding: "4px 6px", position: "relative" }}>
-              <div style={{ flex: 1.5, height: "100%", borderRadius: 5, background: "rgba(0, 87, 255, 0.28)", border: "1px solid #0057FF", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11, fontWeight: 600 }}>
+              <div style={{ flex: 1.5, height: "100%", borderRadius: 5, background: "rgba(255, 74, 31, 0.28)", border: "1px solid #FF4A1F", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11, fontWeight: 600 }}>
                 #1 novaforge_demo (1.0x)
               </div>
               <span className="ce-pv-badge ce-pv-badge-cyan" style={{ fontSize: 10 }}>xfade: wipeleft</span>
-              <div style={{ flex: 1, height: "100%", borderRadius: 5, background: "rgba(0, 200, 232, 0.22)", border: "1px solid #00C8E8", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11, fontWeight: 600 }}>
+              <div style={{ flex: 1, height: "100%", borderRadius: 5, background: "rgba(180, 74, 34, 0.22)", border: "1px solid #B44A22", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11, fontWeight: 600 }}>
                 #2 novaforge_demo (1.5x)
               </div>
             </div>
@@ -280,7 +280,7 @@ export function VideoStudioPreview(): React.ReactElement {
           <div style={{ display: "grid", gridTemplateColumns: "90px 1fr", gap: 10, alignItems: "center" }}>
             <span className="ce-pv-badge">V2 Overlay</span>
             <div style={{ height: 32, background: "var(--pv-surface-3)", borderRadius: 7, padding: "4px 6px", display: "flex", alignItems: "center" }}>
-              <div style={{ width: "68%", height: "100%", borderRadius: 5, background: "rgba(140, 154, 175, 0.2)", border: "1px solid var(--pv-border-strong)", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11 }}>
+              <div style={{ width: "68%", height: "100%", borderRadius: 5, background: "rgba(138, 123, 107, 0.2)", border: "1px solid var(--pv-border-strong)", display: "flex", alignItems: "center", padding: "0 10px", fontSize: 11 }}>
                 Overlay Badge: &quot;NovaForge Autonomy 2026&quot;
               </div>
             </div>
@@ -291,7 +291,7 @@ export function VideoStudioPreview(): React.ReactElement {
             <span className="ce-pv-badge ce-pv-badge-cyan">A1 Audio</span>
             <div style={{ height: 42, background: "var(--pv-surface-3)", borderRadius: 7, padding: "4px 8px", display: "flex", alignItems: "center", gap: 4 }}>
               {waveformBars.map((h, i) => (
-                <div key={i} style={{ flex: 1, height: `${h}%`, background: i < 12 ? "#00C8E8" : "#0057FF", borderRadius: 2 }} />
+                <div key={i} style={{ flex: 1, height: `${h}%`, background: i < 12 ? "#B44A22" : "#FF4A1F", borderRadius: 2 }} />
               ))}
             </div>
           </div>
@@ -343,7 +343,7 @@ export function AssistantWorkspacePreview(): React.ReactElement {
                   <span className="ce-pv-badge ce-pv-badge-cobalt">{d.ch}</span>
                   <span className="ce-pv-badge ce-pv-badge-ok">{d.qg}</span>
                 </div>
-                <div className="ce-pv-artgrid" style={{ height: 110, borderRadius: 8, backgroundColor: "#0B1220", border: "1px solid var(--pv-border)", display: "grid", placeItems: "center" }}>
+                <div className="ce-pv-artgrid" style={{ height: 110, borderRadius: 8, backgroundColor: "#14110F", border: "1px solid var(--pv-border)", display: "grid", placeItems: "center" }}>
                   <span className="ce-pv-mono" style={{ fontSize: 13, fontWeight: 700 }}>{d.ratio} · {d.size}</span>
                 </div>
                 <div style={{ fontSize: 12, color: "var(--pv-text-muted)" }}>SceneGraph Linked &amp; Exportable</div>
@@ -374,8 +374,8 @@ export function AssistantWorkspacePreview(): React.ReactElement {
               <div style={{ marginTop: 4 }}>QualityGate evaluated &apos;NovaForge Hero&apos;: 100/100 (0 blocking violations).</div>
             </div>
 
-            <div style={{ padding: 11, borderRadius: 9, background: "rgba(0, 87, 255, 0.16)", border: "1px solid rgba(0, 87, 255, 0.45)", fontSize: 12 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "#5b94ff" }}>YOU</div>
+            <div style={{ padding: 11, borderRadius: 9, background: "rgba(255, 74, 31, 0.16)", border: "1px solid rgba(255, 74, 31, 0.45)", fontSize: 12 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "#E7DCC8" }}>YOU</div>
               <div style={{ marginTop: 4 }}>Create multi-channel launch campaign deliverables for NovaForge Aero</div>
             </div>
 
@@ -404,7 +404,7 @@ export function AssistantWorkspacePreview(): React.ReactElement {
 
 export function LightThemeStudioPreview(): React.ReactElement {
   return (
-    <DesktopShellFrame activeView="Light Theme — Writing Studio" title="Arctic White (#F7F9FC) + Pure White (#FFFFFF) — Writing & Governance" theme="light">
+    <DesktopShellFrame activeView="Light Theme — Writing Studio" title="Arctic White (#F4EEE3) + Pure White (#FFFFFF) — Writing & Governance" theme="light">
       <div style={{ flex: 1, padding: "22px 28px", display: "grid", gridTemplateColumns: "320px 1fr 1fr", gap: 18 }}>
         <aside className="ce-pv-panel" style={{ padding: 16, display: "grid", gap: 12, alignContent: "start", boxShadow: "var(--pv-shadow)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -481,7 +481,7 @@ export function DarkThemeAutomationPreview(): React.ReactElement {
     { name: "7. ZIP Bundle", status: "QUEUED", time: "Pending" },
   ];
   return (
-    <DesktopShellFrame activeView="Dark Theme — Automation & Audio" title="Midnight Ink (#0B1220) + Deep Graphite (#151D2B) — Automation DAG">
+    <DesktopShellFrame activeView="Dark Theme — Automation & Audio" title="Midnight Ink (#14110F) + Deep Graphite (#211B16) — Automation DAG">
       <div style={{ flex: 1, padding: "22px 28px", display: "grid", gap: 18, alignContent: "start" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
@@ -505,7 +505,7 @@ export function DarkThemeAutomationPreview(): React.ReactElement {
                 padding: 12,
                 borderRadius: 10,
                 background: "var(--pv-surface)",
-                border: s.status === "RUNNING" ? "1.5px solid #00C8E8" : s.status === "COMPLETED" ? "1px solid #0057FF" : "1px solid var(--pv-border)",
+                border: s.status === "RUNNING" ? "1.5px solid #B44A22" : s.status === "COMPLETED" ? "1px solid #FF4A1F" : "1px solid var(--pv-border)",
                 display: "grid",
                 gap: 8,
               }}
@@ -529,9 +529,9 @@ export function DarkThemeAutomationPreview(): React.ReactElement {
               <strong style={{ fontSize: 14 }}>Audio Studio (WaveSurfer + High-Pass 80Hz)</strong>
               <span className="ce-pv-mono" style={{ fontSize: 11.5, color: "var(--pv-cyan)" }}>-17.88 dBFS · 2.40s PCM</span>
             </div>
-            <div style={{ height: 68, borderRadius: 8, background: "#0B1220", border: "1px solid var(--pv-border)", padding: "10px 12px", display: "flex", alignItems: "center", gap: 4 }}>
+            <div style={{ height: 68, borderRadius: 8, background: "#14110F", border: "1px solid var(--pv-border)", padding: "10px 12px", display: "flex", alignItems: "center", gap: 4 }}>
               {[30, 52, 84, 62, 95, 71, 44, 88, 76, 38, 65, 91, 58, 42, 79, 86, 51, 33, 69, 80, 56, 37].map((h, i) => (
-                <div key={i} style={{ flex: 1, height: `${h}%`, background: i > 4 && i < 16 ? "#00C8E8" : "#0057FF", borderRadius: 2 }} />
+                <div key={i} style={{ flex: 1, height: `${h}%`, background: i > 4 && i < 16 ? "#B44A22" : "#FF4A1F", borderRadius: 2 }} />
               ))}
             </div>
           </div>

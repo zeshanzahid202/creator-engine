@@ -3,9 +3,9 @@ import React, { useState } from "react";
 export function BrandLogoMark({ size = 28 }: { size?: number }): React.ReactElement {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="7" fill="#0057FF" />
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="#FF4A1F" />
       <path d="M9 11h14v3.2H12.4v3.6H21v3.1h-8.6v3.1H9V11z" fill="#FFFFFF" />
-      <circle cx="22.5" cy="21.5" r="2.8" fill="#00C8E8" />
+      <circle cx="22.5" cy="21.5" r="2.8" fill="#B44A22" />
     </svg>
   );
 }
@@ -141,26 +141,26 @@ export function WebsiteHomePreview(): React.ReactElement {
           </div>
 
           {/* 3-Format Live SceneGraph Thumbnails */}
-          <div className="ce-pv-artgrid" style={{ backgroundColor: "#0B1220", borderRadius: 10, padding: 16, border: "1px solid var(--pv-border)", display: "grid", gridTemplateColumns: "1fr 0.72fr 1.2fr", gap: 12, alignItems: "end" }}>
-            <div style={{ background: "#151D2B", border: "1px solid #0057FF", borderRadius: 8, padding: 12, height: 150, display: "grid", alignContent: "space-between" }}>
+          <div className="ce-pv-artgrid" style={{ backgroundColor: "#14110F", borderRadius: 10, padding: 16, border: "1px solid var(--pv-border)", display: "grid", gridTemplateColumns: "1fr 0.72fr 1.2fr", gap: 12, alignItems: "end" }}>
+            <div style={{ background: "#211B16", border: "1px solid #FF4A1F", borderRadius: 8, padding: 12, height: 150, display: "grid", alignContent: "space-between" }}>
               <span className="ce-pv-badge ce-pv-badge-cobalt" style={{ justifySelf: "start" }}>1:1 Feed</span>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 13 }}>NovaForge Aero</div>
-                <div style={{ fontSize: 10, color: "#8C9AAF" }}>1080 × 1080 · PNG/SVG</div>
+                <div style={{ fontSize: 10, color: "#A89B8A" }}>1080 × 1080 · PNG/SVG</div>
               </div>
             </div>
-            <div style={{ background: "#151D2B", border: "1px solid #00C8E8", borderRadius: 8, padding: 10, height: 196, display: "grid", alignContent: "space-between" }}>
+            <div style={{ background: "#211B16", border: "1px solid #B44A22", borderRadius: 8, padding: 10, height: 196, display: "grid", alignContent: "space-between" }}>
               <span className="ce-pv-badge ce-pv-badge-cyan" style={{ justifySelf: "start", fontSize: 10 }}>9:16 Reel</span>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 12 }}>Autonomous Flight</div>
-                <div style={{ fontSize: 9, color: "#8C9AAF" }}>1080 × 1920 · SafeZone</div>
+                <div style={{ fontSize: 9, color: "#A89B8A" }}>1080 × 1920 · SafeZone</div>
               </div>
             </div>
-            <div style={{ background: "#151D2B", border: "1px solid var(--pv-border-strong)", borderRadius: 8, padding: 12, height: 112, display: "grid", alignContent: "space-between" }}>
+            <div style={{ background: "#211B16", border: "1px solid var(--pv-border-strong)", borderRadius: 8, padding: 12, height: 112, display: "grid", alignContent: "space-between" }}>
               <span className="ce-pv-badge" style={{ justifySelf: "start" }}>16:9 Web</span>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 13 }}>Enterprise Campaign Pack</div>
-                <div style={{ fontSize: 10, color: "#8C9AAF" }}>1920 × 1080 · Verified Export</div>
+                <div style={{ fontSize: 10, color: "#A89B8A" }}>1920 × 1080 · Verified Export</div>
               </div>
             </div>
           </div>

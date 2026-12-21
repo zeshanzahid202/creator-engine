@@ -354,10 +354,10 @@ export function AtelierPrecision({
           {screen === "video" && (
             <div style={{ display: "grid", gap: 10 }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 290px", gap: 10 }}>
-                <div style={{ background: "#0e1013", color: "#e5e7eb", border: "1px solid var(--a-line)", padding: 12, display: "grid", gap: 8 }}>
+                <div style={{ background: "#0e1013", color: "#F4EEE3", border: "1px solid var(--a-line)", padding: 12, display: "grid", gap: 8 }}>
                   <div className="at2-mono" style={{ fontSize: 10.5, display: "flex", justifyContent: "space-between" }}>
                     <span>PROGRAM · {brand.name.toUpperCase()}</span>
-                    <span style={{ color: "#60a5fa" }}>{tc} · xfade={xfade}</span>
+                    <span style={{ color: "#E7DCC8" }}>{tc} · xfade={xfade}</span>
                   </div>
                   <div style={{ maxWidth: 460, width: "100%", margin: "0 auto" }}>
                     <BrandEditorialArtwork brand={brand} aspect="16:9" showSafeZone />
@@ -379,7 +379,7 @@ export function AtelierPrecision({
               </div>
               <div style={{ background: "var(--a-surface)", border: "1px solid var(--a-line)", padding: 10, display: "grid", gap: 5 }} className="at2-mono">
                 <div style={{ padding: "5px 8px", background: "var(--a-card)", borderLeft: "3px solid var(--a-blue)", fontSize: 10.5 }}>V1 | {brand.name}_Clip_01 [00:00-00:08] ⟶ {xfade} ⟶ {brand.name}_Clip_02 [00:08-00:18]</div>
-                <div style={{ padding: "5px 8px", background: "var(--a-card)", borderLeft: "3px solid #64748b", fontSize: 10.5 }}>A1 | WaveSurfer 44.1kHz WAV (-16 LUFS Loudnorm) + .srt Caption Track</div>
+                <div style={{ padding: "5px 8px", background: "var(--a-card)", borderLeft: "3px solid #8A7B6B", fontSize: 10.5 }}>A1 | WaveSurfer 44.1kHz WAV (-16 LUFS Loudnorm) + .srt Caption Track</div>
               </div>
             </div>
           )}
@@ -440,7 +440,7 @@ export function AtelierPrecision({
           {screen === "assistant" && (
             <div style={{ background: "var(--a-surface)", border: "1px solid var(--a-line)", padding: 14, display: "grid", gap: 10 }}>
               <div className="at2-mono" style={{ fontSize: 11, color: "var(--a-blue-tint)" }}><Terminal size={12} style={{ verticalAlign: "middle", marginRight: 5 }} />PRECISION ASSISTANT CONSOLE · <Cpu size={11} style={{ verticalAlign: "middle" }} /> LOCAL RULE ENGINE</div>
-              <div style={{ display: "grid", gap: 6, background: "#0d0f12", color: "#e5e7eb", padding: 10 }} className="at2-mono">
+              <div style={{ display: "grid", gap: 6, background: "#0d0f12", color: "#F4EEE3", padding: 10 }} className="at2-mono">
                 {cmdLog.map((c, idx) => (
                   <div key={idx} style={{ fontSize: 11 }}>
                     <span>{c.text}</span>

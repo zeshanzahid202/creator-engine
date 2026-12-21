@@ -246,8 +246,8 @@ export function AssistantDrawer({
             style={{
               padding: 10,
               borderRadius: 8,
-              background: m.role === "user" ? "rgba(0, 87, 255, 0.16)" : "var(--ce-elevated)",
-              border: m.role === "user" ? "1px solid rgba(0, 87, 255, 0.45)" : "1px solid var(--ce-border)",
+              background: m.role === "user" ? "rgba(255, 74, 31, 0.16)" : "var(--ce-elevated)",
+              border: m.role === "user" ? "1px solid rgba(255, 74, 31, 0.45)" : "1px solid var(--ce-border)",
               fontSize: 12,
               display: "grid",
               gap: 6,

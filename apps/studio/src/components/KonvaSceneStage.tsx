@@ -135,10 +135,10 @@ export function KonvaSceneStage({
     const transformer = new Konva.Transformer({
       rotateEnabled: true,
       keepRatio: false,
-      borderStroke: "#3B82F6",
+      borderStroke: "#FF4A1F",
       borderStrokeWidth: 2,
-      anchorStroke: "#3B82F6",
-      anchorFill: "#141312",
+      anchorStroke: "#FF4A1F",
+      anchorFill: "#14110F",
       anchorSize: 9,
       boundBoxFunc: (oldBox, newBox) => (newBox.width < 12 || newBox.height < 12 ? oldBox : newBox),
     });
@@ -197,7 +197,7 @@ export function KonvaSceneStage({
       y: 0,
       width: draft.canvas.width,
       height: draft.canvas.height,
-      fill: resolveColor(draft.canvas.background.value, activeBrandDna, "#101116"),
+      fill: resolveColor(draft.canvas.background.value, activeBrandDna, "#14110F"),
       name: "ce-canvas-bg",
     });
     bgRect.on("click tap", () => {
@@ -210,12 +210,12 @@ export function KonvaSceneStage({
       const step = draft.canvas.gridSize || 48;
       for (let gx = step; gx < draft.canvas.width; gx += step) {
         guideLayer.add(
-          new Konva.Line({ points: [gx, 0, gx, draft.canvas.height], stroke: "rgba(148,163,184,0.18)", strokeWidth: 1, listening: false })
+          new Konva.Line({ points: [gx, 0, gx, draft.canvas.height], stroke: "rgba(138, 123, 107,0.18)", strokeWidth: 1, listening: false })
         );
       }
       for (let gy = step; gy < draft.canvas.height; gy += step) {
         guideLayer.add(
-          new Konva.Line({ points: [0, gy, draft.canvas.width, gy], stroke: "rgba(148,163,184,0.18)", strokeWidth: 1, listening: false })
+          new Konva.Line({ points: [0, gy, draft.canvas.width, gy], stroke: "rgba(138, 123, 107,0.18)", strokeWidth: 1, listening: false })
         );
       }
     }
@@ -229,7 +229,7 @@ export function KonvaSceneStage({
 
     for (const lyr of visibleLayers) {
       const g = lyr.geometry;
-      const fill = lyr.style?.fill === "none" ? "transparent" : resolveColor(lyr.style?.fill, activeBrandDna, "#1D4ED8");
+      const fill = lyr.style?.fill === "none" ? "transparent" : resolveColor(lyr.style?.fill, activeBrandDna, "#FF4A1F");
       const stroke = lyr.style?.stroke && lyr.style.stroke !== "none" ? resolveColor(lyr.style.stroke, activeBrandDna, "#FFFFFF") : undefined;
       const strokeWidth = lyr.style?.strokeWidth || 0;
       const shEnabled = Boolean(lyr.style?.shadow?.enabled);
@@ -291,7 +291,7 @@ export function KonvaSceneStage({
               y: Math.max(6, g.height * 0.4),
               width: Math.max(40, g.width - 24),
               text: lyr.content.textOnPath,
-              fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#FAF8F4"),
+              fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#F4EEE3"),
               fontSize: lyr.style?.fontSize || 22,
               fontStyle: "bold",
               align: "center",
@@ -347,7 +347,7 @@ export function KonvaSceneStage({
           for (let c = 0; c < nCell; c++) {
             const isFinder = (r < 2 && c < 2) || (r < 2 && c >= nCell - 2) || (r >= nCell - 2 && c < 2);
             if (isFinder || (r + c * 3) % 2 === 0) {
-              group.add(new Konva.Rect({ x: (c + 1) * step, y: (r + 1) * step, width: step * 0.85, height: step * 0.85, fill: "#111827", listening: false }));
+              group.add(new Konva.Rect({ x: (c + 1) * step, y: (r + 1) * step, width: step * 0.85, height: step * 0.85, fill: "#14110F", listening: false }));
             }
           }
         }
@@ -364,16 +364,16 @@ export function KonvaSceneStage({
           rotation: g.rotation || 0,
           draggable: canDrag,
         });
-        group.add(new Konva.Rect({ x: 0, y: 0, width: g.width, height: g.height, cornerRadius: 12, fill: resolveColor("$dna.color.surface", activeBrandDna, "#191B24"), stroke: stroke || "#334155", strokeWidth: 1 }));
+        group.add(new Konva.Rect({ x: 0, y: 0, width: g.width, height: g.height, cornerRadius: 12, fill: resolveColor("$dna.color.surface", activeBrandDna, "#211B16"), stroke: stroke || "#3A322A", strokeWidth: 1 }));
         if (spec.title) {
-          group.add(new Konva.Text({ x: 16, y: 12, text: spec.title, fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#FAF8F4"), fontSize: 16, fontStyle: "bold", listening: false }));
+          group.add(new Konva.Text({ x: 16, y: 12, text: spec.title, fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#F4EEE3"), fontSize: 16, fontStyle: "bold", listening: false }));
         }
         const vals = spec.values?.length ? spec.values : [20, 48, 36, 75];
         const maxV = Math.max(...vals.map((v) => Math.abs(v)), 1);
         const plotW = Math.max(30, g.width - 48);
         const plotH = Math.max(30, g.height - 72);
         const slot = plotW / vals.length;
-        const barCol = resolveColor(lyr.style?.fill || "$dna.color.accent", activeBrandDna, "#49D5DF");
+        const barCol = resolveColor(lyr.style?.fill || "$dna.color.accent", activeBrandDna, "#E7DCC8");
         vals.forEach((v, idx) => {
           const bh = Math.max(6, (Math.max(0, v) / maxV) * plotH);
           group.add(
@@ -406,12 +406,12 @@ export function KonvaSceneStage({
         const cCount = Math.max(1, td.headers?.length || td.rows?.[0]?.length || 1);
         const cw = g.width / cCount;
         const rh = g.height / rCount;
-        const hdrBg = resolveColor(td.headerBg || "$dna.color.primary", activeBrandDna, "#7650D7");
+        const hdrBg = resolveColor(td.headerBg || "$dna.color.primary", activeBrandDna, "#B44A22");
         rows.forEach((r, ri) => {
           const isHdr = ri === 0 && Boolean(td.headers?.length);
-          group.add(new Konva.Rect({ x: 0, y: ri * rh, width: g.width, height: rh, fill: isHdr ? hdrBg : ri % 2 === 1 ? "#191B24" : "#232634", stroke: "#334155", strokeWidth: 1, listening: false }));
+          group.add(new Konva.Rect({ x: 0, y: ri * rh, width: g.width, height: rh, fill: isHdr ? hdrBg : ri % 2 === 1 ? "#211B16" : "#2A231C", stroke: "#3A322A", strokeWidth: 1, listening: false }));
           for (let ci = 0; ci < cCount; ci++) {
-            group.add(new Konva.Text({ x: ci * cw + 10, y: ri * rh + Math.max(6, rh * 0.35), width: Math.max(16, cw - 16), text: String(r[ci] ?? ""), fill: "#FAF8F4", fontSize: 13, fontStyle: isHdr ? "bold" : "normal", listening: false }));
+            group.add(new Konva.Text({ x: ci * cw + 10, y: ri * rh + Math.max(6, rh * 0.35), width: Math.max(16, cw - 16), text: String(r[ci] ?? ""), fill: "#F4EEE3", fontSize: 13, fontStyle: isHdr ? "bold" : "normal", listening: false }));
           }
         });
         node = group;
@@ -469,8 +469,8 @@ export function KonvaSceneStage({
             width: g.width,
             height: g.height,
             cornerRadius: isCircle ? Math.min(g.width, g.height) / 2 : lyr.style?.cornerRadius ?? 10,
-            fill: resolveColor(lyr.style?.fill || "$dna.color.surface", activeBrandDna, "#1E222D"),
-            stroke: stroke || (loadedImg ? undefined : "rgba(148,163,184,0.45)"),
+            fill: resolveColor(lyr.style?.fill || "$dna.color.surface", activeBrandDna, "#2A231C"),
+            stroke: stroke || (loadedImg ? undefined : "rgba(138, 123, 107,0.45)"),
             strokeWidth: stroke ? strokeWidth : loadedImg ? 0 : 2,
             dash: loadedImg ? undefined : [8, 6],
             ...shadowProps,
@@ -523,7 +523,7 @@ export function KonvaSceneStage({
               y: g.height / 2 - 10,
               width: Math.max(24, g.width - 20),
               text: cleanAssetId ? `Loading ${lyr.type}...` : lyr.type === "logo_slot" ? "LOGO SLOT" : "IMAGE SLOT",
-              fill: "#94A3B8",
+              fill: "#A89B8A",
               fontSize: 16,
               fontStyle: "bold",
               align: "center",
@@ -545,9 +545,9 @@ export function KonvaSceneStage({
                 fillLinearGradientEndPoint: { x: g.width, y: g.height },
                 fillLinearGradientColorStops: [
                   0,
-                  resolveColor(gradC1, activeBrandDna, "#1D4ED8"),
+                  resolveColor(gradC1, activeBrandDna, "#FF4A1F"),
                   1,
-                  resolveColor(gradC2, activeBrandDna, "#49D5DF"),
+                  resolveColor(gradC2, activeBrandDna, "#E7DCC8"),
                 ],
               }
             : { fill };
@@ -582,7 +582,7 @@ export function KonvaSceneStage({
               y: g.height / 2 - 12,
               width: Math.max(24, g.width - 24),
               text: lyr.content.text,
-              fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#FAF8F4"),
+              fill: resolveColor("$dna.color.text_primary", activeBrandDna, "#F4EEE3"),
               fontSize: 22,
               fontStyle: "bold",
               align: "center",
@@ -679,9 +679,9 @@ export function KonvaSceneStage({
     // Active pen preview line
     if (toolMode === "pen" && penPoints.length > 0) {
       const flat = penPoints.flatMap((p) => [p.x, p.y]);
-      guideLayer.add(new Konva.Line({ points: flat, stroke: "#38bdf8", strokeWidth: 3, listening: false }));
+      guideLayer.add(new Konva.Line({ points: flat, stroke: "#B44A22", strokeWidth: 3, listening: false }));
       penPoints.forEach((p) => {
-        guideLayer.add(new Konva.Circle({ x: p.x, y: p.y, radius: 6, fill: "#38bdf8", stroke: "#0f172a", strokeWidth: 2, listening: false }));
+        guideLayer.add(new Konva.Circle({ x: p.x, y: p.y, radius: 6, fill: "#B44A22", stroke: "#14110F", strokeWidth: 2, listening: false }));
       });
     }
 
@@ -766,7 +766,7 @@ export function KonvaSceneStage({
             new Konva.Line({
               name: "ce-freehand-live",
               points: arr.flatMap((p) => [p.x, p.y]),
-              stroke: "#38bdf8",
+              stroke: "#B44A22",
               strokeWidth: 4,
               tension: 0.4,
               listening: false,
@@ -818,7 +818,7 @@ export function KonvaSceneStage({
         new Konva.Line({
           name: "ce-snap-guide",
           points,
-          stroke: "#2dd4bf",
+          stroke: "#FF4A1F",
           strokeWidth: 2,
           dash: [6, 4],
           listening: false,
@@ -863,7 +863,7 @@ export function KonvaSceneStage({
           overflow: "hidden",
           boxShadow: "0 12px 32px rgba(0, 0, 0, 0.35)",
           cursor: toolMode === "select" ? "default" : "crosshair",
-          background: "#0B0D14",
+          background: "#14110F",
         }}
       />
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}>

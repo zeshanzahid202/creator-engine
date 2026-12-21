@@ -84,7 +84,7 @@ export function Atelier2Shell(): React.ReactElement {
       {/* ATELIER 2.0 Variation Checkpoint Switcher */}
       <div className="at2-switcher">
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 700, letterSpacing: "0.04em", marginRight: 6, color: "#93c5fd" }}>
+          <span style={{ fontWeight: 700, letterSpacing: "0.04em", marginRight: 6, color: "#E7DCC8" }}>
             ATELIER 2.0:
           </span>
           {(

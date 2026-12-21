@@ -846,9 +846,12 @@ async def reframe_media_asset(
 @media_router.delete("/{asset_id}", summary="Delete Media Asset & Clean Disk Storage")
 async def delete_media_asset(
     asset_id: str,
+    force: bool = False,
     user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
+    from app.models.creative import SceneDocument
+
     stmt = select(MediaAsset).where(MediaAsset.id == asset_id)
     asset = (await db.execute(stmt)).scalars().first()
     if not asset:
@@ -857,6 +860,25 @@ async def delete_media_asset(
     role = await get_user_workspace_role(asset.workspace_id, user, db)
     if role not in ("owner", "admin"):
         raise HTTPException(status_code=403, detail="Only workspace Owners or Admins can delete media assets.")
+
+    if not force:
+        scene_rows = (
+            await db.execute(select(SceneDocument).where(SceneDocument.workspace_id == asset.workspace_id))
+        ).scalars().all()
+        ref_scenes = [s.id for s in scene_rows if asset_id in (s.scene_json or "")]
+        active_jobs = (
+            await db.execute(
+                select(ProcessingJob).where(
+                    ProcessingJob.media_asset_id == asset_id,
+                    ProcessingJob.status.in_(["waiting", "queued", "processing"]),
+                )
+            )
+        ).scalars().all()
+        if ref_scenes or active_jobs:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Asset is referenced by {len(ref_scenes)} scene(s) and {len(active_jobs)} active job(s). Pass force=true to delete.",
+            )
 
     # Clean disk files safely within storage root
     for p in [asset.file_path, asset.thumbnail_path, asset.proxy_path]:
@@ -1049,6 +1071,116 @@ async def cancel_job(
     })
 
     return APIResponse(data={"job_id": job.id, "status": JobStatus.CANCELLED}, message="Job cancelled.")
+
+
+@jobs_router.post("/{job_id}/retry", response_model=APIResponse[JobResponse], summary="Idempotently Retry Failed or Cancelled Job")
+async def retry_job(
+    job_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.models.ai import JobAttempt
+
+    stmt = select(ProcessingJob).where(ProcessingJob.id == job_id)
+    job = (await db.execute(stmt)).scalars().first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    role = await get_user_workspace_role(job.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Viewers cannot retry processing jobs.")
+
+    if job.status in (JobStatus.WAITING, JobStatus.QUEUED, JobStatus.PROCESSING):
+        return APIResponse(
+            data=JobResponse(
+                id=job.id,
+                workspace_id=job.workspace_id,
+                project_id=job.project_id,
+                media_asset_id=job.media_asset_id,
+                job_type=job.job_type,
+                status=job.status,
+                progress_percentage=job.progress_percentage,
+                current_stage=job.current_stage,
+                attempt_count=job.attempt_count,
+                error_message=job.error_message,
+                result=json.loads(job.result_json) if job.result_json else None,
+                started_at=job.started_at,
+                completed_at=job.completed_at,
+                created_at=job.created_at,
+            ),
+            message="Job already active; idempotent no-op.",
+        )
+
+    if job.status == JobStatus.COMPLETED:
+        raise HTTPException(status_code=409, detail="Completed jobs cannot be retried.")
+
+    if job.attempt_count >= 5:
+        raise HTTPException(status_code=429, detail="Maximum retry limit (5 attempts) reached for this job.")
+
+    db.add(
+        JobAttempt(
+            id=str(uuid.uuid4()),
+            job_id=job.id,
+            attempt_number=job.attempt_count,
+            error_details=job.error_message or f"Prior status: {job.status}",
+        )
+    )
+    job.attempt_count += 1
+    job.status = JobStatus.WAITING
+    job.progress_percentage = 0
+    job.current_stage = f"Retry #{job.attempt_count} queued"
+    job.error_message = None
+    job.completed_at = None
+    await db.commit()
+    await db.refresh(job)
+
+    return APIResponse(
+        data=JobResponse(
+            id=job.id,
+            workspace_id=job.workspace_id,
+            project_id=job.project_id,
+            media_asset_id=job.media_asset_id,
+            job_type=job.job_type,
+            status=job.status,
+            progress_percentage=job.progress_percentage,
+            current_stage=job.current_stage,
+            attempt_count=job.attempt_count,
+            error_message=job.error_message,
+            result=json.loads(job.result_json) if job.result_json else None,
+            started_at=job.started_at,
+            completed_at=job.completed_at,
+            created_at=job.created_at,
+        ),
+        message=f"Job queued for retry (attempt {job.attempt_count}).",
+    )
+
+
+@jobs_router.post("/recover-stale", summary="Recover Interrupted Processing Jobs")
+async def recover_stale_jobs(
+    workspace_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    role = await get_user_workspace_role(workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+
+    stmt = select(ProcessingJob).where(
+        ProcessingJob.workspace_id == workspace_id,
+        ProcessingJob.status == JobStatus.PROCESSING,
+    )
+    stale_jobs = (await db.execute(stmt)).scalars().all()
+    recovered_ids = []
+    now = datetime.now(timezone.utc)
+    for j in stale_jobs:
+        j.status = JobStatus.FAILED
+        j.current_stage = "Interrupted by worker restart"
+        j.error_message = "Job was interrupted mid-execution and marked failed for safe retry."
+        j.completed_at = now
+        recovered_ids.append(j.id)
+    if recovered_ids:
+        await db.commit()
+    return APIResponse(data={"recovered_count": len(recovered_ids), "job_ids": recovered_ids})
 
 
 # ------------------------------------------------------------------------

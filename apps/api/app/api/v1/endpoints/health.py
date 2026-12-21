@@ -71,3 +71,12 @@ async def media_license_audit():
 async def readiness_probe(db: AsyncSession = Depends(get_db)):
     await db.execute(text("SELECT 1"))
     return {"ready": True}
+
+
+@router.get("/modules/manifest", summary="Versioned Creator Engine Module Manifest")
+async def get_module_manifest():
+    from engines.shared_contracts import CREATOR_MODULE_MANIFEST, MODULE_MANIFEST_VERSION
+    return {
+        "version": MODULE_MANIFEST_VERSION,
+        "modules": list(CREATOR_MODULE_MANIFEST),
+    }

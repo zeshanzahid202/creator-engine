@@ -29,6 +29,7 @@ from app.api.v1.endpoints.library import router as library_router
 from app.api.v1.endpoints.providers import providers_router, external_assets_router
 from app.api.v1.endpoints.fonts import router as fonts_router
 from app.api.v1.endpoints.genome import router as intelligence_router
+from app.api.v1.endpoints.developer import router as developer_router
 
 api_router = APIRouter()
 
@@ -61,3 +62,4 @@ api_router.include_router(providers_router, prefix="/providers", tags=["Provider
 api_router.include_router(external_assets_router, prefix="/assets/external", tags=["External Licensed Asset Discovery"])
 api_router.include_router(fonts_router, prefix="/fonts", tags=["Curated Offline Google Fonts Library"])
 api_router.include_router(intelligence_router, prefix="/intelligence", tags=["Creative Genome & Cross-Studio Intelligence"])
+api_router.include_router(developer_router, prefix="/developer", tags=["Developer Platform, Webhooks & Extensions"])

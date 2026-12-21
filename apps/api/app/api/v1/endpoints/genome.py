@@ -77,7 +77,7 @@ async def _load_and_build_genome(
     approved_scene_ids = {r.scene_id for r in revs if r.decision == "approved" and r.scene_id}
     return synthesize_creative_genome(
         workspace_id=workspace_id,
-        brand_kits=[{"id": k.id, "name": k.name, "description": k.description} for k in kits],
+        brand_kits=[{"id": k.id, "name": k.name, "description": getattr(k, "description", "")} for k in kits],
         brand_versions=[{"id": b.id, "dna_json": b.dna_json} for b in bvs],
         scenes=[
             {

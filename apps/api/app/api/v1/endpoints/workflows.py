@@ -77,6 +77,120 @@ async def get_dag_definition(user: AuthenticatedUser = Depends(get_current_user)
     return APIResponse(data=WORKFLOW_DAG_STEPS)
 
 
+@router.get("/recipes", response_model=APIResponse[List[Dict[str, Any]]], summary="List Reusable Workflow Recipes")
+async def list_workflow_recipes():
+    return APIResponse(
+        data=[
+            {
+                "recipe_id": "recipe_aether_launch",
+                "name": "Aether Product Launch DAG",
+                "description": "Brief inputs -> BrandDNA -> Copy -> Scene -> QualityGate -> ZIP Export.",
+                "campaign_name": "Aether Robotics Launch",
+                "offer": "Autonomous cobots with sub-millimeter precision.",
+                "aspect_ratio": "1:1",
+            },
+            {
+                "recipe_id": "recipe_social_reflow",
+                "name": "Multi-Format Social Reflow DAG",
+                "description": "Portrait 9:16 Reels/Story pipeline with safe-zone and contrast validation.",
+                "campaign_name": "Social Vertical Drop",
+                "offer": "Consistent 9:16 brand storytelling without crop drift.",
+                "aspect_ratio": "9:16",
+            },
+            {
+                "recipe_id": "recipe_editorial_pack",
+                "name": "Brand-Governed Editorial Pack DAG",
+                "description": "16:9 presentation & monograph cover pipeline with strict QualityGate.",
+                "campaign_name": "Nordkapp Editorial Monograph",
+                "offer": "Reference studio systems engineered for clarity.",
+                "aspect_ratio": "16:9",
+            },
+        ]
+    )
+
+
+class DagEdgeInput(BaseModel):
+    source: str
+    target: str
+    sourcePort: Optional[str] = "out"
+    targetPort: Optional[str] = "in"
+
+
+class DagNodeInput(BaseModel):
+    id: str
+    type: str
+    label: Optional[str] = None
+    config: Optional[Dict[str, Any]] = None
+
+
+class DagValidateRequest(BaseModel):
+    nodes: List[DagNodeInput]
+    edges: List[DagEdgeInput]
+
+
+_ALLOWED_PORT_TRANSITIONS: Dict[str, List[str]] = {
+    "inputs": ["brand", "copy", "scene"],
+    "brand": ["copy", "scene", "quality"],
+    "copy": ["scene", "quality"],
+    "scene": ["transform", "quality", "export"],
+    "transform": ["quality", "export"],
+    "quality": ["approval", "export"],
+    "approval": ["export"],
+    "export": [],
+}
+
+
+@router.post("/validate-dag", response_model=APIResponse[Dict[str, Any]], summary="Validate Custom Visual Workflow DAG (Types & Cycles)")
+async def validate_custom_dag(req: DagValidateRequest):
+    node_map = {n.id: n for n in req.nodes}
+    errors: List[str] = []
+    indegree: Dict[str, int] = {n.id: 0 for n in req.nodes}
+    adj: Dict[str, List[str]] = {n.id: [] for n in req.nodes}
+
+    for n in req.nodes:
+        if n.type not in _ALLOWED_PORT_TRANSITIONS:
+            errors.append(f"Unsupported node type '{n.type}' on node '{n.id}'.")
+
+    for e in req.edges:
+        if e.source not in node_map or e.target not in node_map:
+            errors.append(f"Edge references unknown node: {e.source} -> {e.target}")
+            continue
+        if e.source == e.target:
+            errors.append(f"Self-loop cycle rejected on node '{e.source}'.")
+            continue
+        src_type = node_map[e.source].type
+        tgt_type = node_map[e.target].type
+        allowed = _ALLOWED_PORT_TRANSITIONS.get(src_type, [])
+        if tgt_type not in allowed:
+            errors.append(f"Invalid port connection: '{src_type}' ({e.source}) cannot connect to '{tgt_type}' ({e.target}).")
+        adj[e.source].append(e.target)
+        indegree[e.target] += 1
+
+    queue = [nid for nid, deg in indegree.items() if deg == 0]
+    order: List[str] = []
+    while queue:
+        cur = queue.pop(0)
+        order.append(cur)
+        for nxt in adj[cur]:
+            indegree[nxt] -= 1
+            if indegree[nxt] == 0:
+                queue.append(nxt)
+
+    if len(order) != len(req.nodes):
+        cyclic = [nid for nid, deg in indegree.items() if deg > 0]
+        errors.append(f"Cycle detected in workflow DAG involving nodes: {', '.join(cyclic)}.")
+
+    return APIResponse(
+        data={
+            "valid": len(errors) == 0,
+            "errors": errors,
+            "topological_order": order if len(order) == len(req.nodes) else [],
+            "node_count": len(req.nodes),
+            "edge_count": len(req.edges),
+        }
+    )
+
+
 @router.get("/", response_model=APIResponse[List[Dict[str, Any]]], summary="List Workspace Production Workflow Runs")
 async def list_workflows(
     workspace_id: str,

@@ -2,6 +2,7 @@
 Creator Engine — Batch Creative Automation Endpoints (`/api/v1/batch`)
 """
 
+import html
 import json
 import os
 import uuid
@@ -338,3 +339,72 @@ async def retry_batch_item(
     await db.commit()
     await db.refresh(job)
     return APIResponse(data=_serialize_batch(job, list(all_items)), message=f"Retried item #{item.row_index}: {item.status}.")
+
+
+class BatchCsvPreviewRequest(BaseModel):
+    csv_text: str
+    naming_pattern: str = "{batch}_{index}_{slug}_{aspect}"
+
+
+@router.post("/preview-csv", response_model=APIResponse[Dict[str, Any]], summary="Preview, Validate & Deduplicate CSV Batch Rows")
+async def preview_batch_csv(req: BatchCsvPreviewRequest):
+    parsed = parse_batch_csv(req.csv_text)
+    seen_slugs: Dict[str, int] = {}
+    errors: List[str] = []
+    preview_rows: List[Dict[str, Any]] = []
+    for idx, row in enumerate(parsed, start=1):
+        raw_slug = str(row.get("slug") or f"row_{idx}").strip()
+        count = seen_slugs.get(raw_slug, 0) + 1
+        seen_slugs[raw_slug] = count
+        dedup_slug = raw_slug if count == 1 else f"{raw_slug}_{count}"
+        escaped = {k: html.escape(str(v), quote=True) for k, v in row.items()}
+        aspect = str(row.get("aspect_ratio") or "1:1")
+        if not str(row.get("headline") or "").strip():
+            errors.append(f"Row {idx} ({dedup_slug}): missing required 'headline' column.")
+        out_name = (
+            req.naming_pattern.replace("{batch}", "batch")
+            .replace("{index}", str(idx))
+            .replace("{slug}", dedup_slug)
+            .replace("{aspect}", aspect.replace(":", "x"))
+        )
+        preview_rows.append(
+            {
+                "row_index": idx,
+                "slug": dedup_slug,
+                "aspect_ratio": aspect,
+                "output_name": out_name,
+                "escaped_vars": escaped,
+            }
+        )
+    return APIResponse(
+        data={
+            "valid": len(errors) == 0 and len(preview_rows) > 0,
+            "total_rows": len(preview_rows),
+            "errors": errors,
+            "preview_rows": preview_rows,
+            "concurrency_limit": 2,
+            "memory_budget_mb": 512,
+        }
+    )
+
+
+@router.post("/{batch_id}/cancel", response_model=APIResponse[Dict[str, Any]], summary="Cancel Batch Automation Job")
+async def cancel_batch_job(
+    batch_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    job = (await db.execute(select(BatchJob).where(BatchJob.id == batch_id))).scalar_one_or_none()
+    if not job:
+        raise HTTPException(status_code=404, detail="Batch job not found.")
+    role = await get_user_workspace_role(job.workspace_id, user, db)
+    if role not in ("owner", "admin", "editor"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions.")
+    job.status = "cancelled"
+    items = (await db.execute(select(BatchItem).where(BatchItem.batch_job_id == job.id).order_by(BatchItem.row_index))).scalars().all()
+    for it in items:
+        if it.status in ("pending", "running"):
+            it.status = "cancelled"
+    await db.commit()
+    await db.refresh(job)
+    return APIResponse(data=_serialize_batch(job, list(items)), message="Batch job cancelled.")

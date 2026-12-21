@@ -14,7 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import settings
 from app.core.database import get_db
-from app.core.dependencies import AuthenticatedUser, get_current_user, get_user_workspace_role
+from app.core.dependencies import (
+    AuthenticatedUser,
+    get_current_user,
+    get_user_workspace_role,
+    resolve_workspace_project_id,
+)
 from app.core.storage_security import resolve_safe_storage_path
 from app.models.creative import (
     BrandDNAVersion,
@@ -370,17 +375,29 @@ async def export_campaign_package_zip(
             "campaignId": camp.id,
             "campaignName": camp.name,
             "brandVersionId": camp.brand_version_id,
+            "generationMode": "deterministic",
+            "provenance": {
+                "brandVersionId": camp.brand_version_id,
+                "projectId": camp.project_id,
+                "channels": json.loads(camp.channels_json or "[]"),
+                "audience": camp.audience,
+            },
+            "licenseNotices": [
+                "Deterministic Creator Engine templates and generated deliverables are cleared for workspace commercial use.",
+                "Any attached workspace or stock media retains its original source license.",
+            ],
             "deliverables": manifest_delivs,
             "attachedMedia": attached_media,
         },
     )
 
     exp_id = str(uuid.uuid4())
+    resolved_project_id = await resolve_workspace_project_id(camp.workspace_id, camp.project_id, user.user_id, db)
     db.add(
         Export(
             id=exp_id,
             workspace_id=camp.workspace_id,
-            project_id=camp.project_id,
+            project_id=resolved_project_id,
             file_name=zip_name,
             file_path=zip_path.replace("\\", "/"),
             file_size_bytes=zip_meta["file_size_bytes"],

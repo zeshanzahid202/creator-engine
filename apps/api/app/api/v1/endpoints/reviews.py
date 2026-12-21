@@ -31,10 +31,36 @@ class ReviewCreateRequest(BaseModel):
 
 class ReviewCommentRequest(BaseModel):
     body: str = Field(..., min_length=1, max_length=2000)
+    anchor_x: Optional[float] = None
+    anchor_y: Optional[float] = None
+    timecode_sec: Optional[float] = None
 
 
 class ReviewDecisionRequest(BaseModel):
-    decision: Literal["approved", "changes_requested"]
+    decision: Literal["approved", "changes_requested", "rejected"]
+    expected_version_no: Optional[int] = None
+
+
+_WORKSPACE_EVENTS: Dict[str, List[Dict[str, Any]]] = {}
+_EVENT_SEQ = 0
+
+
+def _emit_ws_event(workspace_id: str, event_type: str, actor: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    global _EVENT_SEQ
+    _EVENT_SEQ += 1
+    ev = {
+        "event_id": _EVENT_SEQ,
+        "workspace_id": workspace_id,
+        "type": event_type,
+        "actor": actor,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "payload": payload,
+    }
+    buf = _WORKSPACE_EVENTS.setdefault(workspace_id, [])
+    buf.append(ev)
+    if len(buf) > 200:
+        del buf[:-200]
+    return ev
 
 
 def _hash_token(raw_token: str) -> str:
@@ -142,17 +168,24 @@ async def add_review_comment(
     if rev.decision is not None:
         raise HTTPException(status_code=409, detail="Review is already finalized and locked against new comments.")
 
+    prefix_anchor = ""
+    if req.anchor_x is not None and req.anchor_y is not None:
+        prefix_anchor += f"[@({req.anchor_x:.0f},{req.anchor_y:.0f})] "
+    if req.timecode_sec is not None:
+        prefix_anchor += f"[t={req.timecode_sec:.2f}s] "
+
     cmt = ReviewComment(
         id=str(uuid.uuid4()),
         review_id=rev.id,
         workspace_id=rev.workspace_id,
         author_id=user.user_id,
         author_name=user.email,
-        body=req.body.strip(),
+        body=f"{prefix_anchor}{req.body.strip()}",
     )
     db.add(cmt)
     await db.commit()
     await db.refresh(cmt)
+    _emit_ws_event(rev.workspace_id, "comment_added", user.email, {"review_id": rev.id, "comment_id": cmt.id, "body": cmt.body})
     return APIResponse(
         data={
             "id": cmt.id,
@@ -178,10 +211,56 @@ async def submit_review_decision(
     if role not in ("owner", "admin", "reviewer"):
         raise HTTPException(status_code=403, detail="Only owners, admins, or reviewers may finalize decisions.")
 
+    if rev.scene_id and req.expected_version_no is not None:
+        scn = (await db.execute(select(SceneDocument).where(SceneDocument.id == rev.scene_id))).scalar_one_or_none()
+        if scn and scn.current_version_no != req.expected_version_no:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Stale approval blocked: scene updated to v{scn.current_version_no}, expected v{req.expected_version_no}.",
+            )
+
     rev.decision = req.decision
     rev.decided_by_name = user.email
     rev.decided_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(rev)
     comments = (await db.execute(select(ReviewComment).where(ReviewComment.review_id == rev.id))).scalars().all()
+    _emit_ws_event(rev.workspace_id, "decision_submitted", user.email, {"review_id": rev.id, "decision": rev.decision})
     return APIResponse(data=_serialize_review(rev, comments), message=f"Review marked '{req.decision}'.")
+
+
+@router.get("/events", response_model=APIResponse[List[Dict[str, Any]]], summary="Authenticated Workspace Collaboration Event Stream")
+async def list_review_events(
+    workspace_id: str,
+    since_id: int = 0,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_user_workspace_role(workspace_id, user, db)
+    events = [ev for ev in _WORKSPACE_EVENTS.get(workspace_id, []) if ev["event_id"] > since_id]
+    return APIResponse(data=events)
+
+
+@router.get("/{review_id}/manifest", response_model=APIResponse[Dict[str, Any]], summary="Export Version-Bound Review Audit Manifest")
+async def export_review_manifest(
+    review_id: str,
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    rev = (await db.execute(select(ReviewRequest).where(ReviewRequest.id == review_id))).scalar_one_or_none()
+    if not rev:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    await get_user_workspace_role(rev.workspace_id, user, db)
+    comments = (await db.execute(select(ReviewComment).where(ReviewComment.review_id == rev.id))).scalars().all()
+    scene_version = None
+    if rev.scene_id:
+        scn = (await db.execute(select(SceneDocument).where(SceneDocument.id == rev.scene_id))).scalar_one_or_none()
+        if scn:
+            scene_version = scn.current_version_no
+    return APIResponse(
+        data={
+            "review": _serialize_review(rev, comments),
+            "bound_scene_version": scene_version,
+            "workspace_events": [e for e in _WORKSPACE_EVENTS.get(rev.workspace_id, []) if e["payload"].get("review_id") == rev.id],
+        }
+    )

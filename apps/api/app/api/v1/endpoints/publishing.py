@@ -358,3 +358,39 @@ async def export_publishing_ics(
         media_type="text/calendar",
         headers={"Content-Disposition": 'attachment; filename="publishing_calendar.ics"'},
     )
+
+
+@router.get("/posts/{post_id}/checklist", response_model=APIResponse[Dict[str, Any]], summary="Export Offline Manual Publishing Checklist")
+async def export_manual_checklist(
+    post_id: str,
+    tz: str = "UTC",
+    user: AuthenticatedUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    row = (await db.execute(select(PublishingPost).where(PublishingPost.id == post_id))).scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Publishing post not found.")
+    await get_user_workspace_role(row.workspace_id, user, db)
+    spec = PLATFORM_SPECS.get(row.platform, {})
+    oauth_ready = _env_oauth_ready(spec.get("oauth_env_keys", []))
+    hashtags = json.loads(row.hashtags_json or "[]")
+    md = (
+        f"# Manual Publishing Checklist — {row.title}\n\n"
+        f"- **Platform:** {spec.get('name', row.platform)}\n"
+        f"- **Aspect Ratio:** {row.aspect_ratio}\n"
+        f"- **Timezone:** {tz}\n"
+        f"- **Scheduled At:** {row.scheduled_at.isoformat() if row.scheduled_at else 'Unscheduled Draft'}\n"
+        f"- **OAuth Status:** {'Authorized' if oauth_ready else 'Blocked (External OAuth Credentials Not Configured)'}\n\n"
+        f"## Caption\n{row.caption}\n\n"
+        f"## Hashtags\n{' '.join(hashtags) if hashtags else '(None)'}\n"
+    )
+    return APIResponse(
+        data={
+            "post_id": row.id,
+            "platform": row.platform,
+            "timezone": tz,
+            "oauth_ready": oauth_ready,
+            "required_scopes": spec.get("scopes", []),
+            "checklist_markdown": md,
+        }
+    )

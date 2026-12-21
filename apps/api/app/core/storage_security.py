@@ -1,5 +1,6 @@
 """Safe filesystem path containment, filename sanitization, and media header verification."""
 
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -147,3 +148,15 @@ def validate_audio_magic_bytes(header: bytes, ext: str) -> bool:
     if ext_l in (".m4a", ".aac"):
         return (b"ftyp" in header[:32]) or (header[0] == 0xFF and (header[1] & 0xF0) == 0xF0)
     return False
+
+
+def compute_file_sha256(file_path: str) -> str:
+    """Compute SHA-256 hex digest using bounded 64 KiB streaming reads."""
+    h = hashlib.sha256()
+    with open(file_path, "rb") as fh:
+        while True:
+            chunk = fh.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()

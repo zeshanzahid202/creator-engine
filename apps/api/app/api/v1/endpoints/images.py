@@ -52,12 +52,14 @@ class ImageProcessRequest(BaseModel):
     brightness: float = Field(default=0.0, ge=-100.0, le=100.0)
     contrast: float = Field(default=1.0, ge=0.2, le=3.0)
     saturation: float = Field(default=1.0, ge=0.0, le=3.0)
+    temperature: float = Field(default=0.0, ge=-100.0, le=100.0)
     filter_preset: str = "none"  # none | grayscale | sepia | sharpen | blur | vintage | brand_tint
     brand_hex: Optional[str] = None
     aspect_ratio: str = "keep"  # keep | 1:1 | 4:5 | 9:16 | 16:9
     aspect_mode: str = "crop"  # crop | pad
     upscale_2x: bool = False
     remove_background: bool = False
+    strip_metadata: bool = True
     quality: int = Field(default=90, ge=10, le=100)
     format: str = "png"  # png | jpeg | webp
     save_to_assets: bool = True

@@ -276,13 +276,13 @@ async def mix_wav_endpoint(
                 id=saved_asset_id,
                 workspace_id=req.workspace_id,
                 project_id=proj_id,
+                uploaded_by_id=user.user_id,
                 file_name=out_name,
                 file_path=out_path.replace("\\", "/"),
                 file_size_bytes=meta["file_size_bytes"],
                 mime_type="audio/wav",
-                media_type="audio",
+                status="ready",
                 duration_seconds=meta.get("duration_seconds", 0.0),
-                source_type="generated_audio_mix",
                 rights_confirmed=True,
             )
         )
@@ -372,13 +372,13 @@ async def synthesize_local_tts_endpoint(
                 id=saved_asset_id,
                 workspace_id=req.workspace_id,
                 project_id=proj_id,
+                uploaded_by_id=user.user_id,
                 file_name=out_name,
                 file_path=out_path.replace("\\", "/"),
                 file_size_bytes=meta["file_size_bytes"],
                 mime_type="audio/wav",
-                media_type="audio",
+                status="ready",
                 duration_seconds=meta.get("duration_seconds", 0.0),
-                source_type="generated_voiceover",
                 rights_confirmed=True,
             )
         )

@@ -83,7 +83,7 @@ export function DownloadCenter() {
               className="ce-magnetic-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white"
             >
               <Download className="w-4 h-4" />
-              <span>Run Local Build via Desktop / Web</span>
+              <span>Internal Preview (v1.1.0-RC.3) — Launch Studio</span>
             </a>
           </div>
         </div>

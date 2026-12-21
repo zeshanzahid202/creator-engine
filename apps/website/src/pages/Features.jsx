@@ -37,13 +37,14 @@ export function Features() {
     { icon: Activity, title: "13. Analytics Studio", paradigm: "Telemetry-First", desc: "Authentic SQLite event counts for projects, exports, storage footprint & render failure diagnostics with CSV reporting." },
     { icon: Workflow, title: "14. Automation Studio", paradigm: "Pipeline-First", desc: "Stateful 7-step production Workflow DAG with retry/cancel controls alongside spreadsheet-driven CSV Batch rendering." },
     { icon: CheckSquare, title: "15. Review & Collab", paradigm: "Audit-First", desc: "Stakeholder approval queues secured by SHA-256 token prefixes, threaded comments, and final release sign-off." },
+    { icon: Activity, title: "16. Providers & Vault", paradigm: "BYOK & Vault", desc: "Encrypted Fernet local credential vault, 13-provider diagnostics, free-tier routing, and offline mode controls." },
   ];
 
   return (
     <div className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
       <div className="text-center max-w-3xl mx-auto space-y-3">
         <span className="inline-block px-3 py-1 rounded-md text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:text-obsidian-ai border border-pearl-accent/25">
-          COMPLETE SUITE · 15 STUDIOS
+          COMPLETE SUITE · 15 CREATIVE STUDIOS + PROVIDERS &amp; VAULT
         </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-bold text-pearl-text dark:text-white">
           Fifteen Purpose-Built Studios Under One Clean-Room OS

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400">
+  <defs>
+    <linearGradient id="ce_bg_grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF8F4"/>
+      <stop offset="100%" stop-color="#49D5DF" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="800" height="400" fill="#FAF8F4"/>
+  <text id="lyr_rtl" text-anchor="start" fill="#7650D7" font-family="Noto Sans Arabic" font-size="36.0" font-weight="700"><tspan x="64.0" y="116.0">تخلیقی اسٹوڈیو — Creator Engine</tspan><tspan x="64.0" y="159.2">RTL</tspan></text>
+</svg>

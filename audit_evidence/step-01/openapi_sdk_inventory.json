@@ -1,0 +1,1409 @@
+{
+  "summary": {
+    "total_paths": 182,
+    "total_operations": 201,
+    "operations_by_tag": {
+      "untagged": 1,
+      "External Licensed Asset Discovery": 3,
+      "Audio Studio & WAV Processing": 13,
+      "Authentication & Onboarding": 5,
+      "Batch Creative Automation": 4,
+      "Brand DNA Governance": 5,
+      "Campaign Factory & Batch Export": 3,
+      "AI Clipping & Highlight Intelligence": 13,
+      "Clip Candidates & Highlights": 1,
+      "Creative Elements Library": 4,
+      "Export & Render": 3,
+      "Curated Offline Google Fonts Library": 12,
+      "Health & Diagnostics": 3,
+      "Image Studio & Processing": 6,
+      "Creative Genome & Cross-Studio Intelligence": 4,
+      "Background AI Processing": 5,
+      "Asset Management & License Manifest": 13,
+      "Media Library": 11,
+      "Notifications": 2,
+      "Project Management": 11,
+      "Provider Registry & Live Discovery": 15,
+      "Social Publishing & Calendar": 7,
+      "Review & Approvals": 4,
+      "SceneGraph Studio & Rendering": 20,
+      "Clean-Room Stock Media Library": 3,
+      "Usage Metering": 3,
+      "AI Video Generation Infrastructure": 4,
+      "Creative Production Workflow DAG": 5,
+      "Workspaces & RBAC": 7,
+      "Writing Studio & AI Providers": 11
+    },
+    "sdk_method_count": 138,
+    "sdk_methods_sample": [
+      "setAccessToken",
+      "getAccessToken",
+      "fetchBinary",
+      "getHealth",
+      "login",
+      "register",
+      "me",
+      "logout",
+      "listWorkspaces",
+      "getWorkspaceSettings",
+      "updateWorkspaceSettings",
+      "listWorkspaceMembers",
+      "addWorkspaceMember",
+      "listProjects",
+      "createProject",
+      "updateProject",
+      "deleteProject",
+      "duplicateProject",
+      "archiveProject",
+      "restoreProject"
+    ]
+  },
+  "operations": [
+    [
+      "GET",
+      "/",
+      "root__get",
+      "untagged"
+    ],
+    [
+      "POST",
+      "/api/v1/assets/external/import",
+      "import_external_asset_api_v1_assets_external_import_post",
+      "External Licensed Asset Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/assets/external/search",
+      "search_external_assets_api_v1_assets_external_search_get",
+      "External Licensed Asset Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/assets/external/unsplash/download",
+      "track_unsplash_download_api_v1_assets_external_unsplash_download_post",
+      "External Licensed Asset Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/catalog",
+      "list_audio_catalog_endpoint_api_v1_audio_catalog_get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/catalog/{audio_id}/import",
+      "import_audio_catalog_endpoint_api_v1_audio_catalog__audio_id__import_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/catalog/{audio_id}/preview",
+      "preview_audio_catalog_endpoint_api_v1_audio_catalog__audio_id__preview_get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/exports/{export_id}/download",
+      "download_audio_export_api_v1_audio_exports__export_id__download_get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/extract-wav",
+      "extract_wav_endpoint_api_v1_audio_extract_wav_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/mix-wav",
+      "mix_wav_endpoint_api_v1_audio_mix_wav_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/presets",
+      "list_audio_presets_endpoint_api_v1_audio_presets_get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/process-wav",
+      "process_wav_endpoint_api_v1_audio_process_wav_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/stream/{media_asset_id}",
+      "stream_media_asset_for_audio_api_v1_audio_stream__media_asset_id__get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/transcribe",
+      "transcribe_media_asset_endpoint_api_v1_audio_transcribe_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/audio/tts-local",
+      "synthesize_local_tts_endpoint_api_v1_audio_tts_local_post",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/tts-local/voices",
+      "get_local_tts_voices_endpoint_api_v1_audio_tts_local_voices_get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/audio/waveform/{media_asset_id}",
+      "get_audio_waveform_api_v1_audio_waveform__media_asset_id__get",
+      "Audio Studio & WAV Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/auth/login",
+      "login_api_v1_auth_login_post",
+      "Authentication & Onboarding"
+    ],
+    [
+      "POST",
+      "/api/v1/auth/logout",
+      "logout_api_v1_auth_logout_post",
+      "Authentication & Onboarding"
+    ],
+    [
+      "GET",
+      "/api/v1/auth/me",
+      "get_me_api_v1_auth_me_get",
+      "Authentication & Onboarding"
+    ],
+    [
+      "POST",
+      "/api/v1/auth/onboarding",
+      "complete_onboarding_api_v1_auth_onboarding_post",
+      "Authentication & Onboarding"
+    ],
+    [
+      "POST",
+      "/api/v1/auth/register",
+      "register_api_v1_auth_register_post",
+      "Authentication & Onboarding"
+    ],
+    [
+      "GET",
+      "/api/v1/batch/",
+      "list_batch_jobs_api_v1_batch__get",
+      "Batch Creative Automation"
+    ],
+    [
+      "POST",
+      "/api/v1/batch/execute",
+      "execute_batch_api_v1_batch_execute_post",
+      "Batch Creative Automation"
+    ],
+    [
+      "GET",
+      "/api/v1/batch/{batch_id}",
+      "get_batch_job_api_v1_batch__batch_id__get",
+      "Batch Creative Automation"
+    ],
+    [
+      "POST",
+      "/api/v1/batch/{batch_id}/items/{item_id}/retry",
+      "retry_batch_item_api_v1_batch__batch_id__items__item_id__retry_post",
+      "Batch Creative Automation"
+    ],
+    [
+      "GET",
+      "/api/v1/brands/",
+      "list_brands_api_v1_brands__get",
+      "Brand DNA Governance"
+    ],
+    [
+      "POST",
+      "/api/v1/brands/",
+      "create_brand_api_v1_brands__post",
+      "Brand DNA Governance"
+    ],
+    [
+      "POST",
+      "/api/v1/brands/{brand_kit_id}/versions",
+      "publish_brand_version_api_v1_brands__brand_kit_id__versions_post",
+      "Brand DNA Governance"
+    ],
+    [
+      "GET",
+      "/api/v1/brands/{brand_version_id}",
+      "get_brand_version_api_v1_brands__brand_version_id__get",
+      "Brand DNA Governance"
+    ],
+    [
+      "POST",
+      "/api/v1/brands/{brand_version_id}/validate-content",
+      "validate_brand_content_api_v1_brands__brand_version_id__validate_content_post",
+      "Brand DNA Governance"
+    ],
+    [
+      "GET",
+      "/api/v1/campaigns/",
+      "list_campaigns_api_v1_campaigns__get",
+      "Campaign Factory & Batch Export"
+    ],
+    [
+      "POST",
+      "/api/v1/campaigns/",
+      "create_campaign_factory_api_v1_campaigns__post",
+      "Campaign Factory & Batch Export"
+    ],
+    [
+      "POST",
+      "/api/v1/campaigns/{campaign_id}/export-zip",
+      "export_campaign_package_zip_api_v1_campaigns__campaign_id__export_zip_post",
+      "Campaign Factory & Batch Export"
+    ],
+    [
+      "POST",
+      "/api/v1/clipping/analyze",
+      "start_ai_clipping_analysis_api_v1_clipping_analyze_post",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/clipping/batch-export",
+      "batch_export_sliced_clips_api_v1_clipping_batch_export_post",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/batch-export/{export_id}/download",
+      "download_clip_batch_zip_api_v1_clipping_batch_export__export_id__download_get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "PUT",
+      "/api/v1/clipping/candidates/{candidate_id}",
+      "update_clip_candidate_api_v1_clipping_candidates__candidate_id__put",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/clipping/candidates/{candidate_id}/approve",
+      "approve_candidate_api_v1_clipping_candidates__candidate_id__approve_post",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/candidates/{candidate_id}/preview",
+      "stream_candidate_preview_api_v1_clipping_candidates__candidate_id__preview_get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/clipping/candidates/{candidate_id}/reject",
+      "reject_candidate_api_v1_clipping_candidates__candidate_id__reject_post",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/candidates/{media_asset_id}",
+      "get_clip_candidates_api_v1_clipping_candidates__media_asset_id__get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/clipping/inspect-scenes",
+      "inspect_video_for_clipping_api_v1_clipping_inspect_scenes_post",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/ollama/status",
+      "get_ollama_status_api_v1_clipping_ollama_status_get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/status/{job_id}",
+      "get_clipping_job_status_api_v1_clipping_status__job_id__get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "PUT",
+      "/api/v1/clipping/transcript/segments/{segment_id}",
+      "update_transcript_segment_api_v1_clipping_transcript_segments__segment_id__put",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clipping/transcript/{media_asset_id}",
+      "get_media_transcript_api_v1_clipping_transcript__media_asset_id__get",
+      "AI Clipping & Highlight Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/clips/",
+      "list_clips_api_v1_clips__get",
+      "Clip Candidates & Highlights"
+    ],
+    [
+      "GET",
+      "/api/v1/elements",
+      "list_elements_endpoint_api_v1_elements_get",
+      "Creative Elements Library"
+    ],
+    [
+      "GET",
+      "/api/v1/elements/{element_id}",
+      "get_element_endpoint_api_v1_elements__element_id__get",
+      "Creative Elements Library"
+    ],
+    [
+      "POST",
+      "/api/v1/elements/{element_id}/import",
+      "import_element_endpoint_api_v1_elements__element_id__import_post",
+      "Creative Elements Library"
+    ],
+    [
+      "GET",
+      "/api/v1/elements/{element_id}/preview",
+      "preview_element_endpoint_api_v1_elements__element_id__preview_get",
+      "Creative Elements Library"
+    ],
+    [
+      "GET",
+      "/api/v1/exports/",
+      "list_exports_api_v1_exports__get",
+      "Export & Render"
+    ],
+    [
+      "POST",
+      "/api/v1/exports/",
+      "create_export_job_api_v1_exports__post",
+      "Export & Render"
+    ],
+    [
+      "GET",
+      "/api/v1/exports/{export_id}/download",
+      "download_export_api_v1_exports__export_id__download_get",
+      "Export & Render"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts",
+      "get_fonts_catalog_api_v1_fonts_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "POST",
+      "/api/v1/fonts/download",
+      "download_font_endpoint_api_v1_fonts_download_post",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/export-manifest",
+      "export_manifest_endpoint_api_v1_fonts_export_manifest_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/file/{license_dir}/{slug}/{filename}",
+      "serve_font_file_api_v1_fonts_file__license_dir___slug___filename__get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/installed",
+      "get_installed_fonts_api_v1_fonts_installed_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/layouts",
+      "get_typography_layouts_api_v1_fonts_layouts_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/license/{slug}",
+      "read_font_license_api_v1_fonts_license__slug__get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "POST",
+      "/api/v1/fonts/lookup",
+      "lookup_font_endpoint_api_v1_fonts_lookup_post",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/pairings",
+      "get_font_pairings_api_v1_fonts_pairings_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/fonts/preferences",
+      "get_font_preferences_api_v1_fonts_preferences_get",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "PUT",
+      "/api/v1/fonts/preferences",
+      "put_font_preferences_api_v1_fonts_preferences_put",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "DELETE",
+      "/api/v1/fonts/remove/{slug}",
+      "remove_font_endpoint_api_v1_fonts_remove__slug__delete",
+      "Curated Offline Google Fonts Library"
+    ],
+    [
+      "GET",
+      "/api/v1/health",
+      "health_check_api_v1_health_get",
+      "Health & Diagnostics"
+    ],
+    [
+      "GET",
+      "/api/v1/health/media-license",
+      "media_license_audit_api_v1_health_media_license_get",
+      "Health & Diagnostics"
+    ],
+    [
+      "GET",
+      "/api/v1/images/assets",
+      "list_image_assets_api_v1_images_assets_get",
+      "Image Studio & Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/images/exports/{export_id}/download",
+      "download_image_export_api_v1_images_exports__export_id__download_get",
+      "Image Studio & Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/images/upload",
+      "upload_image_asset_api_v1_images_upload_post",
+      "Image Studio & Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/images/{asset_id}/insert-to-scene/{scene_id}",
+      "insert_image_into_scene_api_v1_images__asset_id__insert_to_scene__scene_id__post",
+      "Image Studio & Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/images/{asset_id}/metadata",
+      "get_image_metadata_api_v1_images__asset_id__metadata_get",
+      "Image Studio & Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/images/{asset_id}/process",
+      "process_image_asset_api_v1_images__asset_id__process_post",
+      "Image Studio & Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/intelligence/cross-studio",
+      "get_cross_studio_context_api_v1_intelligence_cross_studio_get",
+      "Creative Genome & Cross-Studio Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/intelligence/cross-studio/transfer",
+      "transfer_cross_workspace_artifact_api_v1_intelligence_cross_studio_transfer_post",
+      "Creative Genome & Cross-Studio Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/intelligence/genome",
+      "get_creative_genome_api_v1_intelligence_genome_get",
+      "Creative Genome & Cross-Studio Intelligence"
+    ],
+    [
+      "POST",
+      "/api/v1/intelligence/genome/synthesize",
+      "synthesize_and_persist_genome_api_v1_intelligence_genome_synthesize_post",
+      "Creative Genome & Cross-Studio Intelligence"
+    ],
+    [
+      "GET",
+      "/api/v1/jobs/",
+      "list_jobs_api_v1_jobs__get",
+      "Background AI Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/jobs/hardware-profile",
+      "get_jobs_hardware_profile_api_v1_jobs_hardware_profile_get",
+      "Background AI Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/jobs/{job_id}",
+      "get_job_api_v1_jobs__job_id__get",
+      "Background AI Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/jobs/{job_id}/cancel",
+      "cancel_job_api_v1_jobs__job_id__cancel_post",
+      "Background AI Processing"
+    ],
+    [
+      "GET",
+      "/api/v1/jobs/{job_id}/stream",
+      "stream_job_progress_api_v1_jobs__job_id__stream_get",
+      "Background AI Processing"
+    ],
+    [
+      "POST",
+      "/api/v1/library/brand-assets",
+      "pin_brand_asset_endpoint_api_v1_library_brand_assets_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "DELETE",
+      "/api/v1/library/brand-assets/{brand_asset_id}",
+      "unpin_brand_asset_endpoint_api_v1_library_brand_assets__brand_asset_id__delete",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/collections",
+      "create_collection_endpoint_api_v1_library_collections_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "DELETE",
+      "/api/v1/library/collections/{collection_id}",
+      "delete_collection_endpoint_api_v1_library_collections__collection_id__delete",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/collections/{collection_id}/items",
+      "add_collection_item_endpoint_api_v1_library_collections__collection_id__items_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "DELETE",
+      "/api/v1/library/collections/{collection_id}/items/{item_id}",
+      "remove_collection_item_endpoint_api_v1_library_collections__collection_id__items__item_id__delete",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/favorites/toggle",
+      "toggle_favorite_endpoint_api_v1_library_favorites_toggle_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "GET",
+      "/api/v1/library/license-manifest",
+      "get_license_manifest_endpoint_api_v1_library_license_manifest_get",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/licenses/record",
+      "record_license_endpoint_api_v1_library_licenses_record_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/recent",
+      "record_recent_endpoint_api_v1_library_recent_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "GET",
+      "/api/v1/library/search",
+      "global_search_endpoint_api_v1_library_search_get",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "GET",
+      "/api/v1/library/state",
+      "get_library_state_endpoint_api_v1_library_state_get",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "POST",
+      "/api/v1/library/text-styles",
+      "save_text_style_endpoint_api_v1_library_text_styles_post",
+      "Asset Management & License Manifest"
+    ],
+    [
+      "GET",
+      "/api/v1/media/",
+      "list_media_api_v1_media__get",
+      "Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/media/assets/upload",
+      "upload_creative_asset_api_v1_media_assets_upload_post",
+      "Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/media/compose-timeline",
+      "compose_video_timeline_endpoint_api_v1_media_compose_timeline_post",
+      "Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/media/upload",
+      "upload_media_file_api_v1_media_upload_post",
+      "Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/media/video-effects",
+      "list_video_effects_endpoint_api_v1_media_video_effects_get",
+      "Media Library"
+    ],
+    [
+      "DELETE",
+      "/api/v1/media/{asset_id}",
+      "delete_media_asset_api_v1_media__asset_id__delete",
+      "Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/media/{asset_id}",
+      "get_media_asset_api_v1_media__asset_id__get",
+      "Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/media/{asset_id}/reframe",
+      "reframe_media_asset_api_v1_media__asset_id__reframe_post",
+      "Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/media/{asset_id}/stream",
+      "stream_media_video_api_v1_media__asset_id__stream_get",
+      "Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/media/{asset_id}/thumbnail",
+      "get_media_thumbnail_api_v1_media__asset_id__thumbnail_get",
+      "Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/media/{asset_id}/trim",
+      "trim_media_asset_api_v1_media__asset_id__trim_post",
+      "Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/notifications/",
+      "list_notifications_api_v1_notifications__get",
+      "Notifications"
+    ],
+    [
+      "POST",
+      "/api/v1/notifications/{notification_id}/read",
+      "mark_notification_read_api_v1_notifications__notification_id__read_post",
+      "Notifications"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/",
+      "list_projects_api_v1_projects__get",
+      "Project Management"
+    ],
+    [
+      "POST",
+      "/api/v1/projects/",
+      "create_project_api_v1_projects__post",
+      "Project Management"
+    ],
+    [
+      "POST",
+      "/api/v1/projects/import",
+      "import_project_bundle_api_v1_projects_import_post",
+      "Project Management"
+    ],
+    [
+      "DELETE",
+      "/api/v1/projects/{project_id}",
+      "delete_project_api_v1_projects__project_id__delete",
+      "Project Management"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/{project_id}",
+      "get_project_api_v1_projects__project_id__get",
+      "Project Management"
+    ],
+    [
+      "PATCH",
+      "/api/v1/projects/{project_id}",
+      "update_project_api_v1_projects__project_id__patch",
+      "Project Management"
+    ],
+    [
+      "POST",
+      "/api/v1/projects/{project_id}/archive",
+      "archive_project_api_v1_projects__project_id__archive_post",
+      "Project Management"
+    ],
+    [
+      "POST",
+      "/api/v1/projects/{project_id}/duplicate",
+      "duplicate_project_api_v1_projects__project_id__duplicate_post",
+      "Project Management"
+    ],
+    [
+      "GET",
+      "/api/v1/projects/{project_id}/export",
+      "export_project_bundle_api_v1_projects__project_id__export_get",
+      "Project Management"
+    ],
+    [
+      "POST",
+      "/api/v1/projects/{project_id}/restore",
+      "restore_project_api_v1_projects__project_id__restore_post",
+      "Project Management"
+    ],
+    [
+      "PUT",
+      "/api/v1/projects/{project_id}/settings",
+      "update_project_settings_api_v1_projects__project_id__settings_put",
+      "Project Management"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/",
+      "list_external_providers_api_v1_providers__get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/ai/generate",
+      "generate_live_ai_api_v1_providers_ai_generate_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/diagnostics",
+      "run_all_provider_diagnostics_api_v1_providers_diagnostics_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/elevenlabs/tts",
+      "synthesize_elevenlabs_endpoint_api_v1_providers_elevenlabs_tts_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/elevenlabs/voices",
+      "list_elevenlabs_voices_endpoint_api_v1_providers_elevenlabs_voices_get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/google-fonts/live",
+      "live_google_fonts_search_api_v1_providers_google_fonts_live_get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/requests/active",
+      "list_active_requests_api_v1_providers_requests_active_get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/requests/{request_id}/cancel",
+      "cancel_active_request_api_v1_providers_requests__request_id__cancel_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/settings",
+      "update_external_settings_api_v1_providers_settings_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/usage",
+      "get_provider_usage_api_v1_providers_usage_get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "DELETE",
+      "/api/v1/providers/{provider_id}/credential",
+      "delete_credential_api_v1_providers__provider_id__credential_delete",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "PUT",
+      "/api/v1/providers/{provider_id}/credential",
+      "save_credential_api_v1_providers__provider_id__credential_put",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/{provider_id}/diagnose",
+      "diagnose_one_provider_api_v1_providers__provider_id__diagnose_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/providers/{provider_id}/models",
+      "discover_provider_models_api_v1_providers__provider_id__models_get",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "POST",
+      "/api/v1/providers/{provider_id}/test",
+      "test_external_provider_api_v1_providers__provider_id__test_post",
+      "Provider Registry & Live Discovery"
+    ],
+    [
+      "GET",
+      "/api/v1/publishing/calendar.ics",
+      "export_publishing_ics_api_v1_publishing_calendar_ics_get",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "GET",
+      "/api/v1/publishing/posts",
+      "list_publishing_posts_api_v1_publishing_posts_get",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "POST",
+      "/api/v1/publishing/posts",
+      "create_publishing_post_api_v1_publishing_posts_post",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "DELETE",
+      "/api/v1/publishing/posts/{post_id}",
+      "delete_publishing_post_api_v1_publishing_posts__post_id__delete",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "PATCH",
+      "/api/v1/publishing/posts/{post_id}",
+      "update_publishing_post_api_v1_publishing_posts__post_id__patch",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "POST",
+      "/api/v1/publishing/posts/{post_id}/publish",
+      "publish_post_live_api_v1_publishing_posts__post_id__publish_post",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "GET",
+      "/api/v1/publishing/providers",
+      "list_social_providers_api_v1_publishing_providers_get",
+      "Social Publishing & Calendar"
+    ],
+    [
+      "GET",
+      "/api/v1/ready",
+      "readiness_probe_api_v1_ready_get",
+      "Health & Diagnostics"
+    ],
+    [
+      "GET",
+      "/api/v1/reviews/",
+      "list_reviews_api_v1_reviews__get",
+      "Review & Approvals"
+    ],
+    [
+      "POST",
+      "/api/v1/reviews/",
+      "create_review_api_v1_reviews__post",
+      "Review & Approvals"
+    ],
+    [
+      "POST",
+      "/api/v1/reviews/{review_id}/comments",
+      "add_review_comment_api_v1_reviews__review_id__comments_post",
+      "Review & Approvals"
+    ],
+    [
+      "POST",
+      "/api/v1/reviews/{review_id}/decide",
+      "submit_review_decision_api_v1_reviews__review_id__decide_post",
+      "Review & Approvals"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/",
+      "list_scenes_api_v1_scenes__get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/",
+      "create_scene_api_v1_scenes__post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/animations/presets",
+      "list_animation_presets_api_v1_scenes_animations_presets_get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/exports/{export_id}/download",
+      "download_scene_export_api_v1_scenes_exports__export_id__download_get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/import-svg",
+      "import_svg_scene_endpoint_api_v1_scenes_import_svg_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/palette-harmony",
+      "palette_harmony_endpoint_api_v1_scenes_palette_harmony_get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/templates",
+      "list_scene_templates_api_v1_scenes_templates_get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/trace-image",
+      "trace_raster_scene_endpoint_api_v1_scenes_trace_image_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "DELETE",
+      "/api/v1/scenes/{scene_id}",
+      "delete_scene_api_v1_scenes__scene_id__delete",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/{scene_id}",
+      "get_scene_api_v1_scenes__scene_id__get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "PUT",
+      "/api/v1/scenes/{scene_id}",
+      "update_scene_api_v1_scenes__scene_id__put",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/animate-export",
+      "export_animated_scene_endpoint_api_v1_scenes__scene_id__animate_export_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/animate-preset",
+      "apply_scene_animation_preset_api_v1_scenes__scene_id__animate_preset_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/duplicate",
+      "duplicate_scene_endpoint_api_v1_scenes__scene_id__duplicate_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/export",
+      "export_scene_artifacts_api_v1_scenes__scene_id__export_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/fix-quality",
+      "fix_scene_quality_endpoint_api_v1_scenes__scene_id__fix_quality_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/ops",
+      "scene_layer_ops_endpoint_api_v1_scenes__scene_id__ops_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/reflow",
+      "reflow_scene_endpoint_api_v1_scenes__scene_id__reflow_post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "POST",
+      "/api/v1/scenes/{scene_id}/restore/{version_no}",
+      "restore_scene_revision_api_v1_scenes__scene_id__restore__version_no__post",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/scenes/{scene_id}/revisions",
+      "list_scene_revisions_api_v1_scenes__scene_id__revisions_get",
+      "SceneGraph Studio & Rendering"
+    ],
+    [
+      "GET",
+      "/api/v1/stock",
+      "list_stock_catalog_api_v1_stock_get",
+      "Clean-Room Stock Media Library"
+    ],
+    [
+      "POST",
+      "/api/v1/stock/{stock_id}/import",
+      "import_stock_to_workspace_api_v1_stock__stock_id__import_post",
+      "Clean-Room Stock Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/stock/{stock_id}/preview",
+      "preview_stock_asset_api_v1_stock__stock_id__preview_get",
+      "Clean-Room Stock Media Library"
+    ],
+    [
+      "GET",
+      "/api/v1/usage/analytics",
+      "get_creator_analytics_api_v1_usage_analytics_get",
+      "Usage Metering"
+    ],
+    [
+      "GET",
+      "/api/v1/usage/analytics/export",
+      "export_creator_analytics_csv_api_v1_usage_analytics_export_get",
+      "Usage Metering"
+    ],
+    [
+      "GET",
+      "/api/v1/usage/summary",
+      "get_usage_summary_api_v1_usage_summary_get",
+      "Usage Metering"
+    ],
+    [
+      "GET",
+      "/api/v1/video-gen/jobs",
+      "list_jobs_api_v1_video_gen_jobs_get",
+      "AI Video Generation Infrastructure"
+    ],
+    [
+      "POST",
+      "/api/v1/video-gen/jobs",
+      "create_job_api_v1_video_gen_jobs_post",
+      "AI Video Generation Infrastructure"
+    ],
+    [
+      "POST",
+      "/api/v1/video-gen/jobs/{job_id}/cancel",
+      "cancel_job_api_v1_video_gen_jobs__job_id__cancel_post",
+      "AI Video Generation Infrastructure"
+    ],
+    [
+      "GET",
+      "/api/v1/video-gen/providers/status",
+      "video_gen_status_api_v1_video_gen_providers_status_get",
+      "AI Video Generation Infrastructure"
+    ],
+    [
+      "GET",
+      "/api/v1/workflows/",
+      "list_workflows_api_v1_workflows__get",
+      "Creative Production Workflow DAG"
+    ],
+    [
+      "GET",
+      "/api/v1/workflows/dag-definition",
+      "get_dag_definition_api_v1_workflows_dag_definition_get",
+      "Creative Production Workflow DAG"
+    ],
+    [
+      "POST",
+      "/api/v1/workflows/execute",
+      "execute_workflow_api_v1_workflows_execute_post",
+      "Creative Production Workflow DAG"
+    ],
+    [
+      "POST",
+      "/api/v1/workflows/{workflow_id}/cancel",
+      "cancel_workflow_api_v1_workflows__workflow_id__cancel_post",
+      "Creative Production Workflow DAG"
+    ],
+    [
+      "POST",
+      "/api/v1/workflows/{workflow_id}/retry",
+      "retry_workflow_api_v1_workflows__workflow_id__retry_post",
+      "Creative Production Workflow DAG"
+    ],
+    [
+      "GET",
+      "/api/v1/workspaces/",
+      "list_workspaces_api_v1_workspaces__get",
+      "Workspaces & RBAC"
+    ],
+    [
+      "POST",
+      "/api/v1/workspaces/",
+      "create_workspace_api_v1_workspaces__post",
+      "Workspaces & RBAC"
+    ],
+    [
+      "GET",
+      "/api/v1/workspaces/{workspace_id}",
+      "get_workspace_api_v1_workspaces__workspace_id__get",
+      "Workspaces & RBAC"
+    ],
+    [
+      "GET",
+      "/api/v1/workspaces/{workspace_id}/members",
+      "list_workspace_members_api_v1_workspaces__workspace_id__members_get",
+      "Workspaces & RBAC"
+    ],
+    [
+      "POST",
+      "/api/v1/workspaces/{workspace_id}/members",
+      "add_workspace_member_api_v1_workspaces__workspace_id__members_post",
+      "Workspaces & RBAC"
+    ],
+    [
+      "GET",
+      "/api/v1/workspaces/{workspace_id}/settings",
+      "get_workspace_settings_api_v1_workspaces__workspace_id__settings_get",
+      "Workspaces & RBAC"
+    ],
+    [
+      "PUT",
+      "/api/v1/workspaces/{workspace_id}/settings",
+      "update_workspace_settings_api_v1_workspaces__workspace_id__settings_put",
+      "Workspaces & RBAC"
+    ],
+    [
+      "GET",
+      "/api/v1/writing/",
+      "list_copy_documents_api_v1_writing__get",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/assistant",
+      "creative_assistant_endpoint_api_v1_writing_assistant_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/brand-voice",
+      "generate_brand_voice_endpoint_api_v1_writing_brand_voice_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/brief",
+      "generate_brief_endpoint_api_v1_writing_brief_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/export-docx",
+      "export_markdown_to_docx_endpoint_api_v1_writing_export_docx_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/generate",
+      "generate_copy_api_v1_writing_generate_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "PUT",
+      "/api/v1/writing/providers/config",
+      "configure_ai_providers_api_v1_writing_providers_config_put",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "GET",
+      "/api/v1/writing/providers/status",
+      "ai_provider_status_api_v1_writing_providers_status_get",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/providers/test",
+      "test_ai_provider_api_v1_writing_providers_test_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "POST",
+      "/api/v1/writing/stream",
+      "stream_copy_endpoint_api_v1_writing_stream_post",
+      "Writing Studio & AI Providers"
+    ],
+    [
+      "PATCH",
+      "/api/v1/writing/{copy_id}",
+      "update_copy_document_api_v1_writing__copy_id__patch",
+      "Writing Studio & AI Providers"
+    ]
+  ],
+  "sdk_methods": [
+    "setAccessToken",
+    "getAccessToken",
+    "fetchBinary",
+    "getHealth",
+    "login",
+    "register",
+    "me",
+    "logout",
+    "listWorkspaces",
+    "getWorkspaceSettings",
+    "updateWorkspaceSettings",
+    "listWorkspaceMembers",
+    "addWorkspaceMember",
+    "listProjects",
+    "createProject",
+    "updateProject",
+    "deleteProject",
+    "duplicateProject",
+    "archiveProject",
+    "restoreProject",
+    "updateProjectSettings",
+    "exportProjectBundle",
+    "importProjectBundle",
+    "listBrands",
+    "createBrand",
+    "createBrandVersion",
+    "validateBrandContent",
+    "listSceneTemplates",
+    "listScenes",
+    "createScene",
+    "getScene",
+    "updateScene",
+    "listSceneRevisions",
+    "restoreSceneRevision",
+    "reflowScene",
+    "exportScene",
+    "getPaletteHarmony",
+    "importSvgScene",
+    "traceRasterScene",
+    "deleteScene",
+    "getAiProviderStatus",
+    "listCopyDocs",
+    "generateCopy",
+    "updateCopyDoc",
+    "streamCopy",
+    "listCampaigns",
+    "createCampaign",
+    "exportCampaignZip",
+    "listMedia",
+    "uploadCreativeAsset",
+    "uploadVideo",
+    "deleteMediaAsset",
+    "processAudioWav",
+    "mixAudioWav",
+    "listLocalTtsVoices",
+    "synthesizeLocalTts",
+    "transcribeAudioMedia",
+    "extractAudioWav",
+    "listReviews",
+    "createReview",
+    "addReviewComment",
+    "decideReview",
+    "duplicateScene",
+    "fixSceneQuality",
+    "applySceneOp",
+    "getAudioWaveform",
+    "composeVideoTimeline",
+    "listWorkflows",
+    "executeWorkflow",
+    "retryWorkflow",
+    "cancelWorkflow",
+    "getWorkflowDagDefinition",
+    "listBatches",
+    "executeBatch",
+    "retryBatchItem",
+    "configureAiProviders",
+    "testAiProvider",
+    "generateCreativeBrief",
+    "generateBrandVoice",
+    "listImageAssets",
+    "uploadImageAsset",
+    "processImageAsset",
+    "insertImageToScene",
+    "listAnimationPresets",
+    "applyAnimationPreset",
+    "exportAnimatedScene",
+    "inspectVideoScenes",
+    "batchExportClips",
+    "startClippingAnalyze",
+    "getClippingJobStatus",
+    "getClippingTranscript",
+    "updateTranscriptSegment",
+    "getClipCandidates",
+    "updateClipCandidate",
+    "approveClipCandidate",
+    "rejectClipCandidate",
+    "getVideoGenStatus",
+    "listVideoGenJobs",
+    "submitVideoGenJob",
+    "cancelVideoGenJob",
+    "getCreatorAnalytics",
+    "listSocialProviders",
+    "listPublishingPosts",
+    "createPublishingPost",
+    "updatePublishingPost",
+    "deletePublishingPost",
+    "publishPostLive",
+    "askAssistant",
+    "listStockMedia",
+    "getStockPreviewUrl",
+    "importStockMedia",
+    "listFonts",
+    "listInstalledFonts",
+    "getFontFileUrl",
+    "getFontLicense",
+    "downloadFont",
+    "removeFont",
+    "lookupFontFromGitHub",
+    "exportFontManifest",
+    "getFontPreferences",
+    "saveFontPreferences",
+    "listExternalProviders",
+    "updateExternalProviderSettings",
+    "saveExternalCredential",
+    "deleteExternalCredential",
+    "testExternalProvider",
+    "discoverProviderModels",
+    "generateLiveAI",
+    "cancelProviderRequest",
+    "runProviderDiagnostics",
+    "getProviderUsage",
+    "searchGoogleFontsLive",
+    "listElevenLabsVoices",
+    "synthesizeElevenLabsTts",
+    "searchExternalAssets",
+    "trackUnsplashDownload",
+    "importExternalAsset",
+    "getSdkMetadata"
+  ]
+}

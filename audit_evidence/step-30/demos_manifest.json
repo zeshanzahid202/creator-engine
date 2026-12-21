@@ -1,0 +1,18 @@
+{
+  "demo_a": {
+    "campaign_id": "7118a748-38f3-40bf-acf0-6de1c065fc22",
+    "deliverables": 2,
+    "zip_sha256": "f5f3eada4e9218c1e2726cb39ade4a6bb4b96c13bcb6f9d9cd3b5110fb666ed1",
+    "review_decision": "approved"
+  },
+  "demo_b": {
+    "image_sha256": "510c24d66a7d3bc1555fb55e31ad97720a5d47bac2cde466a9e66598d1535fc5",
+    "audio_wav_sha256": "14d39c0c632a64ef80bbb8c8d9de0585542082024fbc7cedb127e69f98e18f33",
+    "animation_webm_sha256": "e22673118f15283e12692c9632ba996348c1f9144acd7b9c2a0ed1ace8f214fb"
+  },
+  "demo_c": {
+    "openapi_operations": 225,
+    "headless_png_sha256": "11d757b489903fe5a5dd52e21298c5bd2bcbd79a9979c59c385aa0354a92a9c8",
+    "cli_webhook_verify_exit": 0
+  }
+}

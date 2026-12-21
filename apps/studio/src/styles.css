@@ -124,6 +124,7 @@ textarea {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-x: clip;
 }
 
 .ce-topbar {

@@ -99,6 +99,43 @@ export class CreatorEngineClient {
     return (await res.json()) as Record<string, unknown>;
   }
 
+  async getModuleManifest(): Promise<{ version: string; modules: Array<Record<string, unknown>> }> {
+    const res = await fetch(`${this.baseUrl}/modules/manifest`);
+    if (!res.ok) {
+      throw new CreatorEngineApiError(`Module manifest request failed (HTTP ${res.status})`, res.status);
+    }
+    return (await res.json()) as { version: string; modules: Array<Record<string, unknown>> };
+  }
+
+  listJobs(workspaceId: string, projectId?: string) {
+    const qs = new URLSearchParams({ workspace_id: workspaceId });
+    if (projectId) qs.set("project_id", projectId);
+    return this.request<Array<Record<string, unknown>>>(`/jobs/?${qs.toString()}`);
+  }
+
+  getJob(jobId: string) {
+    return this.request<Record<string, unknown>>(`/jobs/${encodeURIComponent(jobId)}`);
+  }
+
+  cancelJob(jobId: string) {
+    return this.request<{ job_id: string; status: string }>(`/jobs/${encodeURIComponent(jobId)}/cancel`, {
+      method: "POST",
+    });
+  }
+
+  retryJob(jobId: string) {
+    return this.request<Record<string, unknown>>(`/jobs/${encodeURIComponent(jobId)}/retry`, {
+      method: "POST",
+    });
+  }
+
+  recoverStaleJobs(workspaceId: string) {
+    return this.request<{ recovered_count: number; job_ids: string[] }>(
+      `/jobs/recover-stale?workspace_id=${encodeURIComponent(workspaceId)}`,
+      { method: "POST" }
+    );
+  }
+
   // Auth
   login(email: string, password: string) {
     return this.request<{ access_token: string; user_id: string; email: string }>("/auth/login", {
@@ -467,10 +504,64 @@ export class CreatorEngineClient {
     });
   }
 
-  deleteMediaAsset(assetId: string) {
-    return this.request<{ status?: string; deleted_id?: string }>(`/media/${encodeURIComponent(assetId)}`, {
-      method: "DELETE",
-    });
+  deleteMediaAsset(assetId: string, force = false) {
+    return this.request<{ status?: string; deleted_id?: string }>(
+      `/media/${encodeURIComponent(assetId)}?force=${force ? "true" : "false"}`,
+      { method: "DELETE" }
+    );
+  }
+
+  // Starter Packs (Step 23)
+  listStarterPacks() {
+    return this.request<
+      Array<{
+        pack_id: string;
+        name: string;
+        description: string;
+        license: string;
+        installed: boolean;
+        verified: boolean;
+        disk_bytes: number;
+        items: Array<{
+          item_id: string;
+          title: string;
+          kind: string;
+          mime_type: string;
+          file_name: string;
+          duration_seconds?: number;
+          license: string;
+          file_size_bytes?: number;
+          sha256?: string;
+        }>;
+      }>
+    >("/stock/packs");
+  }
+
+  installStarterPack(packId: string) {
+    return this.request<{ pack_id: string; installed: boolean; verified: boolean; disk_bytes: number }>(
+      `/stock/packs/${encodeURIComponent(packId)}/install`,
+      { method: "POST" }
+    );
+  }
+
+  verifyStarterPack(packId: string) {
+    return this.request<{ pack_id: string; installed: boolean; verified: boolean; errors: string[] }>(
+      `/stock/packs/${encodeURIComponent(packId)}/verify`
+    );
+  }
+
+  removeStarterPack(packId: string) {
+    return this.request<{ pack_id: string; installed: boolean; removed: boolean }>(
+      `/stock/packs/${encodeURIComponent(packId)}`,
+      { method: "DELETE" }
+    );
+  }
+
+  importStarterPackItem(packId: string, itemId: string, workspaceId: string, projectId?: string) {
+    return this.request<{ id: string; file_name: string; mime_type: string }>(
+      `/stock/packs/${encodeURIComponent(packId)}/items/${encodeURIComponent(itemId)}/import`,
+      { method: "POST", body: JSON.stringify({ workspace_id: workspaceId, project_id: projectId }) }
+    );
   }
 
   processAudioWav(payload: Record<string, unknown>) {
@@ -653,6 +744,61 @@ export class CreatorEngineClient {
     );
   }
 
+  listWorkflowRecipes() {
+    return this.request<Array<{ recipe_id: string; name: string; description: string; campaign_name: string; offer: string; aspect_ratio: string }>>(
+      "/workflows/recipes"
+    );
+  }
+
+  validateWorkflowDag(payload: { nodes: Array<{ id: string; type: string; label?: string; config?: Record<string, unknown> }>; edges: Array<{ source: string; target: string }> }) {
+    return this.request<{ valid: boolean; errors: string[]; topological_order: string[]; node_count: number; edge_count: number }>(
+      "/workflows/validate-dag",
+      { method: "POST", body: JSON.stringify(payload) }
+    );
+  }
+
+  previewBatchCsv(csvText: string, namingPattern = "{batch}_{index}_{slug}_{aspect}") {
+    return this.request<{ valid: boolean; total_rows: number; errors: string[]; preview_rows: Array<{ row_index: number; slug: string; aspect_ratio: string; output_name: string }>; concurrency_limit: number; memory_budget_mb: number }>(
+      "/batch/preview-csv",
+      { method: "POST", body: JSON.stringify({ csv_text: csvText, naming_pattern: namingPattern }) }
+    );
+  }
+
+  cancelBatchJob(batchId: string) {
+    return this.request<{ id: string; status: string }>(
+      `/batch/${encodeURIComponent(batchId)}/cancel`,
+      { method: "POST" }
+    );
+  }
+
+  // Developer Platform: Webhooks, Extensions & OpenAPI Coverage (Step 27)
+  listWebhooks(workspaceId: string) {
+    return this.request<Array<{ id: string; url: string; events: string[]; secret_prefix: string }>>(
+      `/developer/webhooks?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  registerWebhook(workspaceId: string, url: string, events?: string[]) {
+    return this.request<{ id: string; url: string; secret_prefix: string; signing_secret_once: string }>(
+      "/developer/webhooks",
+      { method: "POST", body: JSON.stringify({ workspace_id: workspaceId, url, events }) }
+    );
+  }
+
+  revokeWebhook(hookId: string) {
+    return this.request<{ id: string; revoked: boolean }>(
+      `/developer/webhooks/${encodeURIComponent(hookId)}`,
+      { method: "DELETE" }
+    );
+  }
+
+  validateExtensionManifest(manifest: Record<string, unknown>) {
+    return this.request<{ valid: boolean; errors: string[]; allowed_capabilities: string[] }>(
+      "/developer/extensions/validate",
+      { method: "POST", body: JSON.stringify(manifest) }
+    );
+  }
+
   listBatches(workspaceId: string) {
     return this.request<Array<{ id: string; name: string; status: string; total_items: number; succeeded_items: number; failed_items: number; zip_download_url?: string; items: Array<Record<string, unknown>>; created_at: string }>>(
       `/batch/?workspace_id=${encodeURIComponent(workspaceId)}`
@@ -720,6 +866,25 @@ export class CreatorEngineClient {
       method: "POST",
       body: fd,
     });
+  }
+
+  getWorkspaceGenome(workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/intelligence/genome?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
+  }
+
+  synthesizeWorkspaceGenome(workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/intelligence/genome/synthesize`,
+      { method: "POST", body: JSON.stringify({ workspace_id: workspaceId }) }
+    );
+  }
+
+  getImageMetadata(assetId: string) {
+    return this.request<{ width: number; height: number; channels: number; has_alpha: boolean; aspect_label: string; mean_luminance: number; mean_rgb: number[] }>(
+      `/images/${encodeURIComponent(assetId)}/metadata`
+    );
   }
 
   processImageAsset(assetId: string, payload: Record<string, unknown>) {
@@ -1047,6 +1212,12 @@ export class CreatorEngineClient {
       method: "POST",
       body: JSON.stringify({ workspace_id: workspaceId, project_id: projectId || undefined }),
     });
+  }
+
+  getLibraryLicenseManifest(workspaceId: string) {
+    return this.request<Record<string, unknown>>(
+      `/library/license-manifest?workspace_id=${encodeURIComponent(workspaceId)}`
+    );
   }
 
   // Curated Offline Google Fonts Library (On-Demand + Preserved Licenses)

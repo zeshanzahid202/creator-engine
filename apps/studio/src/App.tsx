@@ -123,6 +123,21 @@ const API_BASE =
 
 const TOKEN_STORAGE_KEY = "ce_studio_access_token";
 
+const VALID_STUDIO_TABS: readonly StudioTab[] = [
+  "overview", "design", "images", "video", "video-gen", "audio", "writing",
+  "animation", "brands", "campaigns", "assets", "clipping", "publishing",
+  "analytics", "workflows", "reviews", "integrations",
+];
+
+function parseHashStudioTab(): StudioTab | null {
+  if (typeof window === "undefined") return null;
+  const m = window.location.hash.match(/^#\/studio\/([a-z-]+)$/i);
+  if (m && VALID_STUDIO_TABS.includes(m[1] as StudioTab)) {
+    return m[1] as StudioTab;
+  }
+  return null;
+}
+
 export function App(): React.ReactElement {
   const client = useMemo(() => new CreatorEngineClient({ baseUrl: API_BASE }), []);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
@@ -147,7 +162,17 @@ export function App(): React.ReactElement {
   const [fullName, setFullName] = useState("");
   const [userEmail, setUserEmail] = useState("");
 
-  const [tab, setTab] = useState<StudioTab>("overview");
+  const [tab, setTab] = useState<StudioTab>(() => {
+    const fromHash = parseHashStudioTab();
+    if (fromHash) return fromHash;
+    try {
+      const saved = localStorage.getItem("ce_last_studio_tab") as StudioTab | null;
+      if (saved && VALID_STUDIO_TABS.includes(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return "overview";
+  });
   const [notice, setNotice] = useState<{ msg: string; isError: boolean } | null>(null);
   const [toasts, setToasts] = useState<Array<{ id: string; msg: string; isError: boolean }>>([]);
 
@@ -193,7 +218,27 @@ export function App(): React.ReactElement {
     setTab(nextTab);
     setNotice(null);
     setMobileMenuOpen(false);
+    try {
+      localStorage.setItem("ce_last_studio_tab", nextTab);
+      if (typeof window !== "undefined") {
+        const nextHash = `#/studio/${nextTab}`;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
+        }
+      }
+    } catch {
+      // ignore
+    }
   };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashStudioTab();
+      if (parsed) setTab(parsed);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const recordExport = (entry: { label: string; format: string; sizeBytes: number; downloadUrl: string }) => {
     setRenderQueue((prev) => [
@@ -768,6 +813,42 @@ export function App(): React.ReactElement {
         </header>
 
         <main className="ce-content">
+          {tab !== "overview" && tab !== "integrations" && tab !== "assets" && !activeProjectId && authVerified && activeWorkspaceId && (
+            <div
+              className="ce-card"
+              style={{
+                padding: "10px 14px",
+                marginBottom: 14,
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                borderColor: "var(--ce-accent)",
+              }}
+            >
+              <span style={{ fontSize: 12.5 }}>
+                <strong>No active project selected.</strong> You can work independently here or create a project inline without leaving this studio.
+              </span>
+              <button
+                type="button"
+                className="ce-btn ce-btn-primary"
+                style={{ padding: "5px 12px", fontSize: 12 }}
+                onClick={async () => {
+                  try {
+                    const res = await client.createProject(activeWorkspaceId, `${tab.toUpperCase()} Studio Project`, "campaign");
+                    await hydrateWorkspaceData(activeWorkspaceId);
+                    setActiveProjectId(res.data.id);
+                    notify(`Created inline project "${res.data.title}".`);
+                  } catch (err) {
+                    notify((err as Error).message, true);
+                  }
+                }}
+              >
+                Create Project Inline
+              </button>
+            </div>
+          )}
           <Suspense fallback={<LoadingSkeletonBlock lines={4} height={180} />}>
 
           {tab === "overview" && (

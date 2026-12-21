@@ -54,7 +54,50 @@ export function BrandStudioPanel({
   const [voiceTone, setVoiceTone] = useState("authoritative");
   const [testHeadline, setTestHeadline] = useState("Guaranteed growth without limits");
   const [validationResult, setValidationResult] = useState<Record<string, unknown> | null>(null);
+  const [genomeSummary, setGenomeSummary] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const handleSynthesizeGenome = async () => {
+    if (!workspaceId) return;
+    setBusy(true);
+    try {
+      const res = await client.synthesizeWorkspaceGenome(workspaceId);
+      setGenomeSummary(res.data);
+      onNotify("Synthesized workspace-local Creative Genome snapshot.");
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportActiveBrandJson = () => {
+    const active = brands.find((b) => b.id === activeBrandId) || brands[0];
+    if (!active) return;
+    downloadTextArtifact(`${active.brand_name.toLowerCase().replace(/\s+/g, "_")}_brand_dna.json`, JSON.stringify(active.dna, null, 2), "application/json");
+    onNotify(`Exported BrandDNA JSON for "${active.brand_name}".`);
+  };
+
+  const handleImportBrandJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as { brandName?: string; deterministicRules?: { palette?: Record<string, string>; lexicalRules?: { restrictedWords?: string[] }; voiceTone?: string } };
+      if (parsed.brandName) setBrandName(parsed.brandName);
+      const pal = parsed.deterministicRules?.palette;
+      if (pal?.primary) setPrimary(pal.primary);
+      if (pal?.accent) setAccent(pal.accent);
+      if (pal?.background) setBgHex(pal.background);
+      if (pal?.text_primary) setTextHex(pal.text_primary);
+      const rw = parsed.deterministicRules?.lexicalRules?.restrictedWords;
+      if (Array.isArray(rw)) setRestrictedCsv(rw.join(", "));
+      if (parsed.deterministicRules?.voiceTone) setVoiceTone(parsed.deterministicRules.voiceTone);
+      onNotify(`Imported BrandDNA tokens from "${file.name}". Click "Save Validated BrandDNA" to persist.`);
+    } catch (err) {
+      onNotify(`Invalid BrandDNA JSON: ${(err as Error).message}`, true);
+    }
+  };
 
   const applyIndustryPreset = (specId: string) => {
     const spec = TWELVE_INDUSTRY_BRANDS.find((b) => b.id === specId);
@@ -184,7 +227,18 @@ export function BrandStudioPanel({
 
         <div style={{ display: "grid", gap: 16 }}>
           <div className="ce-card" style={{ display: "grid", gap: 10 }}>
-            <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Saved Brands ({brands.length})</h2>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Saved Brands ({brands.length})</h2>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} disabled={brands.length === 0} onClick={handleExportActiveBrandJson}>
+                  Export JSON
+                </button>
+                <label className="ce-btn" style={{ padding: "3px 8px", fontSize: 11, cursor: "pointer" }}>
+                  Import JSON
+                  <input type="file" accept=".json,application/json" hidden onChange={handleImportBrandJson} />
+                </label>
+              </div>
+            </div>
             {brands.length === 0 ? (
               <p style={{ color: "var(--ce-muted)", fontSize: 13 }}>No persisted brands yet.</p>
             ) : (
@@ -229,6 +283,24 @@ export function BrandStudioPanel({
               </pre>
             )}
           </div>
+
+          <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Workspace Creative Genome</h2>
+              <button type="button" className="ce-btn" disabled={busy} onClick={handleSynthesizeGenome}>
+                Synthesize Genome
+              </button>
+            </div>
+            {genomeSummary ? (
+              <pre style={{ fontSize: 11, background: "var(--ce-elevated)", padding: 10, borderRadius: 8, overflowX: "auto", margin: 0, maxHeight: 200 }}>
+                {JSON.stringify(genomeSummary, null, 2)}
+              </pre>
+            ) : (
+              <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>
+                Synthesize workspace-local creative recommendations from approved BrandDNA &amp; SceneGraph outputs.
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -262,8 +334,46 @@ export function WritingStudioPanel({
   const [briefOut, setBriefOut] = useState<Record<string, unknown> | null>(null);
   const [editorMarkdown, setEditorMarkdown] = useState("# Launch Narrative\n\n## Core Value\nAutomate every channel with **BrandDNA governance**.\n\n- Zero manual re-formatting\n- Verified PNG / SVG / PDF / WebM outputs");
   const [editorTab, setEditorTab] = useState<"split" | "preview">("split");
+  const [textDir, setTextDir] = useState<"ltr" | "rtl">("ltr");
+  const [findText, setFindText] = useState("");
+  const [replaceText, setReplaceText] = useState("");
+  const [docRevisions, setDocRevisions] = useState<Array<{ id: string; label: string; words: number; text: string }>>(() => {
+    try {
+      const raw = localStorage.getItem(`ce_writing_revisions_${workspaceId}`);
+      return raw ? (JSON.parse(raw) as Array<{ id: string; label: string; words: number; text: string }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [compareRev, setCompareRev] = useState<{ label: string; words: number; text: string } | null>(null);
   const [rightTab, setRightTab] = useState<"docs" | "providers">("docs");
   const [busy, setBusy] = useState(false);
+
+  const wordCount = editorMarkdown.trim() ? editorMarkdown.trim().split(/\s+/).length : 0;
+
+  const saveEditorRevision = () => {
+    const entry = {
+      id: `rev_${Date.now()}`,
+      label: `v${docRevisions.length + 1} (${new Date().toLocaleTimeString()})`,
+      words: wordCount,
+      text: editorMarkdown,
+    };
+    const next = [entry, ...docRevisions].slice(0, 12);
+    setDocRevisions(next);
+    try {
+      localStorage.setItem(`ce_writing_revisions_${workspaceId}`, JSON.stringify(next));
+    } catch {
+      // ignore quota errors
+    }
+    onNotify(`Saved manuscript revision ${entry.label}.`);
+  };
+
+  const handleReplaceAll = () => {
+    if (!findText) return;
+    const count = editorMarkdown.split(findText).length - 1;
+    setEditorMarkdown((prev) => prev.split(findText).join(replaceText));
+    onNotify(`Replaced ${count} occurrence(s) of "${findText}".`);
+  };
 
   const load = async () => {
     try {
@@ -437,20 +547,33 @@ export function WritingStudioPanel({
           <div className="ce-card" style={{ display: "grid", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <strong style={{ fontSize: 13.5 }}>Document Manuscript &amp; Live Render</strong>
-              <div style={{ display: "flex", gap: 4 }}>
+              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
+                <span className="ce-badge ce-mono" style={{ fontSize: 10 }}>{wordCount} words</span>
+                <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setTextDir((d) => (d === "ltr" ? "rtl" : "ltr"))}>
+                  Dir: {textDir.toUpperCase()}
+                </button>
                 <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n\n## Key Section`)}>+ H2</button>
                 <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n**Highlight:** `)}>+ Bold</button>
                 <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setEditorMarkdown((m) => `${m}\n- Action point`)}>+ List</button>
+                <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={saveEditorRevision}>Save Rev</button>
                 <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setEditorTab(editorTab === "split" ? "preview" : "split")}>
                   {editorTab === "split" ? "Preview Only" : "Split View"}
                 </button>
               </div>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <input className="ce-input" style={{ flex: 1, minWidth: 120, padding: "4px 8px", fontSize: 11.5 }} placeholder="Find text..." value={findText} onChange={(e) => setFindText(e.target.value)} />
+              <input className="ce-input" style={{ flex: 1, minWidth: 120, padding: "4px 8px", fontSize: 11.5 }} placeholder="Replace with..." value={replaceText} onChange={(e) => setReplaceText(e.target.value)} />
+              <button type="button" className="ce-btn" style={{ padding: "4px 10px", fontSize: 11 }} disabled={!findText} onClick={handleReplaceAll}>
+                Replace All
+              </button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: editorTab === "split" ? "1fr 1fr" : "1fr", gap: 10 }}>
               {editorTab === "split" && (
                 <textarea
                   className="ce-textarea"
                   rows={16}
+                  dir={textDir}
                   aria-label="Markdown Source Editor"
                   value={editorMarkdown}
                   onChange={(e) => setEditorMarkdown(e.target.value)}
@@ -458,6 +581,7 @@ export function WritingStudioPanel({
               )}
               <div
                 data-testid="markdown-live-preview"
+                dir={textDir}
                 style={{
                   padding: 14,
                   borderRadius: 8,
@@ -472,6 +596,26 @@ export function WritingStudioPanel({
                 dangerouslySetInnerHTML={{ __html: renderSafeMarkdownHtml(editorMarkdown) }}
               />
             </div>
+            {docRevisions.length > 0 && (
+              <div style={{ display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)", fontSize: 11 }}>
+                <strong>Saved Manuscript Revisions ({docRevisions.length})</strong>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {docRevisions.slice(0, 5).map((rev) => (
+                    <button key={rev.id} type="button" className="ce-btn" style={{ padding: "2px 8px", fontSize: 10.5 }} onClick={() => setCompareRev(rev)}>
+                      Compare {rev.label} ({rev.words}w)
+                    </button>
+                  ))}
+                </div>
+                {compareRev && (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span>Comparing <strong>{compareRev.label}</strong> ({compareRev.words} words vs current {wordCount} words, delta {wordCount - compareRev.words >= 0 ? `+${wordCount - compareRev.words}` : wordCount - compareRev.words})</span>
+                    <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={() => { setEditorMarkdown(compareRev.text); setCompareRev(null); }}>
+                      Restore
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="ce-btn" style={{ fontSize: 11.5 }} onClick={() => downloadTextArtifact("creator_document.md", editorMarkdown, "text/markdown")}>
                 Export Document (.MD)
@@ -583,17 +727,60 @@ export function CampaignFactoryPanel({
   onOpenScene: (sceneId: string) => void;
   onNotify: (msg: string, isError?: boolean) => void;
 }): React.ReactElement {
-  const [campaigns, setCampaigns] = useState<Array<{ id: string; name: string; status: string; deliverables: Array<{ id: string; channel: string; aspect_ratio: string; scene_id?: string; quality_score: number; quality_passed: boolean; headline: string }> }>>([]);
+  const [campaigns, setCampaigns] = useState<
+    Array<{
+      id: string;
+      name: string;
+      status: string;
+      channels?: string[];
+      brand_version_id?: string;
+      audience?: string;
+      deliverables: Array<{
+        id: string;
+        channel: string;
+        aspect_ratio: string;
+        safe_zone_preset?: string;
+        scene_id?: string;
+        copy_document_id?: string;
+        quality_score: number;
+        quality_passed: boolean;
+        status?: string;
+        headline: string;
+        caption?: string;
+        cta?: string;
+      }>;
+    }>
+  >([]);
+  const [workflows, setWorkflows] = useState<
+    Array<{
+      id: string;
+      campaign_name: string;
+      status: string;
+      quality_score?: number;
+      output_scene_id?: string;
+      download_url?: string;
+      steps: Array<Record<string, unknown>>;
+    }>
+  >([]);
   const [name, setName] = useState("Maison Autumn Elixir Launch");
   const [offer, setOffer] = useState("Restorative lipid rituals, distilled in glass.");
   const [objective, setObjective] = useState("Ship consistent multi-format campaign assets across all channels");
+  const [audience, setAudience] = useState("B2B Teams & Creators");
+  const [templateId, setTemplateId] = useState("tpl_product_launch");
+  const [cta, setCta] = useState("Explore Now");
   const [channels, setChannels] = useState<string[]>(["instagram_feed", "tiktok", "linkedin"]);
+  const [includeMedia, setIncludeMedia] = useState(false);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     try {
-      const r = await client.listCampaigns(workspaceId);
+      const [r, wf] = await Promise.all([
+        client.listCampaigns(workspaceId),
+        client.listWorkflows(workspaceId),
+      ]);
       setCampaigns(r.data || []);
+      setWorkflows(wf.data || []);
     } catch (e) {
       onNotify((e as Error).message, true);
     }
@@ -619,6 +806,10 @@ export function CampaignFactoryPanel({
         name,
         offer,
         objective,
+        audience,
+        template_id: templateId,
+        cta,
+        generation_mode: "deterministic",
         channels,
       });
       await load();
@@ -630,10 +821,47 @@ export function CampaignFactoryPanel({
     }
   };
 
+  const handleRunPipeline = async () => {
+    setBusy(true);
+    try {
+      const res = await client.executeWorkflow({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        brand_version_id: brandVersionId || undefined,
+        campaign_name: name,
+        offer,
+        objective,
+        audience,
+        cta,
+        template_id: templateId,
+        generation_mode: "deterministic",
+      });
+      await load();
+      onNotify(`11-Stage Pipeline "${res.data.campaign_name}" completed with status: ${res.data.status}.`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRetryPipeline = async (wfId: string) => {
+    setBusy(true);
+    try {
+      const res = await client.retryWorkflow(wfId);
+      await load();
+      onNotify(`Retried pipeline ${wfId.slice(0, 8)} — status: ${res.data.status}.`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleExportZip = async (campaignId: string) => {
     setBusy(true);
     try {
-      const res = await client.exportCampaignZip(campaignId);
+      const res = await client.exportCampaignZip(campaignId, { include_project_media: includeMedia });
       const blob = await client.fetchBinary(res.data.download_url);
       const href = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -659,6 +887,11 @@ export function CampaignFactoryPanel({
       <div style={{ display: "grid", gridTemplateColumns: "minmax(290px, 380px) 1fr", gap: 16, alignItems: "start" }}>
         <form className="ce-card" onSubmit={handleGenerate} style={{ display: "grid", gap: 12 }}>
           <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Campaign Brief</h2>
+          {!brandVersionId && (
+            <div style={{ padding: "8px 10px", borderRadius: 6, background: "rgba(217,119,6,0.12)", border: "1px solid rgba(217,119,6,0.35)", fontSize: 11.5 }}>
+              Warning: No BrandDNA version bound. Deliverables will use deterministic default tokens.
+            </div>
+          )}
           <div>
             <label className="ce-label">Campaign Name</label>
             <input className="ce-input" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -671,6 +904,24 @@ export function CampaignFactoryPanel({
             <label className="ce-label">Objective</label>
             <input className="ce-input" value={objective} onChange={(e) => setObjective(e.target.value)} required />
           </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div>
+              <label className="ce-label">Audience</label>
+              <input className="ce-input" value={audience} onChange={(e) => setAudience(e.target.value)} required />
+            </div>
+            <div>
+              <label className="ce-label">Call to Action</label>
+              <input className="ce-input" value={cta} onChange={(e) => setCta(e.target.value)} required />
+            </div>
+          </div>
+          <div>
+            <label className="ce-label">Base Template</label>
+            <select className="ce-input" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+              <option value="tpl_product_launch">Product Launch (tpl_product_launch)</option>
+              <option value="tpl_editorial_quote">Editorial Quote (tpl_editorial_quote)</option>
+              <option value="tpl_social_promo">Social Promo (tpl_social_promo)</option>
+            </select>
+          </div>
           <div>
             <label className="ce-label">Target Formats &amp; Channels</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -681,46 +932,108 @@ export function CampaignFactoryPanel({
               ))}
             </div>
           </div>
+          <label style={{ fontSize: 11.5, display: "flex", alignItems: "center", gap: 6 }}>
+            <input type="checkbox" checked={includeMedia} onChange={(e) => setIncludeMedia(e.target.checked)} />
+            Include generated project audio/video media in ZIP
+          </label>
+          <div className="ce-mono" style={{ fontSize: 10.5, color: "var(--ce-muted)" }}>
+            Provenance: Deterministic template &amp; BrandDNA engine (no unconfigured cloud AI claimed).
+          </div>
           <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
             Generate Multi-Format Deliverables
           </button>
+          <button className="ce-btn" type="button" disabled={busy} onClick={handleRunPipeline}>
+            Run 11-Stage Orchestration Pipeline
+          </button>
         </form>
 
-        <div className="ce-card" style={{ display: "grid", gap: 12 }}>
-          <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Campaign Wall ({campaigns.length})</h2>
-          <div style={{ display: "grid", gap: 12, maxHeight: 520, overflowY: "auto" }}>
-            {campaigns.map((c) => (
-              <div key={c.id} style={{ padding: 14, borderRadius: 10, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div>
-                    <strong className="ce-serif" style={{ fontSize: 16 }}>{c.name}</strong>
-                    <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
-                      {c.deliverables.length} synchronized channel deliverables · status: {c.status}
-                    </div>
-                  </div>
-                  <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "5px 11px", fontSize: 11.5 }} disabled={busy} onClick={() => handleExportZip(c.id)}>
-                    Export Campaign ZIP
-                  </button>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 8 }}>
-                  {c.deliverables.map((d) => (
-                    <div key={d.id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-surface)", border: "1px solid var(--ce-border)", display: "grid", gap: 6 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
-                        <strong>{d.channel}</strong>
-                        <span className="ce-badge ce-badge-ok">{d.aspect_ratio} · QG {d.quality_score}</span>
+        <div style={{ display: "grid", gap: 16 }}>
+          <div className="ce-card" style={{ display: "grid", gap: 12 }}>
+            <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Campaign Wall ({campaigns.length})</h2>
+            <div style={{ display: "grid", gap: 12, maxHeight: 520, overflowY: "auto" }}>
+              {campaigns.map((c) => (
+                <div key={c.id} style={{ padding: 14, borderRadius: 10, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div>
+                      <strong className="ce-serif" style={{ fontSize: 16 }}>{c.name}</strong>
+                      <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                        {c.deliverables.length} synchronized channel deliverables · status: {c.status} · brand: {c.brand_version_id || "default"}
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>{d.headline}</div>
-                      {d.scene_id && (
-                        <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 11, justifySelf: "start" }} onClick={() => onOpenScene(d.scene_id!)}>
-                          Edit Scene
+                    </div>
+                    <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "5px 11px", fontSize: 11.5 }} disabled={busy} onClick={() => handleExportZip(c.id)}>
+                      Export Campaign ZIP
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 }}>
+                    {c.deliverables.map((d) => (
+                      <div key={d.id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-surface)", border: "1px solid var(--ce-border)", display: "grid", gap: 6 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+                          <strong>{d.channel}</strong>
+                          <span className={`ce-badge ${d.quality_passed ? "ce-badge-ok" : "ce-badge-warn"}`}>
+                            {d.aspect_ratio} · QG {d.quality_score}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--ce-muted)" }}>{d.headline}</div>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                          {d.scene_id && (
+                            <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 11 }} onClick={() => onOpenScene(d.scene_id!)}>
+                              Edit Scene
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="ce-btn"
+                            style={{ padding: "4px 8px", fontSize: 11 }}
+                            onClick={() => setInspectedId(inspectedId === d.id ? null : d.id)}
+                          >
+                            {inspectedId === d.id ? "Hide Inspector" : "Inspect"}
+                          </button>
+                        </div>
+                        {inspectedId === d.id && (
+                          <div className="ce-mono" style={{ fontSize: 10.5, padding: 8, borderRadius: 6, background: "var(--ce-elevated)", display: "grid", gap: 4 }}>
+                            <div><strong>Status:</strong> {d.status || "ready"} · <strong>Safe Zone:</strong> {d.safe_zone_preset || "default"}</div>
+                            {d.caption && <div><strong>Copy:</strong> {d.caption}</div>}
+                            {d.cta && <div><strong>CTA:</strong> {d.cta}</div>}
+                            {d.scene_id && <div><strong>Scene ID:</strong> {d.scene_id.slice(0, 8)}</div>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {workflows.length > 0 && (
+            <div className="ce-card" style={{ display: "grid", gap: 10 }}>
+              <h3 className="ce-serif" style={{ margin: 0, fontSize: 16 }}>11-Stage Orchestration Runs ({workflows.length})</h3>
+              <div style={{ display: "grid", gap: 8 }}>
+                {workflows.slice(0, 5).map((wf) => (
+                  <div key={wf.id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div>
+                      <strong style={{ fontSize: 13 }}>{wf.campaign_name}</strong>
+                      <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                        status: {wf.status} · stages: {wf.steps.length} · QG: {wf.quality_score ?? "n/a"}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {wf.status === "failed" && (
+                        <button type="button" className="ce-btn ce-btn-primary" style={{ padding: "4px 9px", fontSize: 11 }} disabled={busy} onClick={() => handleRetryPipeline(wf.id)}>
+                          Retry Failed Stage
+                        </button>
+                      )}
+                      {wf.output_scene_id && (
+                        <button type="button" className="ce-btn" style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => onOpenScene(wf.output_scene_id!)}>
+                          Open Output Scene
                         </button>
                       )}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -755,8 +1068,74 @@ export function AudioStudioPanel({
   const [audioPreviewUrl, setAudioPreviewUrl] = useState<string>("");
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(3);
+  const [bgAssetId, setBgAssetId] = useState("");
+  const [primaryVol, setPrimaryVol] = useState(1.0);
+  const [bgVol, setBgVol] = useState(0.3);
+  const [ttsText, setTtsText] = useState("Welcome to Creator Engine Audio Studio.");
+  const [ttsVoices, setTtsVoices] = useState<Array<{ name: string; culture: string; gender: string }>>([]);
+  const [ttsVoice, setTtsVoice] = useState("");
+  const [ttsAvailable, setTtsAvailable] = useState<boolean | null>(null);
+  const [audioUndo, setAudioUndo] = useState<Array<{ gainDb: number; highpassHz: number; fadeInSec: number; fadeOutSec: number }>>([]);
+  const [audioRedo, setAudioRedo] = useState<Array<{ gainDb: number; highpassHz: number; fadeInSec: number; fadeOutSec: number }>>([]);
   const [busy, setBusy] = useState(false);
   const [audioDragHover, setAudioDragHover] = useState(false);
+
+  const pushAudioUndo = () => {
+    setAudioUndo((u) => [...u.slice(-19), { gainDb, highpassHz, fadeInSec, fadeOutSec }]);
+    setAudioRedo([]);
+  };
+
+  const handleAudioUndo = () => {
+    if (audioUndo.length === 0) return;
+    const prev = audioUndo[audioUndo.length - 1];
+    setAudioRedo((r) => [...r, { gainDb, highpassHz, fadeInSec, fadeOutSec }]);
+    setAudioUndo((u) => u.slice(0, -1));
+    setGainDb(prev.gainDb);
+    setHighpassHz(prev.highpassHz);
+    setFadeInSec(prev.fadeInSec);
+    setFadeOutSec(prev.fadeOutSec);
+  };
+
+  const handleAudioRedo = () => {
+    if (audioRedo.length === 0) return;
+    const next = audioRedo[audioRedo.length - 1];
+    setAudioUndo((u) => [...u, { gainDb, highpassHz, fadeInSec, fadeOutSec }]);
+    setAudioRedo((r) => r.slice(0, -1));
+    setGainDb(next.gainDb);
+    setHighpassHz(next.highpassHz);
+    setFadeInSec(next.fadeInSec);
+    setFadeOutSec(next.fadeOutSec);
+  };
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    try {
+      const raw = localStorage.getItem(`ce_audio_session_${workspaceId}`);
+      if (raw) {
+        const p = JSON.parse(raw) as { gainDb?: number; highpassHz?: number; fadeInSec?: number; fadeOutSec?: number };
+        if (typeof p.gainDb === "number") setGainDb(p.gainDb);
+        if (typeof p.highpassHz === "number") setHighpassHz(p.highpassHz);
+        if (typeof p.fadeInSec === "number") setFadeInSec(p.fadeInSec);
+        if (typeof p.fadeOutSec === "number") setFadeOutSec(p.fadeOutSec);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    client.listLocalTtsVoices().then((res) => {
+      setTtsAvailable(res.data.available);
+      setTtsVoices(res.data.voices || []);
+      if (res.data.voices?.[0]) setTtsVoice(res.data.voices[0].name);
+    }).catch(() => setTtsAvailable(false));
+  }, [workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    try {
+      localStorage.setItem(`ce_audio_session_${workspaceId}`, JSON.stringify({ gainDb, highpassHz, fadeInSec, fadeOutSec }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [workspaceId, gainDb, highpassHz, fadeInSec, fadeOutSec]);
 
   const uploadDroppedAudio = async (file: File) => {
     if (!file || !workspaceId) return;
@@ -808,17 +1187,61 @@ export function AudioStudioPanel({
         highpass_hz: highpassHz,
         fade_in_sec: fadeInSec,
         fade_out_sec: fadeOutSec,
+        trim_start: trimStart,
+        trim_end: trimEnd > trimStart ? trimEnd : undefined,
         normalize: true,
       });
       const blob = await client.fetchBinary(res.data.download_url);
       if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
       const href = URL.createObjectURL(blob);
       setAudioPreviewUrl(href);
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = res.data.file_name;
-      a.click();
       onNotify(`Processed WAV (${res.data.duration_seconds}s, ${res.data.sample_rate}Hz).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleMixTwoTracks = async () => {
+    if (!selectedAssetId || !bgAssetId) return;
+    setBusy(true);
+    try {
+      const res = await client.mixAudioWav({
+        workspace_id: workspaceId,
+        primary_asset_id: selectedAssetId,
+        background_asset_id: bgAssetId,
+        primary_volume: primaryVol,
+        background_volume: bgVol,
+        save_to_assets: true,
+      });
+      const blob = await client.fetchBinary(res.data.download_url);
+      if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+      setAudioPreviewUrl(URL.createObjectURL(blob));
+      await onRefreshAssets();
+      onNotify(`Mixed 2 tracks to WAV (${res.data.duration_seconds}s, ${res.data.sample_rate}Hz).`);
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLocalTts = async () => {
+    if (!ttsText.trim() || !workspaceId) return;
+    setBusy(true);
+    try {
+      const res = await client.synthesizeLocalTts({
+        workspace_id: workspaceId,
+        project_id: projectId || undefined,
+        text: ttsText.trim(),
+        voice_name: ttsVoice || undefined,
+      });
+      const blob = await client.fetchBinary(res.data.download_url);
+      if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+      setAudioPreviewUrl(URL.createObjectURL(blob));
+      await onRefreshAssets();
+      onNotify(`Synthesized local voiceover WAV (${res.data.duration_seconds}s).`);
     } catch (err) {
       onNotify((err as Error).message, true);
     } finally {
@@ -832,6 +1255,10 @@ export function AudioStudioPanel({
         title="Audio Studio — WaveSurfer Region Mastering & PCM WAV"
         paradigm="5. Audio Studio"
         subtitle="Browser waveform playback, draggable region trims, high-pass noise filtering, and uncompressed WAV export."
+        canUndo={audioUndo.length > 0}
+        canRedo={audioRedo.length > 0}
+        onUndo={handleAudioUndo}
+        onRedo={handleAudioRedo}
         exportLabel="Process & Export WAV"
         onOpenExport={selectedAssetId ? handleAudioProcess : undefined}
       />
@@ -914,6 +1341,8 @@ export function AudioStudioPanel({
               { label: "Podcast Warmth", gain: 2, hp: 75, fi: 0.4, fo: 0.5 },
               { label: "Social Punch", gain: 6, hp: 120, fi: 0.1, fo: 0.2 },
               { label: "Ambient Bed", gain: -6, hp: 60, fi: 0.8, fo: 1.0 },
+              { label: "De-Mud Vocal", gain: 2, hp: 140, fi: 0.2, fo: 0.2 },
+              { label: "Crisp Narration", gain: 3, hp: 90, fi: 0.15, fo: 0.25 },
             ].map((pr) => (
               <button
                 key={pr.label}
@@ -921,6 +1350,7 @@ export function AudioStudioPanel({
                 className="ce-btn"
                 style={{ padding: "4px 9px", fontSize: 11 }}
                 onClick={() => {
+                  pushAudioUndo();
                   setGainDb(pr.gain);
                   setHighpassHz(pr.hp);
                   setFadeInSec(pr.fi);
@@ -935,19 +1365,19 @@ export function AudioStudioPanel({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>
               <label className="ce-label">Gain (dB)</label>
-              <input className="ce-input" type="number" min={-30} max={24} value={gainDb} onChange={(e) => setGainDb(Number(e.target.value))} />
+              <input className="ce-input" type="number" min={-30} max={24} value={gainDb} onChange={(e) => { pushAudioUndo(); setGainDb(Number(e.target.value)); }} />
             </div>
             <div>
               <label className="ce-label">Noise High-Pass (Hz)</label>
-              <input className="ce-input" type="number" min={0} max={1000} value={highpassHz} onChange={(e) => setHighpassHz(Number(e.target.value))} />
+              <input className="ce-input" type="number" min={0} max={1000} value={highpassHz} onChange={(e) => { pushAudioUndo(); setHighpassHz(Number(e.target.value)); }} />
             </div>
             <div>
               <label className="ce-label">Fade-In (s)</label>
-              <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeInSec} onChange={(e) => setFadeInSec(Number(e.target.value))} />
+              <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeInSec} onChange={(e) => { pushAudioUndo(); setFadeInSec(Number(e.target.value)); }} />
             </div>
             <div>
               <label className="ce-label">Fade-Out (s)</label>
-              <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeOutSec} onChange={(e) => setFadeOutSec(Number(e.target.value))} />
+              <input className="ce-input" type="number" step="0.1" min={0} max={15} value={fadeOutSec} onChange={(e) => { pushAudioUndo(); setFadeOutSec(Number(e.target.value)); }} />
             </div>
           </div>
 
@@ -957,6 +1387,47 @@ export function AudioStudioPanel({
             </button>
             <button className="ce-btn ce-btn-primary" type="button" disabled={busy || !selectedAssetId} onClick={handleAudioProcess}>
               Render &amp; Download WAV
+            </button>
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
+            <strong style={{ fontSize: 12.5 }}>2-Track Audio Mix (Primary + Bed)</strong>
+            <select className="ce-select" value={bgAssetId} onChange={(e) => setBgAssetId(e.target.value)}>
+              <option value="">-- Select Background Track --</option>
+              {audioCompatible.map((a) => (
+                <option key={a.id} value={a.id}>{a.file_name}</option>
+              ))}
+            </select>
+            <div className="ce-grid-2">
+              <label className="ce-label">Primary Vol ({primaryVol.toFixed(1)})
+                <input className="ce-input" type="range" min={0} max={2} step={0.1} value={primaryVol} onChange={(e) => setPrimaryVol(Number(e.target.value))} />
+              </label>
+              <label className="ce-label">Bed Vol ({bgVol.toFixed(1)})
+                <input className="ce-input" type="range" min={0} max={2} step={0.1} value={bgVol} onChange={(e) => setBgVol(Number(e.target.value))} />
+              </label>
+            </div>
+            <button className="ce-btn" type="button" disabled={busy || !selectedAssetId || !bgAssetId} onClick={handleMixTwoTracks}>
+              Mix 2 Tracks to WAV
+            </button>
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ fontSize: 12.5 }}>Local Offline Voiceover (SAPI5)</strong>
+              <span className={`ce-badge ${ttsAvailable ? "ce-badge-ok" : "ce-badge-warn"}`} style={{ fontSize: 10 }}>
+                {ttsAvailable ? "Local Ready" : ttsAvailable === false ? "Unavailable" : "Checking"}
+              </span>
+            </div>
+            {ttsVoices.length > 0 && (
+              <select className="ce-select" value={ttsVoice} onChange={(e) => setTtsVoice(e.target.value)}>
+                {ttsVoices.map((v) => (
+                  <option key={v.name} value={v.name}>{v.name} ({v.culture})</option>
+                ))}
+              </select>
+            )}
+            <textarea className="ce-textarea" rows={2} value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
+            <button className="ce-btn" type="button" disabled={busy || !ttsAvailable || !ttsText.trim()} onClick={handleLocalTts}>
+              Synthesize Local Voiceover WAV
             </button>
           </div>
         </div>
@@ -990,11 +1461,82 @@ export function VideoStudioPanel({
   const [videoAudioAssetId, setVideoAudioAssetId] = useState("");
   const [videoContainer, setVideoContainer] = useState("webm");
   const [transitionStyle, setTransitionStyle] = useState("fade");
-  const [timelineClips, setTimelineClips] = useState<TimelineClipItem[]>([]);
+  const [transitionSec, setTransitionSec] = useState(0.5);
+  const [colorPreset, setColorPreset] = useState("none");
+  const [audioVolume, setAudioVolume] = useState(0.85);
+  const [audioMuted, setAudioMuted] = useState(false);
+  const [v1Locked, setV1Locked] = useState(false);
+  const [subtitleSrt, setSubtitleSrt] = useState("1\n00:00:00,000 --> 00:00:02,000\nCreator Engine Master");
+  const [playheadSec, setPlayheadSec] = useState(0);
+  const [timelineZoom, setTimelineZoom] = useState(1);
+  const [timelineClips, setTimelineClips] = useState<TimelineClipItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(`ce_video_timeline_${workspaceId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { clips?: TimelineClipItem[] };
+        return parsed.clips || [];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+  const [timelineUndo, setTimelineUndo] = useState<TimelineClipItem[][]>([]);
+  const [timelineRedo, setTimelineRedo] = useState<TimelineClipItem[][]>([]);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string>("");
   const [videoOutputName, setVideoOutputName] = useState<string>("");
   const [fullscreen, setFullscreen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const mutateClips = (updater: (prev: TimelineClipItem[]) => TimelineClipItem[]) => {
+    if (v1Locked) {
+      onNotify("V1 track is locked. Unlock to edit clips.", true);
+      return;
+    }
+    setTimelineClips((prev) => {
+      setTimelineUndo((u) => [...u.slice(-19), prev]);
+      setTimelineRedo([]);
+      return updater(prev);
+    });
+  };
+
+  const handleTimelineUndo = () => {
+    if (timelineUndo.length === 0) return;
+    const prev = timelineUndo[timelineUndo.length - 1];
+    setTimelineRedo((r) => [...r, timelineClips]);
+    setTimelineUndo((u) => u.slice(0, -1));
+    setTimelineClips(prev);
+  };
+
+  const handleTimelineRedo = () => {
+    if (timelineRedo.length === 0) return;
+    const next = timelineRedo[timelineRedo.length - 1];
+    setTimelineUndo((u) => [...u, timelineClips]);
+    setTimelineRedo((r) => r.slice(0, -1));
+    setTimelineClips(next);
+  };
+
+  const saveTimelineSnapshot = () => {
+    try {
+      localStorage.setItem(
+        `ce_video_timeline_${workspaceId}`,
+        JSON.stringify({
+          clips: timelineClips,
+          aspectRatio: videoAspectRatio,
+          container: videoContainer,
+          transitionStyle,
+          transitionSec,
+          colorPreset,
+          audioAssetId: videoAudioAssetId,
+          audioVolume,
+          subtitleSrt,
+        })
+      );
+      onNotify(`Saved timeline snapshot (${timelineClips.length} clip(s)).`);
+    } catch {
+      onNotify("Could not persist timeline to local storage.", true);
+    }
+  };
 
   useEffect(() => {
     if (initialAssetId) setSelectedAssetId(initialAssetId);
@@ -1012,7 +1554,7 @@ export function VideoStudioPanel({
       end_sec: Math.max(videoTrimStart + 0.5, videoTrimEnd),
       speed: 1.0,
     };
-    setTimelineClips((prev) => [...prev, item]);
+    mutateClips((prev) => [...prev, item]);
     onNotify(`Added "${item.label}" to multi-clip timeline.`);
   };
 
@@ -1038,9 +1580,13 @@ export function VideoStudioPanel({
         aspect_ratio: videoAspectRatio,
         container: videoContainer,
         transition_style: transitionStyle,
+        transition_sec: activeClips.length > 1 ? transitionSec : 0,
+        color_preset: colorPreset,
         overlay_text: videoOverlayText || undefined,
         overlay_image_asset_id: videoOverlayImageAssetId || undefined,
-        audio_asset_id: videoAudioAssetId || undefined,
+        audio_asset_id: !audioMuted && videoAudioAssetId ? videoAudioAssetId : undefined,
+        audio_volume: audioMuted ? 0 : audioVolume,
+        subtitle_srt: subtitleSrt.trim() ? subtitleSrt : undefined,
       });
       const blob = await client.fetchBinary(res.data.download_url);
       if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
@@ -1061,6 +1607,12 @@ export function VideoStudioPanel({
         title="Video Studio — Multi-Clip NLE Timeline & Active Reframe"
         paradigm="3. Video Studio"
         subtitle="Timeline-first multi-track cutting, speed ramps, FFmpeg xfade transitions & royalty-free WebM VP9 export."
+        canUndo={timelineUndo.length > 0}
+        canRedo={timelineRedo.length > 0}
+        onUndo={handleTimelineUndo}
+        onRedo={handleTimelineRedo}
+        zoom={timelineZoom}
+        onZoomChange={setTimelineZoom}
         onFullscreen={videoPreviewUrl ? () => setFullscreen(true) : undefined}
         exportLabel="Render Timeline"
         onOpenExport={!busy && (selectedAssetId || timelineClips.length > 0) ? handleComposeVideo : undefined}
@@ -1099,23 +1651,42 @@ export function VideoStudioPanel({
               <span className="ce-mono" style={{ fontSize: 11.5 }}>
                 V1 SEQUENCE ({timelineClips.length} clip(s) · {computeTimelineDurationSec(timelineClips)}s)
               </span>
-              <div style={{ display: "flex", gap: 6 }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={() => setV1Locked((v) => !v)}>
+                  {v1Locked ? "Unlock V1" : "Lock V1"}
+                </button>
                 <button type="button" className="ce-btn" style={{ padding: "4px 10px", fontSize: 11 }} disabled={!selectedAssetId} onClick={addClipToTimeline}>
                   + Append Clip
                 </button>
+                <button type="button" className="ce-btn" style={{ padding: "4px 8px", fontSize: 10.5 }} onClick={saveTimelineSnapshot}>
+                  Save Timeline
+                </button>
                 {timelineClips.length > 0 && (
-                  <button type="button" className="ce-btn" style={{ padding: "4px 10px", fontSize: 11 }} onClick={() => setTimelineClips([])}>
+                  <button type="button" className="ce-btn" style={{ padding: "4px 10px", fontSize: 11 }} onClick={() => mutateClips(() => [])}>
                     Clear Track
                   </button>
                 )}
               </div>
             </div>
 
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
+              <span className="ce-mono">Playhead: {playheadSec.toFixed(1)}s</span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(5, computeTimelineDurationSec(timelineClips))}
+                step={0.1}
+                value={playheadSec}
+                onChange={(e) => setPlayheadSec(Number(e.target.value))}
+                style={{ flex: 1 }}
+              />
+            </div>
+
             {timelineClips.length === 0 ? (
               <div style={{ fontSize: 11.5, color: "var(--ce-muted)" }}>Track empty — single selected clip uses Trim In/Out directly, or append multiple clips to chain transitions.</div>
             ) : (
               timelineClips.map((c, idx) => (
-                <div key={c.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 11, flexWrap: "wrap", padding: 6, borderRadius: 6, background: "var(--ce-surface)" }}>
+                <div key={c.id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 11, flexWrap: "wrap", padding: 6, borderRadius: 6, background: "var(--ce-surface)", minWidth: Math.round(280 * timelineZoom) }}>
                   <span className="ce-badge ce-badge-cobalt">#{idx + 1}</span>
                   <strong style={{ minWidth: 90 }}>{c.label}</strong>
                   <span className="ce-mono">{c.start_sec}s–{c.end_sec}s</span>
@@ -1124,7 +1695,7 @@ export function VideoStudioPanel({
                     style={{ width: 78, padding: "2px 6px", fontSize: 11 }}
                     value={c.speed}
                     onChange={(e) =>
-                      setTimelineClips((prev) =>
+                      mutateClips((prev) =>
                         prev.map((item) => (item.id === c.id ? { ...item, speed: Number(e.target.value) } : item))
                       )
                     }
@@ -1134,15 +1705,34 @@ export function VideoStudioPanel({
                     <option value={1.5}>1.5x</option>
                     <option value={2}>2.0x</option>
                   </select>
-                  <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={() => setTimelineClips((prev) => splitClipAtPlayhead(prev, c.id, (c.start_sec + c.end_sec) / 2))}>
+                  <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={() => mutateClips((prev) => splitClipAtPlayhead(prev, c.id, (c.start_sec + c.end_sec) / 2))}>
                     Split
                   </button>
-                  <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={() => setTimelineClips((prev) => prev.filter((item) => item.id !== c.id))}>
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ padding: "2px 6px", fontSize: 10 }}
+                    onClick={() => mutateClips((prev) => [...prev, { ...c, id: `clip_${Math.random().toString(36).slice(2, 7)}` }])}
+                  >
+                    Duplicate
+                  </button>
+                  <button type="button" className="ce-btn" style={{ padding: "2px 6px", fontSize: 10 }} onClick={() => mutateClips((prev) => prev.filter((item) => item.id !== c.id))}>
                     Remove
                   </button>
                 </div>
               ))
             )}
+
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", paddingTop: 6, borderTop: "1px solid var(--ce-border)", fontSize: 11 }}>
+              <span className="ce-mono">A1 AUDIO</span>
+              <button type="button" className="ce-btn" style={{ padding: "2px 8px", fontSize: 10.5 }} onClick={() => setAudioMuted((m) => !m)}>
+                {audioMuted ? "Unmute A1" : "Mute A1"}
+              </button>
+              <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                Gain ({audioVolume.toFixed(2)})
+                <input type="range" min={0} max={2} step={0.05} value={audioVolume} onChange={(e) => setAudioVolume(Number(e.target.value))} />
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1175,19 +1765,42 @@ export function VideoStudioPanel({
             </div>
           </div>
 
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <div>
+              <label className="ce-label">FFmpeg xfade Transition</label>
+              <select className="ce-select" value={transitionStyle} onChange={(e) => setTransitionStyle(e.target.value)}>
+                <option value="fade">Crossfade</option>
+                <option value="wipeleft">Wipe Left</option>
+                <option value="wiperight">Wipe Right</option>
+                <option value="wipeup">Wipe Up</option>
+                <option value="slideleft">Slide Left</option>
+                <option value="slideright">Slide Right</option>
+                <option value="circleopen">Circle Open</option>
+                <option value="dissolve">Dissolve</option>
+                <option value="radial">Radial Wipe</option>
+              </select>
+            </div>
+            <div>
+              <label className="ce-label">Transition Duration ({transitionSec.toFixed(1)}s)</label>
+              <input className="ce-input" type="range" min={0} max={2} step={0.1} value={transitionSec} onChange={(e) => setTransitionSec(Number(e.target.value))} />
+            </div>
+          </div>
+
           <div>
-            <label className="ce-label">FFmpeg xfade Transition</label>
-            <select className="ce-select" value={transitionStyle} onChange={(e) => setTransitionStyle(e.target.value)}>
-              <option value="fade">Crossfade</option>
-              <option value="wipeleft">Wipe Left</option>
-              <option value="wiperight">Wipe Right</option>
-              <option value="wipeup">Wipe Up</option>
-              <option value="slideleft">Slide Left</option>
-              <option value="slideright">Slide Right</option>
-              <option value="circleopen">Circle Open</option>
-              <option value="dissolve">Dissolve</option>
-              <option value="radial">Radial Wipe</option>
+            <label className="ce-label">Color / LUT Preset</label>
+            <select className="ce-select" value={colorPreset} onChange={(e) => setColorPreset(e.target.value)}>
+              <option value="none">None (Natural)</option>
+              <option value="cinematic">Cinematic</option>
+              <option value="warm_pop">Warm Pop</option>
+              <option value="cool_tech">Cool Tech</option>
+              <option value="bw_noir">B&amp;W Noir</option>
+              <option value="vibrant">Vibrant</option>
             </select>
+          </div>
+
+          <div>
+            <label className="ce-label">T1 Captions (SRT)</label>
+            <textarea className="ce-textarea ce-mono" rows={3} style={{ fontSize: 11 }} value={subtitleSrt} onChange={(e) => setSubtitleSrt(e.target.value)} />
           </div>
 
           <div>
@@ -1246,22 +1859,38 @@ export function ReviewApprovalPanel({
   workspaceId: string;
   onNotify: (msg: string, isError?: boolean) => void;
 }): React.ReactElement {
-  const [reviews, setReviews] = useState<Array<{ id: string; title: string; token_prefix: string; decision?: string; decided_by_name?: string; comments: Array<{ id: string; author_name: string; body: string }> }>>([]);
+  const [reviews, setReviews] = useState<Array<{ id: string; title: string; scene_id?: string; token_prefix: string; decision?: string; decided_by_name?: string; comments: Array<{ id: string; author_name: string; body: string }> }>>([]);
+  const [members, setMembers] = useState<Array<{ user_id: string; email: string; role: string }>>([]);
+  const [events, setEvents] = useState<Array<{ event_id: number; type: string; actor: string; timestamp: string }>>([]);
   const [title, setTitle] = useState("Q1 Launch Creative Sign-Off");
   const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [anchorText, setAnchorText] = useState<Record<string, string>>({});
+  const [syncStatus, setSyncStatus] = useState<"connected" | "reconnecting">("connected");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     try {
-      const r = await client.listReviews(workspaceId);
+      const [r, m, ev] = await Promise.all([
+        client.listReviews(workspaceId),
+        client.request<Array<{ user_id: string; email: string; role: string }>>(`/workspaces/${encodeURIComponent(workspaceId)}/members`),
+        client.request<Array<{ event_id: number; type: string; actor: string; timestamp: string }>>(`/reviews/events?workspace_id=${encodeURIComponent(workspaceId)}&since_id=0`),
+      ]);
       setReviews(r.data || []);
+      setMembers(m.data || []);
+      setEvents(ev.data || []);
+      setSyncStatus("connected");
     } catch (e) {
+      setSyncStatus("reconnecting");
       onNotify((e as Error).message, true);
     }
   };
 
   useEffect(() => {
-    if (workspaceId) load();
+    if (workspaceId) {
+      void load();
+      const timer = setInterval(() => void load(), 8000);
+      return () => clearInterval(timer);
+    }
   }, [workspaceId]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -1278,21 +1907,54 @@ export function ReviewApprovalPanel({
     }
   };
 
+  const handleExportManifest = async (reviewId: string, reviewTitle: string) => {
+    try {
+      const res = await client.request<Record<string, unknown>>(`/reviews/${encodeURIComponent(reviewId)}/manifest`);
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" });
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `${reviewTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_review_manifest.json`;
+      a.click();
+      URL.revokeObjectURL(href);
+      onNotify("Exported version-bound review audit manifest.");
+    } catch (err) {
+      onNotify((err as Error).message, true);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <WorkspaceHeaderBar
         title="Review & Collaboration Studio — Version-Locked Approvals"
         paradigm="15. Review & Collaboration"
-        subtitle="Audit-first stakeholder reviews bound to SHA-256 token prefixes with threaded comments and final sign-off."
+        subtitle="Audit-first stakeholder reviews bound to SHA-256 token prefixes, coordinate/timecode anchors, stale-approval protection, and workspace roles."
+        extraControls={
+          <span className={`ce-badge ${syncStatus === "connected" ? "ce-badge-ok" : "ce-badge-warn"}`}>
+            {syncStatus === "connected" ? `Live Sync (${events.length} events)` : "Reconnecting..."}
+          </span>
+        }
       />
       <div style={{ display: "grid", gridTemplateColumns: "minmax(280px, 360px) 1fr", gap: 16, alignItems: "start" }}>
-        <form className="ce-card" onSubmit={handleCreate} style={{ display: "grid", gap: 12, alignContent: "start" }}>
-          <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Issue Review Token</h2>
-          <input className="ce-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
-          <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
-            + Create Review Request (Hashed Token)
-          </button>
-        </form>
+        <div style={{ display: "grid", gap: 16 }}>
+          <form className="ce-card" onSubmit={handleCreate} style={{ display: "grid", gap: 12, alignContent: "start" }}>
+            <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Issue Review Token</h2>
+            <input className="ce-input" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <button className="ce-btn ce-btn-primary" type="submit" disabled={busy}>
+              + Create Review Request (Hashed Token)
+            </button>
+          </form>
+
+          <div className="ce-card" style={{ display: "grid", gap: 8 }}>
+            <h3 className="ce-serif" style={{ margin: 0, fontSize: 16 }}>Workspace Members ({members.length})</h3>
+            {members.map((m) => (
+              <div key={m.user_id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: 6, borderRadius: 6, background: "var(--ce-elevated)" }}>
+                <span>{m.email}</span>
+                <span className="ce-badge">{m.role}</span>
+              </div>
+            ))}
+          </div>
+        </div>
 
         <div className="ce-card" style={{ display: "grid", gap: 12, alignContent: "start" }}>
           <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Approval Queue ({reviews.length})</h2>
@@ -1301,11 +1963,16 @@ export function ReviewApprovalPanel({
           )}
           {reviews.map((r) => (
             <div key={r.id} style={{ padding: 12, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <strong>{r.title}</strong>
-                <span className={`ce-badge ${r.decision === "approved" ? "ce-badge-ok" : r.decision ? "ce-badge-warn" : ""}`}>
-                  {r.decision || "pending_review"}
-                </span>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <span className={`ce-badge ${r.decision === "approved" ? "ce-badge-ok" : r.decision ? "ce-badge-warn" : ""}`}>
+                    {r.decision || "pending_review"}
+                  </span>
+                  <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 10.5 }} onClick={() => void handleExportManifest(r.id, r.title)}>
+                    Export Manifest
+                  </button>
+                </div>
               </div>
               <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>Token prefix: {r.token_prefix}</div>
               {r.comments.map((c) => (
@@ -1317,7 +1984,14 @@ export function ReviewApprovalPanel({
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <input
                     className="ce-input"
-                    style={{ flex: "1 1 200px", minWidth: 0 }}
+                    style={{ width: 95 }}
+                    placeholder="x,y / t=s"
+                    value={anchorText[r.id] || ""}
+                    onChange={(e) => setAnchorText((p) => ({ ...p, [r.id]: e.target.value }))}
+                  />
+                  <input
+                    className="ce-input"
+                    style={{ flex: "1 1 180px", minWidth: 0 }}
                     placeholder="Add stakeholder review note..."
                     value={commentText[r.id] || ""}
                     onChange={(e) => setCommentText((p) => ({ ...p, [r.id]: e.target.value }))}
@@ -1325,9 +1999,20 @@ export function ReviewApprovalPanel({
                   <button
                     type="button"
                     className="ce-btn"
-                    onClick={() => client.addReviewComment(r.id, commentText[r.id] || "Approved for campaign rollout.").then(() => load())}
+                    onClick={() => {
+                      const rawAnchor = (anchorText[r.id] || "").trim();
+                      const body = rawAnchor ? `[${rawAnchor}] ${commentText[r.id] || "Reviewed"}` : (commentText[r.id] || "Approved for campaign rollout.");
+                      client.addReviewComment(r.id, body).then(() => load());
+                    }}
                   >
                     Comment
+                  </button>
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    onClick={() => client.decideReview(r.id, "changes_requested").then(() => load())}
+                  >
+                    Request Changes
                   </button>
                   <button
                     type="button"

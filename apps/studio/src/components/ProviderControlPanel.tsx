@@ -345,8 +345,8 @@ export function ProviderControlPanel({
 
   const badgeClass = (status: string) => {
     if (status === "connected" || status === "ready") return "ce-badge ce-badge-ok";
-    if (status === "rate_limited") return "ce-badge ce-badge-warn";
-    if (status === "disabled" || status === "error") return "ce-badge ce-badge-err";
+    if (status === "rate_limited" || status === "quota_exceeded") return "ce-badge ce-badge-warn";
+    if (status === "disabled" || status === "error" || status === "auth_failed") return "ce-badge ce-badge-err";
     return "ce-badge";
   };
 
@@ -363,6 +363,10 @@ export function ProviderControlPanel({
         return "DISABLED";
       case "rate_limited":
         return "RATE LIMITED";
+      case "quota_exceeded":
+        return "QUOTA EXCEEDED";
+      case "auth_failed":
+        return "AUTH FAILED";
       case "error":
         return "ERROR";
       default:
@@ -411,6 +415,12 @@ export function ProviderControlPanel({
           <span className="ce-mono" style={{ color: "var(--ce-muted)" }}>Pexels locked by policy · Ollama optional local</span>
         </div>
       )}
+
+      <div className="ce-card" style={{ padding: "10px 14px", fontSize: 11.5, color: "var(--ce-muted)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+        <span>
+          <strong style={{ color: "var(--ce-text)" }}>Privacy &amp; Cost Consent:</strong> Prompts and assets are never routed to external cloud providers unless you explicitly enter keys and opt in. Free-Only mode fails closed on unknown pricing (PKR 0).
+        </span>
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
         <div className="ce-card" style={{ padding: 14 }}>

@@ -4,7 +4,7 @@
  * with strict confirmation gates for workspace mutations.
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { CreatorEngineClient } from "@creator-engine/sdk";
 
 interface Props {
@@ -54,13 +54,32 @@ export function AssistantDrawer({
   const [busy, setBusy] = useState(false);
   const [useLiveAi, setUseLiveAi] = useState(false);
   const [providerId, setProviderId] = useState("");
-  const [messages, setMessages] = useState<MessageEntry[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: "Ask me to audit BrandDNA/QualityGate, reflow a scene aspect ratio, assemble Campaign Factory deliverables, or draft governed copy. Mutating actions ask for confirmation first.",
-    },
-  ]);
+  const WELCOME_MSG: MessageEntry = {
+    id: "welcome",
+    role: "assistant",
+    text: "Ask me to audit BrandDNA/QualityGate, reflow a scene aspect ratio, assemble Campaign Factory deliverables, or draft governed copy. Mutating actions ask for confirmation first.",
+  };
+  const threadKey = workspaceId ? `ce_copilot_thread_${workspaceId}` : "ce_copilot_thread_default";
+  const [messages, setMessages] = useState<MessageEntry[]>(() => {
+    try {
+      const raw = localStorage.getItem(threadKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as MessageEntry[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [WELCOME_MSG];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(threadKey, JSON.stringify(messages.slice(-30)));
+    } catch {
+      // ignore
+    }
+  }, [messages, threadKey]);
 
   if (!open) return null;
 
@@ -143,9 +162,35 @@ export function AssistantDrawer({
             <div style={{ fontSize: 11, color: "var(--ce-muted)" }}>Rule-Bounded · Confirmed Mutations</div>
           </div>
         </div>
-        <button type="button" className="ce-btn" style={{ padding: "4px 10px" }} onClick={onClose}>
-          Close
-        </button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button
+            type="button"
+            className="ce-btn"
+            style={{ padding: "4px 8px", fontSize: 11 }}
+            onClick={() => {
+              const blob = new Blob([JSON.stringify({ workspaceId, studioContext, messages }, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `copilot-${studioContext || "studio"}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Export
+          </button>
+          <button
+            type="button"
+            className="ce-btn"
+            style={{ padding: "4px 8px", fontSize: 11 }}
+            onClick={() => setMessages([WELCOME_MSG])}
+          >
+            Clear
+          </button>
+          <button type="button" className="ce-btn" style={{ padding: "4px 10px" }} onClick={onClose}>
+            Close
+          </button>
+        </div>
       </div>
 
       <div style={{ display: "grid", gap: 8 }}>

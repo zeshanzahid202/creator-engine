@@ -77,7 +77,29 @@ export function UnifiedAssetLibraryPanel({
   onUseInAudio: (assetId: string) => void;
   onNotify: (msg: string, isError?: boolean) => void;
 }): React.ReactElement {
-  const [sourceScope, setSourceScope] = useState<"unified" | "external" | "vectors" | "motion" | "fonts">("unified");
+  const [sourceScope, setSourceScope] = useState<"unified" | "external" | "vectors" | "motion" | "fonts" | "packs">("unified");
+  const [starterPacks, setStarterPacks] = useState<
+    Array<{
+      pack_id: string;
+      name: string;
+      description: string;
+      license: string;
+      installed: boolean;
+      verified: boolean;
+      disk_bytes: number;
+      items: Array<{
+        item_id: string;
+        title: string;
+        kind: string;
+        mime_type: string;
+        file_name: string;
+        duration_seconds?: number;
+        license: string;
+        file_size_bytes?: number;
+        sha256?: string;
+      }>;
+    }>
+  >([]);
   const [category, setCategory] = useState<UnifiedAssetCategory>("All");
   const [query, setQuery] = useState("");
   const [stockItems, setStockItems] = useState<Array<{ id: string; title: string; kind: string; category: string; mime_type: string; file_name: string; license: string }>>([]);
@@ -103,12 +125,23 @@ export function UnifiedAssetLibraryPanel({
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failedPreviews, setFailedPreviews] = useState<Record<string, boolean>>({});
+  const [inspectedItem, setInspectedItem] = useState<UnifiedEntry | null>(null);
 
   useEffect(() => {
     client.listStockMedia("all").then((r) => setStockItems(r.data || [])).catch(() => {});
     client.listSceneTemplates().then((r) => setTemplates(r.data || [])).catch(() => {});
     client.listAnimationPresets().then((r) => setAnimPresets(r.data || [])).catch(() => {});
+    client.listStarterPacks().then((r) => setStarterPacks(r.data || [])).catch(() => {});
   }, [workspaceId]);
+
+  const reloadStarterPacks = async () => {
+    try {
+      const r = await client.listStarterPacks();
+      setStarterPacks(r.data || []);
+    } catch (e) {
+      onNotify((e as Error).message, true);
+    }
+  };
 
   const toggleFavorite = (id: string) => {
     setFavorites((prev) => {
@@ -361,6 +394,9 @@ export function UnifiedAssetLibraryPanel({
             <button type="button" className={sourceScope === "fonts" ? "ce-btn ce-btn-primary" : "ce-btn"} style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => setSourceScope("fonts")}>
               <Type size={12} /> TypeVault Fonts
             </button>
+            <button type="button" className={sourceScope === "packs" ? "ce-btn ce-btn-primary" : "ce-btn"} style={{ padding: "4px 9px", fontSize: 11 }} onClick={() => setSourceScope("packs")}>
+              <Sparkles size={12} /> Starter Packs
+            </button>
             <span className="ce-badge ce-badge-ok">
               <Check size={11} /> Provenance Preserved
             </span>
@@ -368,7 +404,135 @@ export function UnifiedAssetLibraryPanel({
         }
       />
 
-      {sourceScope === "fonts" ? (
+      {sourceScope === "packs" ? (
+        <div className="ce-card" style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <div>
+              <h2 className="ce-serif" style={{ margin: 0, fontSize: 18 }}>Optional Content-Addressed Starter Packs ({starterPacks.length})</h2>
+              <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                Original clean-room video fixtures &amp; audio stems with SHA-256 verification and explicit CC0 provenance.
+              </div>
+            </div>
+            <button type="button" className="ce-btn" style={{ fontSize: 11.5 }} onClick={() => void reloadStarterPacks()}>
+              Refresh Packs
+            </button>
+          </div>
+          <div style={{ display: "grid", gap: 12 }}>
+            {starterPacks.map((pk) => (
+              <div key={pk.pack_id} style={{ padding: 14, borderRadius: 10, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)", display: "grid", gap: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <div>
+                    <strong className="ce-serif" style={{ fontSize: 15 }}>{pk.name}</strong>
+                    <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                      {pk.license} · disk: {(pk.disk_bytes / 1024).toFixed(1)} KB ·{" "}
+                      <span className={`ce-badge ${pk.installed ? "ce-badge-ok" : ""}`}>
+                        {pk.installed ? (pk.verified ? "Installed & Verified" : "Installed (Unverified)") : "Optional (Not Installed)"}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--ce-muted)", marginTop: 4 }}>{pk.description}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="ce-btn ce-btn-primary"
+                      style={{ padding: "5px 10px", fontSize: 11.5 }}
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        try {
+                          await client.installStarterPack(pk.pack_id);
+                          await reloadStarterPacks();
+                          onNotify(`Installed & verified starter pack "${pk.name}".`);
+                        } catch (e) {
+                          onNotify((e as Error).message, true);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {pk.installed ? "Reinstall / Verify" : "Install Pack"}
+                    </button>
+                    {pk.installed && (
+                      <>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "5px 10px", fontSize: 11.5 }}
+                          disabled={busy}
+                          onClick={async () => {
+                            try {
+                              const v = await client.verifyStarterPack(pk.pack_id);
+                              onNotify(v.data.verified ? `SHA-256 verified for "${pk.name}".` : `Verification issues: ${v.data.errors.join(", ")}`, !v.data.verified);
+                            } catch (e) {
+                              onNotify((e as Error).message, true);
+                            }
+                          }}
+                        >
+                          Verify Checksums
+                        </button>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "5px 10px", fontSize: 11.5 }}
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              await client.removeStarterPack(pk.pack_id);
+                              await reloadStarterPacks();
+                              onNotify(`Removed starter pack "${pk.name}" from disk.`);
+                            } catch (e) {
+                              onNotify((e as Error).message, true);
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 8 }}>
+                  {pk.items.map((it) => (
+                    <div key={it.item_id} style={{ padding: 10, borderRadius: 8, background: "var(--ce-surface)", border: "1px solid var(--ce-border)", display: "grid", gap: 6 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
+                        <strong>{it.title}</strong>
+                        <span className="ce-badge">{it.kind.toUpperCase()}</span>
+                      </div>
+                      <div className="ce-mono" style={{ fontSize: 10.5, color: "var(--ce-muted)" }}>
+                        {it.file_name} {it.duration_seconds ? `· ${it.duration_seconds}s` : ""} {it.sha256 ? `· sha256:${it.sha256.slice(0, 10)}` : ""}
+                      </div>
+                      <button
+                        type="button"
+                        className="ce-btn"
+                        style={{ padding: "4px 8px", fontSize: 11, justifySelf: "start" }}
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          try {
+                            await client.importStarterPackItem(pk.pack_id, it.item_id, workspaceId, projectId || undefined);
+                            await onRefreshAssets();
+                            await reloadStarterPacks();
+                            onNotify(`Imported "${it.title}" into Workspace MediaAssets.`);
+                          } catch (e) {
+                            onNotify((e as Error).message, true);
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Import to Project
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : sourceScope === "fonts" ? (
         <div className="ce-card">
           <FontLibraryPanel
             heading="TypeVault Offline Font Vault (SIL OFL / Apache 2.0 / UFL)"
@@ -578,11 +742,73 @@ export function UnifiedAssetLibraryPanel({
                         <Download size={12} /> Import
                       </button>
                     )}
+
+                    <button
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "5px 8px", fontSize: 11 }}
+                      onClick={() => setInspectedItem(item)}
+                      title="Inspect metadata, provenance, and actions"
+                    >
+                      Inspect
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {inspectedItem && (
+            <div className="ce-card" style={{ padding: 14, display: "grid", gap: 10, borderColor: "var(--ce-accent)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <strong>Asset Inspector — {inspectedItem.title}</strong>
+                <button type="button" className="ce-btn" style={{ padding: "3px 8px", fontSize: 11 }} onClick={() => setInspectedItem(null)}>
+                  Close
+                </button>
+              </div>
+              <div className="ce-mono" style={{ fontSize: 11, color: "var(--ce-muted)" }}>
+                ID: {inspectedItem.id} · Category: {inspectedItem.category} · {inspectedItem.sublabel}
+              </div>
+              <div style={{ fontSize: 12 }}>
+                <strong>License &amp; Provenance:</strong> {inspectedItem.license}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {inspectedItem.previewUrl && (
+                  <a
+                    href={inspectedItem.previewUrl}
+                    download={inspectedItem.title}
+                    className="ce-btn"
+                    style={{ fontSize: 11, padding: "4px 10px" }}
+                  >
+                    <Download size={12} /> Download Preview
+                  </a>
+                )}
+                {inspectedItem.actionKind === "upload" && (
+                  <button
+                    type="button"
+                    className="ce-btn"
+                    style={{ fontSize: 11, padding: "4px 10px", borderColor: "var(--ce-danger)", color: "var(--ce-danger)" }}
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      try {
+                        await client.deleteMediaAsset(inspectedItem.refId, false);
+                        await onRefreshAssets();
+                        setInspectedItem(null);
+                        onNotify(`Deleted "${inspectedItem.title}".`);
+                      } catch (err) {
+                        onNotify((err as Error).message, true);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Delete Asset
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           {filtered.length > visibleItems.length && (
             <div style={{ display: "flex", justifyContent: "center", paddingTop: 6 }}>
               <button

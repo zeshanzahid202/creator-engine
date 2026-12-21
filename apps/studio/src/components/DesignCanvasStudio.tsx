@@ -114,6 +114,7 @@ export function DesignCanvasStudio({
   const [draft, setDraft] = useState<SceneGraphV1 | null>(null);
   const [undoStack, setUndoStack] = useState<SceneGraphV1[]>([]);
   const [redoStack, setRedoStack] = useState<SceneGraphV1[]>([]);
+  const [clipboardLayers, setClipboardLayers] = useState<SceneLayer[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string>("");
   const [selectedLayerIds, setSelectedLayerIds] = useState<string[]>([]);
   const [toolMode, setToolMode] = useState<CanvasToolMode>("select");
@@ -140,6 +141,14 @@ export function DesignCanvasStudio({
   const [harmonyScheme, setHarmonyScheme] = useState<"analogous" | "complementary" | "triadic" | "monochrome">("triadic");
   const [harmonySwatches, setHarmonySwatches] = useState<Array<{ hex: string; best_text: string; contrast_on_dark: number; wcag_aa: boolean }>>([]);
   const [busy, setBusy] = useState(false);
+  const [symbols, setSymbols] = useState<Array<{ id: string; name: string; layer: SceneLayer }>>(() => {
+    try {
+      const raw = localStorage.getItem(`ce_vector_symbols_${workspaceId}`);
+      return raw ? (JSON.parse(raw) as Array<{ id: string; name: string; layer: SceneLayer }>) : [];
+    } catch {
+      return [];
+    }
+  });
   const typography = useTypographyLibrary({ client, onNotify });
   const [fontTick, setFontTick] = useState(0);
 
@@ -633,11 +642,70 @@ export function DesignCanvasStudio({
     }
   };
 
+  const handleCopyLayers = () => {
+    if (!draft) return;
+    const targets = selectedLayerIds.length > 0 ? selectedLayerIds : selectedLayerId ? [selectedLayerId] : [];
+    const copied = draft.layers.filter((l) => targets.includes(l.id));
+    if (copied.length === 0) return;
+    setClipboardLayers(structuredClone(copied));
+    onNotify(`Copied ${copied.length} layer(s) to clipboard.`);
+  };
+
+  const handlePasteLayers = (source?: SceneLayer[]) => {
+    const items = source ?? clipboardLayers;
+    if (!draft || items.length === 0) return;
+    const pastedIds: string[] = [];
+    mutateDraft((scn) => {
+      let maxZ = scn.layers.reduce((m, l) => Math.max(m, l.geometry.zIndex), 0);
+      for (const src of items) {
+        const clone = structuredClone(src);
+        clone.id = `lyr_${Math.random().toString(36).slice(2, 8)}`;
+        clone.geometry.x = Math.round(clone.geometry.x + 24);
+        clone.geometry.y = Math.round(clone.geometry.y + 24);
+        maxZ += 1;
+        clone.geometry.zIndex = maxZ;
+        scn.layers.push(clone);
+        pastedIds.push(clone.id);
+      }
+      return scn;
+    });
+    if (pastedIds.length > 0) {
+      setSelectedLayerId(pastedIds[pastedIds.length - 1]);
+      setSelectedLayerIds(pastedIds);
+      onNotify(`Pasted ${pastedIds.length} layer(s).`);
+    }
+  };
+
+  const handleDuplicateLayers = () => {
+    if (!draft) return;
+    const targets = selectedLayerIds.length > 0 ? selectedLayerIds : selectedLayerId ? [selectedLayerId] : [];
+    const copied = draft.layers.filter((l) => targets.includes(l.id));
+    if (copied.length > 0) handlePasteLayers(copied);
+  };
+
+  const handleDeleteSelectedLayers = () => {
+    if (!draft) return;
+    const targets = new Set(selectedLayerIds.length > 0 ? selectedLayerIds : selectedLayerId ? [selectedLayerId] : []);
+    if (targets.size === 0) return;
+    mutateDraft((scn) => {
+      scn.layers = scn.layers.filter((l) => !targets.has(l.id) || Boolean(l.locked));
+      return scn;
+    });
+    setSelectedLayerId("");
+    setSelectedLayerIds([]);
+    onNotify("Removed selected unlocked layer(s).");
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea") return;
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if ((e.key === "Delete" || e.key === "Backspace") && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        handleDeleteSelectedLayers();
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
       if (k === "z") {
         e.preventDefault();
@@ -648,6 +716,15 @@ export function DesignCanvasStudio({
       } else if (k === "s") {
         e.preventDefault();
         void handleSaveRevision();
+      } else if (k === "c") {
+        e.preventDefault();
+        handleCopyLayers();
+      } else if (k === "v") {
+        e.preventDefault();
+        handlePasteLayers();
+      } else if (k === "d") {
+        e.preventDefault();
+        handleDuplicateLayers();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -847,6 +924,35 @@ export function DesignCanvasStudio({
               <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={() => handleSceneOp("reorder_z", "back")}>To Back</button>
               <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "union")}>Bool Union</button>
               <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "subtract")}>Subtract</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "intersect")}>Intersect</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={selectedLayerIds.length < 2} onClick={() => handleSceneOp("boolean_op", "exclude")}>Exclude</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={handleCopyLayers} title="Ctrl+C">Copy</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={clipboardLayers.length === 0} onClick={() => handlePasteLayers()} title="Ctrl+V">Paste</button>
+              <button className="ce-btn" style={{ padding: "2px 6px", fontSize: 10.5 }} type="button" disabled={!selectedLayerId} onClick={handleDuplicateLayers} title="Ctrl+D">Duplicate</button>
+              <button
+                className="ce-btn"
+                style={{ padding: "2px 6px", fontSize: 10.5 }}
+                type="button"
+                disabled={!selectedLayer}
+                onClick={() => {
+                  if (!selectedLayer) return;
+                  const entry = {
+                    id: `sym_${Math.random().toString(36).slice(2, 7)}`,
+                    name: `${selectedLayer.role}_${selectedLayer.type}`,
+                    layer: structuredClone(selectedLayer),
+                  };
+                  const next = [...symbols.slice(-11), entry];
+                  setSymbols(next);
+                  try {
+                    localStorage.setItem(`ce_vector_symbols_${workspaceId}`, JSON.stringify(next));
+                  } catch {
+                    // ignore storage quota
+                  }
+                  onNotify(`Saved "${entry.name}" as reusable symbol.`);
+                }}
+              >
+                + Symbol
+              </button>
             </div>
 
             <div style={{ display: "grid", gap: 5, maxHeight: 230, overflowY: "auto" }}>
@@ -877,6 +983,26 @@ export function DesignCanvasStudio({
                   );
                 })}
             </div>
+
+            {symbols.length > 0 && (
+              <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
+                <strong style={{ fontSize: 12 }}>Reusable Symbols ({symbols.length})</strong>
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  {symbols.map((sym) => (
+                    <button
+                      key={sym.id}
+                      type="button"
+                      className="ce-btn"
+                      style={{ padding: "3px 8px", fontSize: 10.5 }}
+                      onClick={() => handlePasteLayers([sym.layer])}
+                      title="Insert symbol instance onto canvas"
+                    >
+                      + {sym.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ borderTop: "1px solid var(--ce-border)", paddingTop: 10 }}>
               <strong style={{ fontSize: 12 }}>Creative Asset Drawer ({assets.length}) — Click or Drag to Stage</strong>
@@ -1251,6 +1377,25 @@ export function DesignCanvasStudio({
                   </div>
                 </div>
 
+                <div>
+                  <label className="ce-label">Layer Role</label>
+                  <select
+                    className="ce-select"
+                    value={selectedLayer.role || "decorative"}
+                    onChange={(e) =>
+                      mutateDraft((scn) => {
+                        const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                        if (t) t.role = e.target.value as SceneLayer["role"];
+                        return scn;
+                      })
+                    }
+                  >
+                    {(["background_media", "hero_media", "brand_logo", "kicker", "headline", "subtext", "cta_container", "cta_text", "disclaimer", "surface", "decorative"] as const).map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+
                 {selectedLayer.content && (
                   <div>
                     <label className="ce-label">Text Content</label>
@@ -1542,6 +1687,124 @@ export function DesignCanvasStudio({
                       />
                     </div>
                   </div>
+                  <div>
+                    <label className="ce-label">Stroke Dash</label>
+                    <select
+                      className="ce-select"
+                      value={selectedLayer.style?.strokeDash ? selectedLayer.style.strokeDash.join(",") : ""}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const dash = raw ? raw.split(",").map(Number) : undefined;
+                        mutateDraft((scn) => {
+                          const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                          if (t) t.style = { ...(t.style || {}), strokeDash: dash };
+                          return scn;
+                        });
+                      }}
+                    >
+                      <option value="">Solid</option>
+                      <option value="10,6">Dashed (10, 6)</option>
+                      <option value="3,5">Dotted (3, 5)</option>
+                      <option value="14,5,3,5">Dash-Dot</option>
+                    </select>
+                  </div>
+
+                  {selectedLayer.type === "path" && (
+                    <div style={{ gridColumn: "1 / -1", display: "grid", gap: 6, padding: 8, borderRadius: 8, background: "var(--ce-elevated)", border: "1px solid var(--ce-border)" }}>
+                      <strong style={{ fontSize: 11.5 }}>Vector Path &amp; Cubic Handles (d)</strong>
+                      <textarea
+                        className="ce-textarea ce-mono"
+                        rows={3}
+                        style={{ fontSize: 11 }}
+                        value={selectedLayer.content?.pathData || ""}
+                        onChange={(e) => {
+                          const pd = e.target.value;
+                          mutateDraft((scn) => {
+                            const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                            if (t) t.content = { ...(t.content || {}), pathData: pd };
+                            return scn;
+                          });
+                        }}
+                      />
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "3px 8px", fontSize: 10.5 }}
+                          onClick={() => {
+                            const cur = (selectedLayer.content?.pathData || "").trim();
+                            if (!cur) return;
+                            const next = /[Zz]$/.test(cur) ? cur.replace(/\s*[Zz]$/, "") : `${cur} Z`;
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.content = { ...(t.content || {}), pathData: next };
+                              return scn;
+                            });
+                          }}
+                        >
+                          {/[Zz]$/.test((selectedLayer.content?.pathData || "").trim()) ? "Open Path" : "Close Path (Z)"}
+                        </button>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "3px 8px", fontSize: 10.5 }}
+                          onClick={() => {
+                            const cur = (selectedLayer.content?.pathData || "").trim();
+                            const pts = Array.from(cur.matchAll(/[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/gi)).map((m) => ({
+                              x: Number(m[1]),
+                              y: Number(m[2]),
+                            }));
+                            if (pts.length < 3) return;
+                            const kept = pts.filter((_, i) => i === 0 || i === pts.length - 1 || i % 2 === 0);
+                            const closed = /[Zz]$/.test(cur);
+                            const simplified = kept.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ") + (closed ? " Z" : "");
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.content = { ...(t.content || {}), pathData: simplified };
+                              return scn;
+                            });
+                            onNotify(`Simplified path from ${pts.length} to ${kept.length} anchors.`);
+                          }}
+                        >
+                          Simplify Path
+                        </button>
+                        <button
+                          type="button"
+                          className="ce-btn"
+                          style={{ padding: "3px 8px", fontSize: 10.5 }}
+                          onClick={() => {
+                            const cur = (selectedLayer.content?.pathData || "").trim();
+                            const pts = Array.from(cur.matchAll(/[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/gi)).map((m) => ({
+                              x: Number(m[1]),
+                              y: Number(m[2]),
+                            }));
+                            if (pts.length < 2) return;
+                            const closed = /[Zz]$/.test(cur);
+                            const cmds: string[] = [`M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`];
+                            for (let i = 1; i < pts.length; i += 1) {
+                              const prev = pts[i - 1];
+                              const p = pts[i];
+                              const c1x = prev.x + (p.x - prev.x) * 0.33;
+                              const c1y = prev.y + (p.y - prev.y) * 0.15;
+                              const c2x = prev.x + (p.x - prev.x) * 0.67;
+                              const c2y = p.y - (p.y - prev.y) * 0.15;
+                              cmds.push(`C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+                            }
+                            const next = cmds.join(" ") + (closed ? " Z" : "");
+                            mutateDraft((scn) => {
+                              const t = scn.layers.find((l) => l.id === selectedLayer.id);
+                              if (t) t.content = { ...(t.content || {}), pathData: next };
+                              return scn;
+                            });
+                            onNotify("Converted line segments to cubic Bezier handles (C).");
+                          }}
+                        >
+                          To Cubic (C)
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div>
                     <label className="ce-label">Corner Radius</label>
                     <input

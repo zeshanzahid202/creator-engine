@@ -1,296 +1,434 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, Download, ExternalLink } from "lucide-react";
 import {
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  Film,
-  Layers,
-  Mic,
-  PenTool,
-  Rocket,
-  ShieldCheck,
-  Workflow,
-} from "lucide-react";
+  HONEST_LIMITS,
+  REAL_METRICS,
+  SAMPLE_CAMPAIGN_WALL,
+  SHOWCASE_GROUPS,
+  STUDIO_MODULES,
+  STUDIO_WEB_URL,
+  WORKFLOW_CHECKPOINTS,
+} from "../data/productFacts.js";
 
-const STUDIO_WEB_URL = "http://127.0.0.1:3002/";
+const RAIL_ITEMS_LEFT = [
+  "SCENEGRAPH v1.0",
+  "BRANDDNA v1.0",
+  "QUALITYGATE",
+  "LOCAL SQLITE",
+  "PORTABLE .CEPROJ",
+  "FASTAPI v1",
+  "ELECTRON x64",
+];
+
+const RAIL_ITEMS_RIGHT = [
+  "224 ENDPOINTS",
+  "16 MODULES + LAUNCHER",
+  "TYPESCRIPT SDK",
+  "PYTHON SDK",
+  "WAVESURFER WAV",
+  "FFMPEG TIMELINE",
+  "ZERO FAKE METRICS",
+];
 
 export function Home() {
-  const [activeStudio, setActiveStudio] = useState("design");
-  const [activeBrand, setActiveBrand] = useState("maison");
+  const [activeGroup, setActiveGroup] = useState(0);
+  const stepRefs = useRef([]);
 
-  const brandCampaigns = {
-    maison: {
-      brand: "Maison",
-      sector: "Luxury & Fashion",
-      headline: "Restorative lipid rituals, distilled in glass.",
-      kicker: "EDITION NO. 09 · BOTANICAL ELIXIR",
-      ratio: "1:1 / 4:5 / 9:16 / 16:9",
-      score: "QG 100/100 · Contrast 12.4:1",
-    },
-    forma: {
-      brand: "Forma",
-      sector: "Architecture",
-      headline: "Daylight carved through raw limestone.",
-      kicker: "MONOGRAPH IV · ZURICH PAVILION",
-      ratio: "1:1 / 4:5 / 9:16 / 16:9",
-      score: "QG 100/100 · Contrast 13.2:1",
-    },
-    orbit: {
-      brand: "Orbit",
-      sector: "Technology",
-      headline: "Zero coloration. Pure reference acoustic path.",
-      kicker: "REFERENT-01 · ANODIZED SERIES",
-      ratio: "1:1 / 4:5 / 9:16 / 16:9",
-      score: "QG 100/100 · Contrast 14.1:1",
-    },
-    horizon: {
-      brand: "Horizon",
-      sector: "Travel & Cinema",
-      headline: "Three vessels across winter latitudes.",
-      kicker: "DOCUMENTARY FEATURE · 4K MASTER",
-      ratio: "2.39:1 / 9:16 / 16:9",
-      score: "QG 99/100 · Contrast 13.5:1",
-    },
-  };
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute("data-group-idx"));
+            if (!Number.isNaN(idx)) setActiveGroup(idx);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0.1 }
+    );
+    stepRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
 
-  const studioSpecs = {
-    design: {
-      title: "Interactive Konva Stage & SceneGraph v1.0",
-      detail:
-        "Multi-layer interactive canvas with smart snapping, BrandDNA contrast enforcement, safe-zone reticles, and simultaneous SVG, PNG, JPEG, PDF & ZIP exports.",
-      badges: ["QualityGate v1.0", "Deterministic Reflow", "Konva + SVG"],
-    },
-    video: {
-      title: "Multi-Clip Timeline & Active Reframe Engine",
-      detail:
-        "Trim, split at playhead, tune per-clip speed (0.5x–2.0x), apply FFmpeg xfade transitions, mux audio stems, and render WebM VP9/Opus locally.",
-      badges: ["9 FFmpeg Transitions", "Audio Track Mux", "Local Timeline"],
-    },
-    audio: {
-      title: "WaveSurfer Region Editor & PCM WAV Mastering",
-      detail:
-        "Interactive browser waveform playback, draggable trim regions, microphone voice-over capture, high-pass filtering, and uncompressed WAV export.",
-      badges: ["96-Bin PCM Peaks", "Browser Mic Capture", "Lossless WAV"],
-    },
-    campaign: {
-      title: "One-Click Brand-Governed Campaign Factory",
-      detail:
-        "Turn a single structured creative brief into synchronized multi-format deliverables, compliant Markdown copy, and signed campaign ZIP archives.",
-      badges: ["3–6 Channel Matrix", "CSV Batch Automation", "PKR 0 Deterministic Mode"],
-    },
-  };
-
-  const selectedBrand = brandCampaigns[activeBrand];
+  const currentStage = SHOWCASE_GROUPS[activeGroup] || SHOWCASE_GROUPS[0];
+  const progressPct = ((activeGroup + 1) / SHOWCASE_GROUPS.length) * 100;
 
   return (
-    <div className="space-y-20 pb-20">
-      {/* Editorial Hero Split */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-6 space-y-6 ce-reveal">
-          <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-accent/12 text-pearl-accent dark:text-obsidian-sand border border-pearl-accent/30 dark:border-obsidian-sienna/50">
-              DARKROOM EDITORIAL · v1.1.0-RC.3
-            </span>
-            <span className="px-3 py-1 rounded-md text-xs font-mono font-semibold bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted border border-pearl-border dark:border-obsidian-border">
-              15 Creative Studios + Providers &amp; Vault · Windows Desktop + Web
-            </span>
-          </div>
+    <div className="dw-page">
+      {/* ===== 1. BLACK-GRADIENT STRIKING HERO WITH VERTICAL RAILS ===== */}
+      <section className="dw-hero" aria-label="Creator Engine Hero">
+        <div className="dw-hero-grain" aria-hidden="true" />
 
-          <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-pearl-text dark:text-obsidian-text">
-            Brand-Governed Creative Production. Engineered to Own.
-          </h1>
-
-          <p className="text-base sm:text-lg text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-            Creator Engine unites an interactive SceneGraph canvas, BrandDNA governance, WaveSurfer WAV mastering, multi-clip video timelines, TypeVault offline fonts, and Campaign Factory automation inside one transferable platform.
-          </p>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/download"
-              className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Desktop Software</span>
-            </Link>
-            <a
-              href={STUDIO_WEB_URL}
-              className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface text-pearl-text dark:text-obsidian-text"
-            >
-              <span>Launch Web Workspace</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 pt-2">
-            {[
-              ["SceneGraph v1.0", "Python ↔ TS Parity"],
-              ["BrandDNA v1.0", "WCAG & Lexicon Rules"],
-              ["Local-First", "FastAPI + SQLite + Electron"],
-            ].map(([k, v]) => (
-              <div
-                key={k}
-                className="p-3 rounded-xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface"
-              >
-                <div className="font-bold text-xs sm:text-sm text-pearl-text dark:text-obsidian-text">{k}</div>
-                <div className="text-[11px] text-pearl-muted dark:text-obsidian-muted mt-0.5">{v}</div>
-              </div>
+        {/* Left vertical scrolling rail (UP) */}
+        <div className="dw-rail dw-rail-up" aria-hidden="true">
+          <div className="dw-rail-track">
+            {[...RAIL_ITEMS_LEFT, ...RAIL_ITEMS_LEFT].map((txt, idx) => (
+              <span key={idx}>
+                {txt} <span className="dw-rail-dot">◆</span>
+              </span>
             ))}
           </div>
         </div>
 
-        {/* Interactive Multi-Brand Specimen Showcase */}
-        <div className="lg:col-span-6 rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface shadow-xl space-y-4 ce-reveal ce-stagger-1">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="font-mono text-xs text-pearl-accent dark:text-obsidian-sand">
-              SPECIMEN PROOF · {selectedBrand.kicker}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono bg-obsidian-sienna/15 text-pearl-sienna dark:text-obsidian-sand border border-obsidian-sienna/40">
-              {selectedBrand.score}
-            </span>
+        {/* Center Hero */}
+        <div className="dw-hero-main">
+          <div>
+            <div className="dw-eyebrow-row">
+              <span className="dw-tag dw-tag-accent">Local-First Creative OS</span>
+              <span className="dw-tag">v1.1.0-RC.3 · Unsigned RC</span>
+              <span className="dw-tag">13 Working · 4 Partial · 0 Broken</span>
+            </div>
+
+            <h1 className="dw-hero-h1">
+              <span>CREATOR </span>
+              <br />
+              <span className="dw-outline">EDITORIAL </span>
+              <br />
+              <span>BUILT TO </span>
+              <span className="dw-vermilion">OWN.</span>
+            </h1>
+
+            <p className="dw-hero-lead">
+              A local-first studio uniting Project Launcher and 16 creative modules over FastAPI,
+              SQLite, React, and Electron. Portable <code className="font-mono">.ceproj</code>{" "}
+              bundles, QualityGate governance, TypeScript &amp; Python SDKs — zero mandatory cloud
+              lock-in.
+            </p>
+
+            <div className="dw-cta-row">
+              <Link to="/download" className="dw-btn dw-btn-primary">
+                <Download className="w-4 h-4" />
+                <span>Desktop Package (RC)</span>
+              </Link>
+              <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-dark-ghost">
+                <span>Launch Local Studio</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+
+            <div className="dw-fact-strip">
+              {REAL_METRICS.map((m) => (
+                <div key={m.label}>
+                  <div className="dw-fact-num">{m.value}</div>
+                  <div className="dw-fact-lbl">{m.label}</div>
+                  <div className="dw-fact-sub">{m.detail}</div>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Interactive 4-brand selector */}
-          <div className="flex gap-2 flex-wrap">
-            {Object.entries(brandCampaigns).map(([key, item]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveBrand(key)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                  activeBrand === key
-                    ? "bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text"
-                    : "border border-pearl-border dark:border-obsidian-border bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted"
-                }`}
-              >
-                {item.brand}
-              </button>
+          {/* Arch-shaped hero imagery + REC / timecode */}
+          <div className="dw-arch-col">
+            <div className="dw-arch-shell">
+              <div className="dw-arch-graphic">
+                <svg width="160" height="160" viewBox="0 0 160 160" aria-hidden="true">
+                  <circle cx="80" cy="80" r="68" fill="none" stroke="#3A322A" strokeWidth="1" />
+                  <circle cx="80" cy="80" r="48" fill="none" stroke="#FF4A1F" strokeWidth="1.5" strokeDasharray="6 6" />
+                  <circle cx="80" cy="80" r="18" fill="#FF4A1F" />
+                  <line x1="80" y1="6" x2="80" y2="154" stroke="#3A322A" strokeWidth="1" />
+                  <line x1="6" y1="80" x2="154" y2="80" stroke="#3A322A" strokeWidth="1" />
+                </svg>
+                <div style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, letterSpacing: "0.14em", color: "#E7DCC8", textTransform: "uppercase" }}>
+                  FRAME 00A · SCENEGRAPH + BRANDDNA
+                </div>
+                <div style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 22, fontWeight: 700, color: "#F4EEE3", lineHeight: 1.08 }}>
+                  One Local Graph.<br />Every Output Audited.
+                </div>
+              </div>
+            </div>
+            <div className="dw-arch-foot">
+              <span className="dw-rec">
+                <span className="dw-rec-dot" aria-hidden="true" />
+                REC
+              </span>
+              <span>00:00:24:12 · 24FPS</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right vertical scrolling rail (DOWN) */}
+        <div className="dw-rail dw-rail-right dw-rail-down" aria-hidden="true">
+          <div className="dw-rail-track">
+            {[...RAIL_ITEMS_RIGHT, ...RAIL_ITEMS_RIGHT].map((txt, idx) => (
+              <span key={idx}>
+                {txt} <span className="dw-rail-dot">◆</span>
+              </span>
             ))}
           </div>
+        </div>
+      </section>
 
-          {/* Multi-Format Synchronized Proof Grid */}
-          <div className="ce-artgrid rounded-xl p-5 bg-obsidian-bg border border-obsidian-border grid grid-cols-3 gap-3 items-end">
-            <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-accent h-36 flex flex-col justify-between">
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-accent/25 text-obsidian-sand w-fit">1:1 Feed</span>
-              <div>
-                <div className="font-serif font-bold text-xs text-obsidian-text line-clamp-2">{selectedBrand.headline}</div>
-                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.brand} · 1080×1080</div>
-              </div>
-            </div>
-            <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-sienna h-44 flex flex-col justify-between">
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-sienna/25 text-obsidian-sand w-fit">9:16 SafeZone</span>
-              <div>
-                <div className="font-serif font-bold text-xs text-obsidian-text line-clamp-3">{selectedBrand.headline}</div>
-                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.sector} · 1080×1920</div>
-              </div>
-            </div>
-            <div className="rounded-lg p-3 bg-obsidian-surface border border-obsidian-border h-28 flex flex-col justify-between">
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-obsidian-elevated text-obsidian-muted w-fit">16:9 Master</span>
-              <div>
-                <div className="font-serif font-bold text-xs text-obsidian-text">{selectedBrand.brand} Pack</div>
-                <div className="text-[10px] text-obsidian-muted mt-1">{selectedBrand.ratio}</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {["design", "video", "audio", "campaign"].map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveStudio(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
-                  activeStudio === key
-                    ? "bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text"
-                    : "border border-pearl-border dark:border-obsidian-border bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted"
-                }`}
-              >
-                {key} Studio
-              </button>
-            ))}
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-pearl-elevated dark:bg-obsidian-bg border border-pearl-border dark:border-obsidian-border space-y-2">
-            <div className="font-bold text-sm text-pearl-text dark:text-obsidian-text">{studioSpecs[activeStudio].title}</div>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">{studioSpecs[activeStudio].detail}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {studioSpecs[activeStudio].badges.map((b) => (
-                <span key={b} className="px-2 py-0.5 rounded text-[11px] font-mono bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border text-pearl-muted dark:text-obsidian-muted">
-                  {b}
+      {/* ===== 2. HORIZONTAL MARQUEE AFTER HERO ===== */}
+      <div className="dw-marquee" aria-label="Studio Modules Ticker">
+        <div className="dw-marquee-track">
+          {[...STUDIO_MODULES, ...STUDIO_MODULES].map((m, i) => (
+            <span key={`${m.id}-${i}`} className="dw-marquee-item">
+              <span>
+                <span style={{ color: "#A89B8A", marginRight: 8, fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 12 }}>
+                  {m.num}
                 </span>
+                {m.name}
+              </span>
+              <span className="dw-marquee-sep" aria-hidden="true">◆</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Dedicated gradient fade completing BEFORE next content starts */}
+      <div className="dw-fade-dark-to-bg" aria-hidden="true" />
+
+      {/* ===== 3. STICKY SCROLL SHOWCASE (16 MODULES IN 8 GROUPS) ===== */}
+      <section className="dw-band" aria-label="16 Modules Showcase">
+        <div className="dw-container">
+          <div className="dw-section-head">
+            <div>
+              <div className="dw-kicker">Scroll Showcase · 8 Groups · 16 Modules</div>
+              <h2 className="dw-h2">Every Module Mapped Honestly.</h2>
+            </div>
+            <Link to="/features" className="dw-btn">
+              Full Module Index <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="dw-showcase-grid">
+            {/* Sticky Stage */}
+            <aside className="dw-sticky-stage" aria-live="polite">
+              <div className="dw-stage-top">
+                <span>
+                  GROUP {currentStage.code} / 08
+                </span>
+                <span>{currentStage.ratio}</span>
+              </div>
+              <div className="dw-progress-bar" aria-hidden="true">
+                <div className="dw-progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+
+              <div className="dw-stage-arch">
+                <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, letterSpacing: "0.14em", color: "#FF4A1F", textTransform: "uppercase" }}>
+                  {currentStage.modules.map((m) => `${m.num} ${m.name}`).join("  ·  ")}
+                </span>
+                <h3 className="dw-stage-title">{currentStage.title}</h3>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "#E7DCC8" }}>
+                  {currentStage.subtitle}
+                </p>
+                <div style={{ marginTop: 8, paddingTop: 14, borderTop: "1px solid #3A322A", display: "flex", justifyContent: "space-between", fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, color: "#A89B8A" }}>
+                  <span>{currentStage.modules.map((m) => m.status).join(" / ")}</span>
+                  <span>TC {currentStage.timecode}</span>
+                </div>
+              </div>
+
+              <div className="dw-stage-pills">
+                {SHOWCASE_GROUPS.map((g, idx) => (
+                  <button
+                    key={g.code}
+                    type="button"
+                    className={`dw-stage-pill ${activeGroup === idx ? "active" : ""}`}
+                    onClick={() => {
+                      setActiveGroup(idx);
+                      stepRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                  >
+                    {g.code}
+                  </button>
+                ))}
+              </div>
+            </aside>
+
+            {/* Scrolling 8 Groups */}
+            <div className="dw-showcase-steps">
+              {SHOWCASE_GROUPS.map((grp, idx) => (
+                <article
+                  key={grp.code}
+                  ref={(el) => {
+                    stepRefs.current[idx] = el;
+                  }}
+                  data-group-idx={idx}
+                  className={`dw-showcase-step ${activeGroup === idx ? "active" : ""}`}
+                  onClick={() => setActiveGroup(idx)}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+                    <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-accent)", fontWeight: 700 }}>
+                      GROUP {grp.code} / 08
+                    </span>
+                    <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, color: "var(--dw-muted)" }}>
+                      {grp.ratio}
+                    </span>
+                  </div>
+                  <h3 style={{ margin: 0, fontFamily: "Clash Display, system-ui, sans-serif", fontSize: "clamp(1.45rem, 2.4vw, 2rem)", fontWeight: 700, color: "var(--dw-text)" }}>
+                    {grp.title}
+                  </h3>
+                  <p style={{ margin: 0, fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.6 }}>
+                    {grp.subtitle}
+                  </p>
+
+                  <div className="dw-mod-pair">
+                    {grp.modules.map((mod) => (
+                      <div key={mod.id} className="dw-mod-line">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <span style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontWeight: 600, fontSize: 15, color: "var(--dw-text)" }}>
+                            <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-accent)", marginRight: 6 }}>
+                              {mod.num}
+                            </span>
+                            {mod.name}
+                          </span>
+                          <span className={`dw-status-tag ${mod.status === "PARTIAL" ? "dw-status-partial" : ""}`}>
+                            {mod.status}
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.55, color: "var(--dw-muted)" }}>
+                          {mod.summary}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </article>
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Studio Ecosystem Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 ce-reveal ce-stagger-2">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-pearl-text dark:text-obsidian-text">
-              Fifteen Purpose-Built Studios on One Shared Graph
-            </h2>
-            <p className="text-sm text-pearl-muted dark:text-obsidian-muted mt-1">
-              Every module reads and writes validated SceneGraph, BrandDNA, TypeVault, and local SQLite workspace records.
-            </p>
-          </div>
-          <div className="flex gap-4">
-            <Link to="/showcase" className="text-sm font-semibold text-pearl-accent dark:text-obsidian-sand hover:underline">
-              Explore Templates &amp; Assets →
-            </Link>
-            <Link to="/features" className="text-sm font-semibold text-pearl-accent dark:text-obsidian-sand hover:underline">
-              All 15 Studios →
-            </Link>
-          </div>
-        </div>
+      {/* Dedicated gradient fade */}
+      <div className="dw-fade-bg-to-surface" aria-hidden="true" />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[
-            { icon: PenTool, title: "Design Studio (Konva)", desc: "Interactive transform handles, smart snap guides, safe-zone overlays, and vector/raster export." },
-            { icon: Film, title: "Multi-Clip Video Studio", desc: "Split clips at playhead, tune speed (0.5x–2.0x), apply 9 FFmpeg xfade transitions & WebM VP9 renders." },
-            { icon: Mic, title: "WaveSurfer Audio Studio", desc: "Interactive waveform playback, draggable trim regions, mic voice capture & PCM WAV mastering." },
-            { icon: Rocket, title: "Campaign Factory", desc: "One-click generation of 1:1, 9:16 & 16:9 SceneGraphs, governed Markdown copy & signed ZIPs." },
-            { icon: Layers, title: "15-Category Asset & TypeVault", desc: "Openverse, Unsplash, Pixabay, Iconify discovery plus TypeVault 65+ offline curated Google Fonts." },
-            { icon: Workflow, title: "Automation DAG & CSV Batch", desc: "Stateful 7-step workflow execution with step retry/cancel plus CSV/JSON batch rendering." },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className="p-5 rounded-2xl border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3"
-              >
-                <div className="w-9 h-9 rounded-lg bg-pearl-accent/15 dark:bg-obsidian-accent/20 text-pearl-accent dark:text-obsidian-sand flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
+      {/* ===== 4. CAMPAIGN WALL (ORIGINAL SAMPLE SPECIMENS) ===== */}
+      <section className="dw-band dw-band-surface" aria-label="Sample Campaign Wall">
+        <div className="dw-container">
+          <div className="dw-section-head">
+            <div>
+              <div className="dw-kicker">Campaign Wall · Original Sample Specimens</div>
+              <h2 className="dw-h2">Built-In Starter Families.</h2>
+              <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--dw-muted)", maxWidth: 640 }}>
+                These are original clean-room sample starter kits bundled in Studio — not client
+                logos, endorsements, or paid case studies.
+              </p>
+            </div>
+            <Link to="/showcase" className="dw-btn">
+              Browse 12 Starter Kits <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="dw-wall-grid">
+            {SAMPLE_CAMPAIGN_WALL.map((item) => (
+              <div key={item.code} className="dw-wall-cell">
+                <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, color: "var(--dw-muted)" }}>
+                  <span>{item.code}</span>
+                  <span style={{ color: "var(--dw-accent)", fontWeight: 700 }}>SAMPLE</span>
                 </div>
-                <h3 className="font-bold text-base text-pearl-text dark:text-obsidian-text">{card.title}</h3>
-                <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">{card.desc}</p>
+                <div style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 20, fontWeight: 600, color: "var(--dw-text)", lineHeight: 1.15 }}>
+                  {item.title}
+                </div>
+                <div style={{ fontSize: 12, color: "var(--dw-muted)" }}>{item.sector}</div>
+                <div style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--dw-border)", fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, color: "var(--dw-muted)" }}>
+                  {item.ratios}
+                </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Bottom Desktop + Documentation CTA */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ce-reveal ce-stagger-3">
-        <div className="rounded-2xl p-8 border border-pearl-accent/35 dark:border-obsidian-accent/45 bg-pearl-surface dark:bg-obsidian-surface flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-pearl-sienna dark:text-obsidian-sand">
-              <ShieldCheck className="w-4 h-4" /> Windows x64 Electron Desktop + Local FastAPI Sidecar
+      {/* Dedicated gradient fade */}
+      <div className="dw-fade-surface-to-bg" aria-hidden="true" />
+
+      {/* ===== 5. 11-CHECKPOINT WORKFLOW ===== */}
+      <section className="dw-band" aria-label="11-Checkpoint Production Workflow">
+        <div className="dw-container">
+          <div className="dw-section-head">
+            <div>
+              <div className="dw-kicker">End-to-End Local Pipeline</div>
+              <h2 className="dw-h2">11-Checkpoint Workflow.</h2>
             </div>
-            <h2 className="font-serif text-2xl font-bold text-pearl-text dark:text-obsidian-text">
-              Inspect Documentation, Hardware Specs, or Launch Live Studio
-            </h2>
-            <p className="text-sm text-pearl-muted dark:text-obsidian-muted">
-              Verified offline on Intel i5-8350U / 8 GB RAM with zero mandatory paid cloud APIs.
-            </p>
+            <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)" }}>
+              From workspace login to portable .ceproj export
+            </span>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link to="/docs" className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border">
-              Documentation &amp; Requirements
+
+          <div>
+            {WORKFLOW_CHECKPOINTS.map((cp) => (
+              <div key={cp.step} className="dw-wf-row">
+                <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 12, fontWeight: 700, color: "var(--dw-accent)" }}>
+                  {cp.step}
+                </span>
+                <strong style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 17, color: "var(--dw-text)" }}>
+                  {cp.title}
+                </strong>
+                <span className="dw-wf-detail" style={{ fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.55 }}>
+                  {cp.detail}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Dedicated gradient fade */}
+      <div className="dw-fade-bg-to-surface" aria-hidden="true" />
+
+      {/* ===== 6. HONEST STATUS & KNOWN LIMITS ===== */}
+      <section className="dw-band dw-band-surface" aria-label="Honest Product Status">
+        <div className="dw-container">
+          <div className="dw-section-head">
+            <div>
+              <div className="dw-kicker">Evidence-Based Readiness Report</div>
+              <h2 className="dw-h2">Honest Status. Zero Hype.</h2>
+              <p style={{ margin: "10px 0 0", fontSize: 13.5, color: "var(--dw-muted)", maxWidth: 680 }}>
+                Counts reflect real end-to-end code inspection (Project Launcher + 16 studio
+                modules = 17 items total).
+              </p>
+            </div>
+            <Link to="/docs" className="dw-btn">
+              Read Technical Docs <ExternalLink className="w-4 h-4" />
             </Link>
-            <a href={STUDIO_WEB_URL} className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text">
-              <CheckCircle2 className="w-4 h-4" /> Launch Online Studio
+          </div>
+
+          <div className="dw-status-counts">
+            <div className="dw-count-cell">
+              <div className="dw-count-num" style={{ color: "var(--dw-text)" }}>13</div>
+              <div style={{ marginTop: 8, fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Working End-to-End
+              </div>
+            </div>
+            <div className="dw-count-cell">
+              <div className="dw-count-num" style={{ color: "var(--dw-accent)" }}>4</div>
+              <div style={{ marginTop: 8, fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Partial (External Deps)
+              </div>
+            </div>
+            <div className="dw-count-cell">
+              <div className="dw-count-num" style={{ color: "var(--dw-muted)" }}>0</div>
+              <div style={{ marginTop: 8, fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                Broken Modules
+              </div>
+            </div>
+          </div>
+
+          <div>
+            {HONEST_LIMITS.map((lim) => (
+              <div key={lim.area} className="dw-wf-row" style={{ gridTemplateColumns: "110px minmax(0, 0.9fr) minmax(0, 1.8fr)" }}>
+                <span className="dw-status-tag dw-status-partial">{lim.state}</span>
+                <strong style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 16, color: "var(--dw-text)" }}>
+                  {lim.area}
+                </strong>
+                <span className="dw-wf-detail" style={{ fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.55 }}>
+                  {lim.note}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="dw-cta-row" style={{ marginTop: 36 }}>
+            <Link to="/download" className="dw-btn dw-btn-primary">
+              <Download className="w-4 h-4" />
+              <span>Inspect RC Download Status</span>
+            </Link>
+            <a href={STUDIO_WEB_URL} className="dw-btn">
+              Open Local Studio <ArrowRight className="w-4 h-4" />
             </a>
           </div>
         </div>

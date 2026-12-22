@@ -1,93 +1,114 @@
 import React from "react";
-import { CheckCircle2, ArrowRight } from "lucide-react";
-import { Badge, Button } from "@unierax/ui";
+import { Link } from "react-router-dom";
+import { ArrowRight, Clock } from "lucide-react";
+import { STUDIO_WEB_URL } from "../data/productFacts.js";
+
+const PROPOSED_TIERS = [
+  {
+    code: "TIER-01",
+    label: "Solo / Local-First",
+    title: "Local Creator",
+    status: "Proposed · Pricing TBD",
+    desc: "Intended for individual creators running FastAPI, SQLite and Electron locally on their own hardware with no mandatory paid cloud APIs.",
+    scope: [
+      "Project Launcher + local SQLite workspace",
+      "SceneGraph v1.0, BrandDNA v1.0 & QualityGate",
+      "Portable .ceproj / .zip project bundles",
+      "BYOK optional AI providers (bring your own keys)",
+    ],
+  },
+  {
+    code: "TIER-02",
+    label: "Growth / Multi-Channel",
+    title: "Creator Pro",
+    status: "Coming Soon · Pricing TBD",
+    desc: "Proposed scope once OAuth platform integrations and optional managed cloud features are completed and approved by the founder.",
+    scope: [
+      "Everything in Local Creator scope",
+      "Live OAuth publishing (pending app approvals)",
+      "External social insights (not yet built)",
+      "Optional cloud sync / backup (not yet built)",
+    ],
+  },
+  {
+    code: "TIER-03",
+    label: "Teams & Agencies",
+    title: "Agency Studio",
+    status: "Coming Soon · Pricing TBD",
+    desc: "Proposed team tier for multi-client workspaces, RBAC governance and custom workflow automation once commercial licensing is finalized.",
+    scope: [
+      "Multi-workspace RBAC & review approvals",
+      "CSV batch rendering & WorkflowCanvas DAG",
+      "TypeScript + Python SDK integration",
+      "Commercial terms & SLA to be determined",
+    ],
+  },
+];
 
 export function Pricing() {
   return (
-    <div className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-      <div className="text-center max-w-3xl mx-auto">
-        <Badge variant="default" className="mb-3">Transparent Economics</Badge>
-        <h1 className="font-heading text-4xl sm:text-5xl font-bold text-pearl-text dark:text-white">
-          Predictable Pricing for High-Volume Creators
-        </h1>
-        <p className="mt-4 text-base text-pearl-muted dark:text-obsidian-muted">
-          No credit-draining surprises. Choose local processing or full-featured team and agency infrastructure.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-mono uppercase text-pearl-muted dark:text-obsidian-muted">Solo / Local</span>
-            <h3 className="font-heading text-2xl font-bold mt-2">Local Creator</h3>
-            <div className="mt-4 flex items-baseline gap-1">
-              <span className="text-4xl font-bold font-mono">$0</span>
-              <span className="text-xs text-pearl-muted dark:text-obsidian-muted">/ forever</span>
-            </div>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted mt-2">
-              Run on your own machine with local INT8 Whisper and MediaPipe.
-            </p>
-            <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Unlimited local audio transcription</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Full Creator Canvas video editor</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> 9:16 Smart Reframe Studio</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Thumbnail Studio & Caption styles</li>
-            </ul>
-          </div>
-          <a href="http://localhost:3001" className="mt-8">
-            <Button variant="secondary" className="w-full">Open Local Workspace</Button>
-          </a>
+    <div className="dw-page">
+      <section className="dw-band" style={{ borderBottom: "1px solid var(--dw-border)" }}>
+        <div className="dw-container">
+          <div className="dw-kicker">Pricing Status · Not Finalized</div>
+          <h1 className="dw-h2" style={{ fontSize: "clamp(2.4rem, 5vw, 4.2rem)", marginTop: 12 }}>
+            Plans Are <span style={{ color: "var(--dw-accent)" }}>Proposed</span> — No Pricing Set Yet.
+          </h1>
+          <p style={{ marginTop: 16, maxWidth: 680, fontSize: 15, lineHeight: 1.65, color: "var(--dw-muted)" }}>
+            The founder has not approved commercial pricing, subscriptions, or trial terms. This
+            page outlines proposed tier scopes only — zero prices, discounts, or payment flows are
+            active.
+          </p>
         </div>
+      </section>
 
-        <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border-2 border-obsidian-accent shadow-xl flex flex-col justify-between relative">
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-obsidian-accent text-obsidian-bg text-[10px] font-bold uppercase tracking-wider">
-            Creator Favorite
-          </div>
-          <div>
-            <span className="text-xs font-mono uppercase text-obsidian-accent">Growth</span>
-            <h3 className="font-heading text-2xl font-bold mt-2">Creator Pro</h3>
-            <div className="mt-4 flex items-baseline gap-1">
-              <span className="text-4xl font-bold font-mono">$29</span>
-              <span className="text-xs text-pearl-muted dark:text-obsidian-muted">/ month (proposed)</span>
-            </div>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted mt-2">
-              For active YouTubers and short-form creators requiring cloud sync and multi-platform publishing.
-            </p>
-            <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Everything in Local Creator</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Multi-Platform Auto Publishing</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Trend Intelligence Radar</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Content Planner Calendar</li>
-            </ul>
-          </div>
-          <a href="http://localhost:3001" className="mt-8">
-            <Button variant="primary" className="w-full">Start 14-Day Pro Trial</Button>
-          </a>
-        </div>
+      <section className="dw-band dw-band-surface">
+        <div className="dw-container">
+          <div className="dw-wall-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+            {PROPOSED_TIERS.map((tier) => (
+              <div key={tier.code} className="dw-wall-cell" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
+                <div style={{ display: "grid", gap: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 10.5, color: "var(--dw-muted)" }}>
+                    <span>{tier.code}</span>
+                    <span className="dw-status-tag dw-status-partial">
+                      <Clock className="w-3 h-3 mr-1" /> {tier.status}
+                    </span>
+                  </div>
+                  <div style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-accent)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                    {tier.label}
+                  </div>
+                  <h2 style={{ margin: 0, fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 28, fontWeight: 700, color: "var(--dw-text)" }}>
+                    {tier.title}
+                  </h2>
+                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--dw-muted)" }}>
+                    {tier.desc}
+                  </p>
+                  <ul style={{ margin: "6px 0 0", paddingLeft: 16, display: "grid", gap: 8, fontSize: 12.5, color: "var(--dw-text)" }}>
+                    {tier.scope.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
 
-        <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border flex flex-col justify-between">
-          <div>
-            <span className="text-xs font-mono uppercase text-pearl-muted dark:text-obsidian-muted">Agency & Team</span>
-            <h3 className="font-heading text-2xl font-bold mt-2">Agency Studio</h3>
-            <div className="mt-4 flex items-baseline gap-1">
-              <span className="text-4xl font-bold font-mono">$99</span>
-              <span className="text-xs text-pearl-muted dark:text-obsidian-muted">/ month (proposed)</span>
-            </div>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted mt-2">
-              For teams and agencies managing multiple content clients.
-            </p>
-            <ul className="mt-6 space-y-3 text-xs">
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Unlimited Client Workspaces & Brand Kits</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Client Approval Portals</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Team Permissions & Activity Logs</li>
-              <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand" /> Custom Automation Workflows</li>
-            </ul>
+                <div style={{ paddingTop: 16, borderTop: "1px solid var(--dw-border)" }}>
+                  <span style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)" }}>
+                    No checkout · No trial active
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
-          <a href="http://localhost:3001/agency" className="mt-8">
-            <Button variant="secondary" className="w-full">Explore Agency Suite</Button>
-          </a>
+
+          <div className="dw-cta-row" style={{ marginTop: 36 }}>
+            <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-primary">
+              Launch Local Workspace <ArrowRight className="w-4 h-4" />
+            </a>
+            <Link to="/contact" className="dw-btn">
+              Contact About Licensing
+            </Link>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

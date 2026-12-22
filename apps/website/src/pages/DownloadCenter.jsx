@@ -1,158 +1,125 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Cpu, Download, ExternalLink, HardDrive, Monitor, ShieldAlert, Terminal } from "lucide-react";
-
-const STUDIO_WEB_URL = "http://127.0.0.1:3002/";
+import { ExternalLink, ShieldAlert } from "lucide-react";
+import { STUDIO_WEB_URL } from "../data/productFacts.js";
 
 export function DownloadCenter() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-pearl-accent/10 text-pearl-accent dark:bg-obsidian-accent/15 dark:text-obsidian-sand border border-pearl-accent/25 dark:border-obsidian-accent/35">
-            Creator Engine Desktop · Electron 40.10 (MIT) + Local FastAPI Sidecar
-          </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-pearl-text dark:text-white">
-            Download Center &amp; Runtime Releases
+    <div className="dw-page">
+      <section className="dw-band" style={{ borderBottom: "1px solid var(--dw-border)" }}>
+        <div className="dw-container">
+          <div className="dw-kicker">Windows Desktop Package · v1.1.0-RC.3 (Unsigned RC)</div>
+          <h1 className="dw-h2" style={{ fontSize: "clamp(2.4rem, 5vw, 4.2rem)", marginTop: 12 }}>
+            Honest Release <span style={{ color: "var(--dw-accent)" }}>Status.</span>
           </h1>
-          <p className="text-sm sm:text-base text-pearl-muted dark:text-obsidian-muted max-w-2xl">
-            Run Creator Engine natively on Windows with an automatically managed local FastAPI + SQLite core, or launch directly inside your browser.
+          <p style={{ marginTop: 16, maxWidth: 680, fontSize: 15, lineHeight: 1.65, color: "var(--dw-muted)" }}>
+            Creator Engine includes an Electron 40.10 desktop shell managing a local FastAPI +
+            SQLite sidecar. This build is an internal, unsigned release candidate — not a signed
+            public installer release.
           </p>
-        </div>
 
-        <div className="flex flex-wrap gap-3">
-          <a
-            href={STUDIO_WEB_URL}
-            className="ce-magnetic-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white hover:brightness-110"
-          >
-            <span>Launch Online Workspace</span>
-            <ExternalLink className="w-4 h-4" />
-          </a>
-          <Link
-            to="/docs"
-            className="ce-magnetic-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface text-pearl-text dark:text-obsidian-text"
-          >
-            System Docs &amp; Install Guide
-          </Link>
-        </div>
-      </div>
-
-      {/* Commercial Release Transparency */}
-      <div className="p-4 rounded-xl border border-obsidian-warn/45 bg-obsidian-warn/10 flex items-start gap-3 text-sm text-pearl-text dark:text-obsidian-text">
-        <ShieldAlert className="w-5 h-5 text-obsidian-warn shrink-0 mt-0.5" />
-        <div>
-          <strong className="text-obsidian-warn dark:text-obsidian-warn">Internal Evaluation Stage (v1.1.0-RC.3):</strong>{" "}
-          External desktop installer distribution remains gated pending Commercial Blockers{" "}
-          <code className="font-mono text-xs">CB-01..03</code> (LGPL FFmpeg CI verification &amp; wheel DLL legal review) and{" "}
-          <code className="font-mono text-xs">CB-05</code> (signed Founder IP Assignment Deed).
-        </div>
-      </div>
-
-      {/* Platform Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Primary Windows Card */}
-        <div className="lg:col-span-1 rounded-2xl p-6 border-2 border-pearl-accent dark:border-obsidian-accent bg-pearl-surface dark:bg-obsidian-surface space-y-5 shadow-lg">
-          <div className="flex items-center justify-between">
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-pearl-accent/15 text-pearl-accent dark:text-obsidian-sand">
-              Primary Desktop Target
-            </span>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-obsidian-sienna/15 text-pearl-sienna dark:text-obsidian-sand">
-              Windows 10/11 x64
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
-              <Monitor className="w-5 h-5 text-pearl-accent dark:text-obsidian-sand" />
-              <h2 className="text-xl font-bold text-pearl-text dark:text-white">Creator Engine for Windows</h2>
-            </div>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-              Context-isolated Electron shell, native menus &amp; Open/Save dialogs, automatic crash recovery snapshots, full-screen editing, and managed local API sidecar.
-            </p>
-          </div>
-
-          <div className="p-3 rounded-lg bg-pearl-elevated dark:bg-obsidian-bg border border-pearl-border dark:border-obsidian-border font-mono text-xs text-pearl-muted dark:text-obsidian-muted space-y-1">
-            <div>Package: Creator-Engine-Setup-v1.1.0-RC.3-x64</div>
-            <div>IPC Guard: contextIsolation=true · sandbox=true</div>
-            <div>Spec: Intel i5-8350U · 8 GB RAM · 2 GB Disk</div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <a
-              href={STUDIO_WEB_URL}
-              className="ce-magnetic-btn w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-white"
-            >
-              <Download className="w-4 h-4" />
-              <span>Internal Preview (v1.1.0-RC.3) — Launch Studio</span>
+          <div className="dw-cta-row">
+            <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-primary">
+              <span>Launch Local Web Studio</span>
+              <ExternalLink className="w-4 h-4" />
             </a>
+            <Link to="/docs" className="dw-btn">
+              System Docs &amp; Setup Guide
+            </Link>
           </div>
         </div>
+      </section>
 
-        {/* macOS Card */}
-        <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted">
-              macOS (Apple Silicon / Intel)
-            </span>
-            <h3 className="text-lg font-bold text-pearl-text dark:text-white">macOS (.dmg / Notarized)</h3>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-              Requires dedicated macOS CI runner, Developer ID Application signing, and Apple notarization prior to release. Honestly held until native target verification.
-            </p>
+      <section className="dw-band dw-band-surface">
+        <div className="dw-container" style={{ display: "grid", gap: 36 }}>
+          {/* Honest gating notice */}
+          <div
+            style={{
+              padding: "18px 22px",
+              borderLeft: "3px solid var(--dw-accent)",
+              background: "var(--dw-elevated)",
+              borderTop: "1px solid var(--dw-border)",
+              borderRight: "1px solid var(--dw-border)",
+              borderBottom: "1px solid var(--dw-border)",
+              display: "flex",
+              gap: 14,
+              alignItems: "flex-start",
+            }}
+          >
+            <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--dw-accent)" }} />
+            <div style={{ fontSize: 13.5, lineHeight: 1.6, color: "var(--dw-text)" }}>
+              <strong>Unsigned Internal Release Candidate (v1.1.0-RC.3):</strong> External
+              installer distribution is not open. This RC is <strong>unsigned</strong> (Windows
+              SmartScreen will warn), requires <strong>host Python &amp; FFmpeg</strong> on the
+              machine, and remains gated on LGPL FFmpeg redistribution verification (
+              <code className="font-mono text-xs">CB-01..03</code>) and IP assignment documentation (
+              <code className="font-mono text-xs">CB-05</code>).
+            </div>
           </div>
-          <div className="px-3 py-2 rounded-lg text-xs font-mono text-center border border-pearl-border dark:border-obsidian-border text-pearl-muted dark:text-obsidian-muted">
-            Pending Target macOS CI Verification
-          </div>
-        </div>
 
-        {/* Linux Card */}
-        <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-pearl-elevated dark:bg-obsidian-elevated text-pearl-muted dark:text-obsidian-muted">
-              Linux x64 (AppImage + Docker)
-            </span>
-            <h3 className="text-lg font-bold text-pearl-text dark:text-white">Linux Desktop &amp; LGPL Container</h3>
-            <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-              Clean-room LGPL FFmpeg Docker configuration (<code className="font-mono">docker/Dockerfile.lgpl-ffmpeg</code>) ready for Linux CI runners; desktop AppImage pending target verification.
-            </p>
-          </div>
-          <div className="px-3 py-2 rounded-lg text-xs font-mono text-center border border-pearl-border dark:border-obsidian-border text-pearl-muted dark:text-obsidian-muted">
-            Pending Linux CI Verification
-          </div>
-        </div>
-      </div>
+          {/* Platform Table (flowing rows, not boxed) */}
+          <div>
+            <div className="dw-wf-row" style={{ gridTemplateColumns: "150px minmax(0, 1fr) minmax(0, 1.4fr)" }}>
+              <span className="dw-status-tag dw-status-partial">Unsigned RC</span>
+              <div>
+                <strong style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 20, color: "var(--dw-text)" }}>
+                  Windows 10/11 x64
+                </strong>
+                <div style={{ fontFamily: "JetBrains Mono, Consolas, monospace", fontSize: 11, color: "var(--dw-muted)", marginTop: 4 }}>
+                  Creator Engine-v1.1.0-RC.3-win-x64.exe
+                </div>
+              </div>
+              <div className="dw-wf-detail" style={{ fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.6 }}>
+                Electron wrapper with <code className="font-mono">contextIsolation=true</code>,
+                native dialogs, crash recovery snapshots &amp; local FastAPI sidecar. Requires host
+                Python 3.x + FFmpeg on PATH. Not code-signed. Tested locally on Intel i5-8350U / 8 GB RAM.
+              </div>
+            </div>
 
-      {/* Offline vs Cloud Matrix + Release Notes */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
-          <div className="flex items-center gap-2 font-bold text-sm text-pearl-text dark:text-white">
-            <HardDrive className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
-            <span>Offline vs. Networked Capabilities</span>
-          </div>
-          <ul className="space-y-2 text-xs text-pearl-muted dark:text-obsidian-muted">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-pearl-sienna dark:text-obsidian-sand shrink-0 mt-0.5" />
-              <span><strong>100% Offline:</strong> SceneGraph Konva Design, BrandDNA audits, OpenCV Image transforms, WaveSurfer WAV mastering, multi-clip WebM timeline, Campaign Factory &amp; SQLite persistence.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Cpu className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand shrink-0 mt-0.5" />
-              <span><strong>Optional Network / Local Models:</strong> Local Ollama daemon (11434), BYOK OpenAI-compatible &amp; Google Gemini REST APIs (strict 503 fail-closed when offline).</span>
-            </li>
-          </ul>
-        </div>
+            <div className="dw-wf-row" style={{ gridTemplateColumns: "150px minmax(0, 1fr) minmax(0, 1.4fr)" }}>
+              <span className="dw-status-tag">Pending CI</span>
+              <strong style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 20, color: "var(--dw-text)" }}>
+                macOS (dmg)
+              </strong>
+              <span className="dw-wf-detail" style={{ fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.6 }}>
+                Not built or verified. Requires a macOS CI runner, Developer ID signing and Apple notarization.
+              </span>
+            </div>
 
-        <div className="rounded-2xl p-6 border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface space-y-3">
-          <div className="flex items-center gap-2 font-bold text-sm text-pearl-text dark:text-white">
-            <Terminal className="w-4 h-4 text-pearl-accent dark:text-obsidian-sand" />
-            <span>v1.1.0-RC.3 Release Highlights</span>
+            <div className="dw-wf-row" style={{ gridTemplateColumns: "150px minmax(0, 1fr) minmax(0, 1.4fr)" }}>
+              <span className="dw-status-tag">Pending CI</span>
+              <strong style={{ fontFamily: "Clash Display, system-ui, sans-serif", fontSize: 20, color: "var(--dw-text)" }}>
+                Linux x64 (AppImage)
+              </strong>
+              <span className="dw-wf-detail" style={{ fontSize: 13.5, color: "var(--dw-muted)", lineHeight: 1.6 }}>
+                Draft <code className="font-mono">docker/Dockerfile.lgpl-ffmpeg</code> config exists; desktop AppImage is not built or verified yet.
+              </span>
+            </div>
           </div>
-          <ul className="space-y-1.5 text-xs text-pearl-muted dark:text-obsidian-muted list-disc pl-4">
-            <li>ATELIER Unified System (Warm Black #14110F, Bone #F4EEE3 &amp; Vermilion #FF4A1F)</li>
-            <li>15 Purpose-Built Creative Studios + 12-Industry Starter Brand Kits</li>
-            <li>WaveSurfer regions + Multi-Clip timeline + Openverse/Unsplash/Pixabay/Iconify/TypeVault</li>
-            <li>Electron context-isolated desktop wrapper with recent files &amp; recovery snapshots</li>
-          </ul>
+
+          {/* Requirements & Offline split */}
+          <div className="dw-wall-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+            <div className="dw-wall-cell">
+              <div className="dw-kicker">Host Prerequisites</div>
+              <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 8, fontSize: 13, color: "var(--dw-muted)", lineHeight: 1.55 }}>
+                <li>Python installed on host (with FastAPI &amp; SQLite dependencies)</li>
+                <li>FFmpeg available on PATH for video composition &amp; clipping exports</li>
+                <li>8 GB RAM minimum (tested on Intel i5-8350U)</li>
+                <li>Optional: local Ollama daemon on port 11434 or BYOK API keys</li>
+              </ul>
+            </div>
+
+            <div className="dw-wall-cell">
+              <div className="dw-kicker">Offline vs. Optional Network</div>
+              <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 8, fontSize: 13, color: "var(--dw-muted)", lineHeight: 1.55 }}>
+                <li><strong>Offline:</strong> Design Canvas, Image grading, WaveSurfer WAV, local video timeline, BrandDNA, Campaign Factory, <code className="font-mono">.ceproj</code> bundles &amp; SQLite.</li>
+                <li><strong>Optional / Gated:</strong> AI Video needs provider keys or ComfyUI; live Publishing needs OAuth; Analytics is SQLite-local only.</li>
+                <li><strong>Media licensing:</strong> Local dev FFmpeg reports <code className="font-mono">gpl_v3</code> posture — verify LGPL before redistribution.</li>
+              </ul>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

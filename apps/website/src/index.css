@@ -1,3 +1,5 @@
+@import "./darkroom.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -68,15 +70,7 @@ html:not(.dark) {
 .ce-stagger-2 { animation-delay: 120ms; }
 .ce-stagger-3 { animation-delay: 180ms; }
 
-.ce-magnetic-btn {
-  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
-}
-.ce-magnetic-btn:hover {
-  transform: translateY(-1px);
-}
-.ce-magnetic-btn:active {
-  transform: translateY(0);
-}
+/* Respect reduced motion cleanly */
 
 .ce-artgrid {
   background-image: radial-gradient(rgba(138, 123, 107, 0.24) 1px, transparent 1px);

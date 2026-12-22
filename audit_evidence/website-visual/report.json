@@ -1,0 +1,113 @@
+{
+  "routes": {
+    "/": {
+      "loaded": true,
+      "text_len": 8174,
+      "overflow": false
+    },
+    "/features": {
+      "loaded": true,
+      "text_len": 3333,
+      "overflow": false
+    },
+    "/showcase": {
+      "loaded": true,
+      "text_len": 2004,
+      "overflow": false
+    },
+    "/docs": {
+      "loaded": true,
+      "text_len": 1623,
+      "overflow": false
+    },
+    "/clipping": {
+      "loaded": true,
+      "text_len": 1088,
+      "overflow": false
+    },
+    "/editor": {
+      "loaded": true,
+      "text_len": 520,
+      "overflow": false
+    },
+    "/download": {
+      "loaded": true,
+      "text_len": 1791,
+      "overflow": false
+    },
+    "/solutions/creators": {
+      "loaded": true,
+      "text_len": 700,
+      "overflow": false
+    },
+    "/solutions/agencies": {
+      "loaded": true,
+      "text_len": 974,
+      "overflow": false
+    },
+    "/pricing": {
+      "loaded": true,
+      "text_len": 1490,
+      "overflow": false
+    },
+    "/about": {
+      "loaded": true,
+      "text_len": 796,
+      "overflow": false
+    },
+    "/contact": {
+      "loaded": true,
+      "text_len": 340,
+      "overflow": false
+    },
+    "/login": {
+      "loaded": true,
+      "text_len": 189,
+      "overflow": false
+    },
+    "/signup": {
+      "loaded": true,
+      "text_len": 216,
+      "overflow": false
+    },
+    "/privacy": {
+      "loaded": true,
+      "text_len": 655,
+      "overflow": false
+    },
+    "/terms": {
+      "loaded": true,
+      "text_len": 548,
+      "overflow": false
+    }
+  },
+  "overflow_checks": {
+    "desktop_dark": {
+      "sw": 1440,
+      "iw": 1440
+    },
+    "mobile_dark": {
+      "sw": 390,
+      "iw": 390,
+      "overflow": false
+    }
+  },
+  "login_api_check": {
+    "api_hits": [
+      "POST http://127.0.0.1:8000/api/v1/auth/register -> 200"
+    ],
+    "reached_api": true,
+    "body_snippet": "A | Workspace Account & Settings |  | Argon2id-secured authentication against your local FastAPI backend (127.0.0.1:8000). |  | Signed in as web-qa@example.com | Prefer Offline Stu"
+  },
+  "console_errors": [],
+  "screenshots": [
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\home_desktop_dark_top.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\home_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\home_desktop_light.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\features_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\download_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\pricing_desktop_dark.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\home_mobile_dark_top.png",
+    "c:\\Users\\muhmmad zeshan zahid\\OneDrive\\Desktop\\03-UniEraX-Creator-Engine\\audit_evidence\\website-visual\\home_mobile_dark.png"
+  ]
+}

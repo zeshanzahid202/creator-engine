@@ -51,6 +51,10 @@ def test_phase5_cors_defaults_exclude_archived_and_wildcard_ports():
 
 
 def test_phase5_public_registration_disabled_by_default(monkeypatch):
+    # Verify code-level production default is False regardless of test session env
+    monkeypatch.delenv("ALLOW_PUBLIC_REGISTRATION", raising=False)
+    assert Settings().ALLOW_PUBLIC_REGISTRATION is False
+
     monkeypatch.setenv("ALLOW_PUBLIC_REGISTRATION", "false")
     api_rate_limiter.reset()
     with TestClient(app) as client:

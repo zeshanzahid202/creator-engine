@@ -34,6 +34,9 @@ os.environ["STORAGE_TEMPORARY"] = os.path.join(_TEST_STORAGE, "temporary")
 os.environ["PROVIDER_VAULT_DIR"] = os.path.join(_TEST_STORAGE, "providers")
 os.environ["TYPEVAULT_STORE_DIR"] = os.path.join(_TEST_STORAGE, "typevault")
 os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "200"
+# Historical integration tests provision ephemeral users via /auth/register inside isolated temp DBs.
+# Production default remains False (enforced by test_phase5_public_registration_disabled_by_default).
+os.environ.setdefault("ALLOW_PUBLIC_REGISTRATION", "true")
 
 
 @pytest.fixture(scope="session", autouse=True)

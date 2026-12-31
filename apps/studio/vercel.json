@@ -1,4 +1,7 @@
 {
+  "installCommand": "npm --prefix ../.. install",
+  "buildCommand": "npm --prefix ../.. run build:studio",
+  "outputDirectory": "dist",
   "rewrites": [
     {
       "source": "/(.*)",

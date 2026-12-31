@@ -21,8 +21,11 @@ Creator Engine combines a clean-room unified web studio (`apps/studio`), an asyn
 | `packages/brand-engine/` | `BrandDNA v1.0` rules & WCAG 2.1 contrast helpers | TypeScript | Transferable Proprietary IP |
 | `packages/sdk/` | Headless TypeScript client (`CreatorEngineClient`) | TypeScript | Transferable Proprietary IP |
 | `engines/` | `reflow`, `quality`, `rendering`, `campaign` (`workflow_engine`, `batch_engine`), `intelligence`, `clipping`, `audio_analysis`, `scene_analysis` | Python (`OpenCV`, `NumPy`, `PyAV`, `scenedetect`, `faster-whisper`) | Transferable Clean-Room Code + Audited OSS |
-| `apps/dashboard/` & `apps/website/` | Legacy Phase 01 Creator Workbench (`25` lazy chunks) & Marketing Site | React 18, Vite 6 | Reference / Secondary UI |
-| `apps/brand-studio/` | **QUARANTINED** Hatch-origin module (`app.db` / `@hatch/space-sdk`) | Express, Drizzle, SQLite | **Excluded from Release & IP Transfer** |
+| `apps/website/` | Marketing & Private Demo Site (`Request a Private Demo`, `:3000`) | React 18, Vite 6 | Included (`INCLUDE`) |
+| `apps/dashboard/` | **ARCHIVED** Legacy Phase 01 Creator Workbench (`:3001`) | React 18, Vite 6 | **Archived Source-Only (Not Buyer-Facing)** |
+| `apps/brand-studio/` | **EXCLUDED** Hatch-origin module (`app.db` / `@hatch/space-sdk`) | Express, Drizzle, SQLite | **Excluded from Deal & IP Transfer** |
+
+> **Deal Perimeter Notice:** UniEraX and every other UniEraX product are **never** included in the Creator Engine exclusive buyout deal. See [`docs/sale/PRODUCT_PERIMETER.md`](docs/sale/PRODUCT_PERIMETER.md), [`docs/sale/INCLUDED_EXCLUDED_MANIFEST.md`](docs/sale/INCLUDED_EXCLUDED_MANIFEST.md), and [`docs/sale/KNOWN_LIMITATIONS.md`](docs/sale/KNOWN_LIMITATIONS.md).
 
 ---
 

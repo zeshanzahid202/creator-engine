@@ -27,7 +27,7 @@ function assert(condition, message) {
 // 1. Directory Structure Tests
 const requiredDirs = [
   "apps/website",
-  "apps/dashboard",
+  "apps/studio",
   "apps/api",
   "apps/worker",
   "engines/clipping",
@@ -137,32 +137,23 @@ videoEngineFiles.forEach((file) => {
   assert(fs.existsSync(file), `Video engine / worker module exists: ${file}`);
 });
 
-// 5. Frontend Client & Authentication Context
-console.log("\n5. Testing Dashboard Frontend Integration:");
+// 5. Canonical Studio Frontend Entry & Archive Notice
+console.log("\n5. Testing Canonical Studio Frontend & Archive Perimeter:");
 const frontendFiles = [
-  "apps/dashboard/src/services/apiClient.js",
-  "apps/dashboard/src/contexts/AuthContext.jsx",
-  "apps/dashboard/src/contexts/WorkspaceContext.jsx",
-  "apps/dashboard/src/components/OnboardingModal.jsx",
-  "apps/dashboard/src/components/AuthModal.jsx",
-  "apps/dashboard/src/components/video/VideoUploadModal.jsx",
-  "apps/dashboard/src/components/video/VideoPreviewPlayer.jsx",
-  "apps/dashboard/src/components/video/VideoTrimmerModal.jsx",
-  "apps/dashboard/src/components/video/VideoReframeModal.jsx",
-  "apps/dashboard/src/components/video/VideoExportModal.jsx",
-  "apps/dashboard/src/pages/Projects.jsx",
-  "apps/dashboard/src/pages/DashboardOverview.jsx",
-  "apps/dashboard/src/pages/MediaLibrary.jsx",
-  "apps/dashboard/src/pages/VideoEditor.jsx"
+  "apps/studio/src/App.tsx",
+  "apps/studio/src/main.tsx",
+  "apps/studio/package.json",
+  "apps/dashboard/README.md",
+  "apps/brand-studio/README.md"
 ];
 frontendFiles.forEach((file) => {
-  assert(fs.existsSync(file), `Frontend component exists: ${file}`);
+  assert(fs.existsSync(file), `Perimeter file exists: ${file}`);
 });
 
-// 6. Frontend Production Bundles
+// 6. Frontend Production Bundles (Canonical Included Perimeter)
 console.log("\n6. Testing Production Bundles:");
 assert(fs.existsSync("apps/website/dist/index.html"), "Website production build artifact exists (dist/index.html)");
-assert(fs.existsSync("apps/dashboard/dist/index.html"), "Dashboard production build artifact exists (dist/index.html)");
+assert(fs.existsSync("apps/studio/dist/index.html"), "Studio production build artifact exists (dist/index.html)");
 
 // 7. Security Sanity Checks
 console.log("\n7. Testing Security Sanity Checks:");

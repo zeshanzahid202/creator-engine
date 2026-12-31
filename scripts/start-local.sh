@@ -20,7 +20,7 @@ export STORAGE_UPLOADS="$DATA_DIR/uploads"
 export STORAGE_PREVIEWS="$DATA_DIR/previews"
 export STORAGE_EXPORTS="$DATA_DIR/exports"
 export STORAGE_TEMPORARY="$DATA_DIR/temporary"
-export ALLOWED_ORIGINS="http://127.0.0.1:${STUDIO_PORT},http://localhost:${STUDIO_PORT},http://127.0.0.1:3001,http://localhost:3001"
+export ALLOWED_ORIGINS="http://127.0.0.1:${STUDIO_PORT},http://localhost:${STUDIO_PORT},http://127.0.0.1:3000,http://localhost:3000"
 
 echo "[1/3] Applying Alembic migrations (0001..0003) on isolated runtime DB..."
 python3 -m alembic -c database/alembic/alembic.ini upgrade head

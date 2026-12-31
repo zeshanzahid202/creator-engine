@@ -28,7 +28,7 @@ pip install -r apps/api/requirements.txt
 # source .venv/bin/activate   (Windows: .venv\Scripts\Activate.ps1)
 ```
 
-> **Note on Quarantined `apps/brand-studio/`:** Do not run `npm install` inside `apps/brand-studio/` unless intentionally inspecting legacy recovery tests. Clean-room release builds exclude `apps/brand-studio/`.
+> **Note on Excluded `apps/brand-studio/` & Archived `apps/dashboard/`:** Do not run `npm install` inside `apps/brand-studio/` and do not include `apps/dashboard/` in buyer-facing demos or default build flows. Canonical product builds cover `apps/website/` + `apps/studio/` + `apps/api/`.
 
 ---
 
@@ -65,9 +65,8 @@ This creates all **39 tables** (`alembic_version`, 27 baseline core tables, 8 cr
 # TypeScript contract & Clean-Room Studio check
 npm run typecheck:studio
 
-# Production Vite builds (sequentially to respect 8 GB RAM systems)
+# Production Vite builds (included perimeter only, sequentially to respect 8 GB RAM systems)
 npm run build:studio
-npm run build:dashboard
 npm run build:website
 
 # Contract + Monorepo + Full Python test suite

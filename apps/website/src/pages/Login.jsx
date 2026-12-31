@@ -57,10 +57,10 @@ function AuthAccountCard({ initialMode }) {
           A
         </div>
         <h1 className="font-serif text-3xl font-bold text-pearl-text dark:text-white">
-          {account ? "Workspace Account & Settings" : mode === "register" ? "Create Workspace Account" : "Sign In to Creator Engine"}
+          {account ? "Workspace Account & Settings" : "Local / Demo Operator Sign In"}
         </h1>
         <p className="text-xs text-pearl-muted dark:text-obsidian-muted">
-          Argon2id-secured authentication against your local FastAPI backend (<code className="font-mono">127.0.0.1:8000</code>).
+          Public self-registration is disabled. Sign in with a locally provisioned operator account against <code className="font-mono">127.0.0.1:8000</code>.
         </p>
       </div>
 
@@ -163,15 +163,9 @@ function AuthAccountCard({ initialMode }) {
 
           <div className="pt-1 flex items-center justify-between text-xs text-pearl-muted dark:text-obsidian-muted">
             <span className="inline-flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5 text-pearl-sienna dark:text-obsidian-sand" /> Local SQLite Auth</span>
-            {mode === "login" ? (
-              <Link to="/signup" onClick={() => setMode("register")} className="text-pearl-accent dark:text-obsidian-sand font-semibold hover:underline">
-                Create Account
-              </Link>
-            ) : (
-              <Link to="/login" onClick={() => setMode("login")} className="text-pearl-accent dark:text-obsidian-sand font-semibold hover:underline">
-                Sign In Instead
-              </Link>
-            )}
+            <Link to="/contact" className="text-pearl-accent dark:text-obsidian-sand font-semibold hover:underline">
+              Request a Private Demo
+            </Link>
           </div>
         </form>
       )}

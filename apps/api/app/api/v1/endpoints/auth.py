@@ -68,6 +68,19 @@ def create_jwt(user_id: str, email: str, expires_delta: Optional[timedelta] = No
 
 @router.post("/register", response_model=APIResponse[AuthTokenResponse], summary="Register New Creator Account")
 async def register(req: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    import os
+    env_flag = os.getenv("ALLOW_PUBLIC_REGISTRATION")
+    registration_enabled = (
+        env_flag.lower() in ("true", "1")
+        if env_flag is not None
+        else settings.ALLOW_PUBLIC_REGISTRATION
+    )
+    if not registration_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public self-registration is disabled. Provision an operator locally using scripts/create_operator.py.",
+        )
+
     normalized_email = req.email.strip().lower()
     _enforce_auth_rate_limit(request, normalized_email)
 

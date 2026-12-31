@@ -18,7 +18,7 @@ from starlette.responses import JSONResponse
 
 
 _BUCKET_LIMITS: Dict[str, Tuple[int, float]] = {
-    "auth": (40, 60.0),
+    "auth": (15, 60.0),
     "providers_live": (45, 60.0),
     "external_assets": (45, 60.0),
     "upload_import": (60, 60.0),
@@ -144,6 +144,8 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if path.startswith("/api/") and not path.endswith("/openapi.json"):
+            response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         if remaining is not None:
             response.headers.setdefault("X-RateLimit-Remaining", str(remaining))
         return response

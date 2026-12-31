@@ -21,24 +21,22 @@ class Settings(BaseModel):
     AUTH_ISSUER: str = os.getenv("AUTH_ISSUER", "unierax-creator-engine")
     AUTH_AUDIENCE: str = os.getenv("AUTH_AUDIENCE", "authenticated")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+    ALLOW_PUBLIC_REGISTRATION: bool = os.getenv("ALLOW_PUBLIC_REGISTRATION", "false").lower() in ("true", "1")
 
     # Bindings (localhost default for pre-acquisition security)
     API_HOST: str = os.getenv("API_HOST", "127.0.0.1")
     API_PORT: int = int(os.getenv("API_PORT", "8000"))
 
-    # CORS
+    # CORS (explicit included surfaces only: Website :3000 and Studio :3002)
     ALLOWED_ORIGINS: List[str] = [
         orig.strip()
         for orig in os.getenv(
             "ALLOWED_ORIGINS",
-            "http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003,http://127.0.0.1:3000,http://127.0.0.1:3001,http://127.0.0.1:3002,http://127.0.0.1:3003",
+            "http://localhost:3000,http://localhost:3002,http://127.0.0.1:3000,http://127.0.0.1:3002",
         ).split(",")
         if orig.strip()
     ]
-    CORS_ORIGIN_REGEX: str = os.getenv(
-        "CORS_ORIGIN_REGEX",
-        r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-    )
+    CORS_ORIGIN_REGEX: str = os.getenv("CORS_ORIGIN_REGEX", "")
 
     # Database
     DATABASE_URL: str = os.getenv(

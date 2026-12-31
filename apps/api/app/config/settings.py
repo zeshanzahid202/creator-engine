@@ -1,6 +1,6 @@
 import os
 from typing import List, Set
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 _KNOWN_INSECURE_SECRETS: Set[str] = {
     "",
@@ -21,7 +21,9 @@ class Settings(BaseModel):
     AUTH_ISSUER: str = os.getenv("AUTH_ISSUER", "unierax-creator-engine")
     AUTH_AUDIENCE: str = os.getenv("AUTH_AUDIENCE", "authenticated")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
-    ALLOW_PUBLIC_REGISTRATION: bool = os.getenv("ALLOW_PUBLIC_REGISTRATION", "false").lower() in ("true", "1")
+    ALLOW_PUBLIC_REGISTRATION: bool = Field(
+        default_factory=lambda: os.getenv("ALLOW_PUBLIC_REGISTRATION", "false").lower() in ("true", "1")
+    )
 
     # Bindings (localhost default for pre-acquisition security)
     API_HOST: str = os.getenv("API_HOST", "127.0.0.1")

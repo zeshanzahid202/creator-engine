@@ -73,6 +73,10 @@ export function Contact() {
             <Button type="submit" variant="ai" className="w-full">
               <Send className="w-4 h-4 mr-1.5" /> Request a Private Demo
             </Button>
+            <p className="text-[11px] text-center text-pearl-muted dark:text-obsidian-muted leading-relaxed pt-1">
+              Static local preview only — submitting this form does not transmit, store, or process
+              your message, and no account is created.
+            </p>
           </form>
         )}
       </div>

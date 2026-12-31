@@ -56,8 +56,10 @@ export function Pricing() {
           </h1>
           <p style={{ marginTop: 16, maxWidth: 680, fontSize: 15, lineHeight: 1.65, color: "var(--dw-muted)" }}>
             Creator Engine is evaluated as an exclusive one-buyer buyout — not a public subscription
-            SaaS. There are no active plans, trials, discounts, or payment flows. UniEraX and all
-            other UniEraX products are excluded from the deal.
+            SaaS. There are no public prices, active plans, trials, discounts, or payment flows.
+            Handover support is <strong>14 days from handover, up to 8 hours total</strong>, limited
+            to handover questions and defects within the included perimeter. UniEraX and all other
+            UniEraX products are excluded from the deal.
           </p>
         </div>
       </section>

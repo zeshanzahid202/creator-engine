@@ -74,7 +74,16 @@ git checkout chore/phase7-buyer-demo-readiness
 
 ---
 
-## 6. Sign-Off (Leave Blank — Do Not Auto-Sign)
+## 6. Phase 9 Live Deployment Findings & Status (2027-01-01)
+
+- **Website:** `https://creator-engine-pi.vercel.app/` (currently returns `200` on `/`, `404` on deep links until latest `apps/website/vercel.json` + Phase 9 fixes are pushed/redeployed).
+- **Studio:** `https://creator-engine-studio.vercel.app/` (currently returns `200`; Phase 9 removes public **"Register Workspace"** toggle and adds real `${API_BASE}/health` Online/Offline status banner).
+- **Backend API (`apps/api`):** **BLOCKED** for zero-card cloud hosting — Railway, Render (requested `$1` verification card even on Free), and Hugging Face Docker Spaces (`PRO` paid plan) all blocked cardless deployment. Vercel Serverless is unsuitable for persistent SQLite + uploads + FFmpeg worker. Full backend runs locally via `npm run dev:full`.
+- **Founder-approved terms:** Support = **14 days from handover, up to 8 hours total** (handover questions & defects in included perimeter only); **NO public price** on website (internal target/ask kept strictly private outside public website).
+
+---
+
+## 7. Sign-Off (Leave Blank — Do Not Auto-Sign)
 
 - **Founder (Zeshan Zahid):** ___________________________ Date: ____________
 - **Buyer Technical Reviewer:** __________________________ Date: ____________

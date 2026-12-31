@@ -13,7 +13,6 @@ export function Navbar() {
     { label: "Templates", path: "/showcase" },
     { label: "Docs", path: "/docs" },
     { label: "Download", path: "/download" },
-    { label: "Local Auth", path: "/login" },
   ];
 
   return (

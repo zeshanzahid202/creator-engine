@@ -121,6 +121,10 @@ const API_BASE =
   (typeof import.meta !== "undefined" && import.meta.env && import.meta.env.VITE_API_URL) ||
   "http://127.0.0.1:8000/api/v1";
 
+const ALLOW_PUBLIC_REGISTRATION =
+  typeof import.meta !== "undefined" &&
+  Boolean(import.meta.env && import.meta.env.VITE_ALLOW_PUBLIC_REGISTRATION === "true");
+
 const TOKEN_STORAGE_KEY = "ce_studio_access_token";
 
 const VALID_STUDIO_TABS: readonly StudioTab[] = [
@@ -197,6 +201,28 @@ export function App(): React.ReactElement {
   const [projectSearch, setProjectSearch] = useState("");
   const [hydrating, setHydrating] = useState(Boolean(token));
   const [authVerified, setAuthVerified] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<"checking" | "online" | "offline">("checking");
+
+  useEffect(() => {
+    let active = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    fetch(`${API_BASE.replace(/\/$/, "")}/health`, { signal: ctrl.signal })
+      .then((r) => {
+        if (!active) return;
+        setBackendStatus(r.ok ? "online" : "offline");
+      })
+      .catch(() => {
+        if (!active) return;
+        setBackendStatus("offline");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      active = false;
+      ctrl.abort();
+      clearTimeout(timer);
+    };
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -749,19 +775,32 @@ export function App(): React.ReactElement {
             </button>
           </div>
           <p style={{ margin: 0, fontSize: 13, color: "var(--ce-muted)", lineHeight: 1.5 }}>
-            Sign in with your Argon2id workspace credentials to unlock SceneGraph v1.0, BrandDNA governance, WaveSurfer audio mastering, NLE video timelines, and 15 purpose-built studios.
+            Private demo / operator sign-in. Public self-registration is disabled by default —
+            provision an operator locally via <code className="ce-mono">scripts/create_operator.py</code>.
           </p>
-          {notice && <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"}>{notice.msg}</div>}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" className={`ce-btn ${authMode === "login" ? "ce-btn-primary" : ""}`} onClick={() => setAuthMode("login")}>
-              Sign In
-            </button>
-            <button type="button" className={`ce-btn ${authMode === "register" ? "ce-btn-primary" : ""}`} onClick={() => setAuthMode("register")}>
-              Register Workspace
-            </button>
+          <div
+            className={backendStatus === "online" ? "ce-banner-ok" : "ce-banner-err"}
+            style={{ fontSize: 12, padding: "8px 10px" }}
+          >
+            {backendStatus === "checking"
+              ? "Checking backend API health..."
+              : backendStatus === "online"
+                ? `Backend Online (${API_BASE})`
+                : `Backend Offline — no live FastAPI server reachable at ${API_BASE}. Run local 'npm run dev:full' for full persistence.`}
           </div>
+          {notice && <div className={notice.isError ? "ce-banner-err" : "ce-banner-ok"}>{notice.msg}</div>}
+          {ALLOW_PUBLIC_REGISTRATION && (
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="button" className={`ce-btn ${authMode === "login" ? "ce-btn-primary" : ""}`} onClick={() => setAuthMode("login")}>
+                Sign In
+              </button>
+              <button type="button" className={`ce-btn ${authMode === "register" ? "ce-btn-primary" : ""}`} onClick={() => setAuthMode("register")}>
+                Register Workspace
+              </button>
+            </div>
+          )}
           <form onSubmit={handleAuthSubmit} style={{ display: "grid", gap: 10 }}>
-            {authMode === "register" && (
+            {ALLOW_PUBLIC_REGISTRATION && authMode === "register" && (
               <div>
                 <label className="ce-label" htmlFor="ce-auth-fullname">Full Name</label>
                 <input id="ce-auth-fullname" className="ce-input" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} required />

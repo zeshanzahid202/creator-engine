@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Film, Play, Scissors, Layers, Sliders, Volume2, Move, ArrowRight } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
 
@@ -27,9 +28,9 @@ export function Editor() {
             <span className="text-pearl-muted dark:text-obsidian-muted">Autosaved</span>
           </div>
           <div className="flex items-center gap-2">
-            <a href="http://localhost:3001/editor">
-              <Button size="sm" variant="ai">Launch Editor Studio</Button>
-            </a>
+            <Link to="/contact">
+              <Button size="sm" variant="ai">Request a Private Demo</Button>
+            </Link>
           </div>
         </div>
 

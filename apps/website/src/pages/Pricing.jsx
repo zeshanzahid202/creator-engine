@@ -50,14 +50,14 @@ export function Pricing() {
     <div className="dw-page">
       <section className="dw-band" style={{ borderBottom: "1px solid var(--dw-border)" }}>
         <div className="dw-container">
-          <div className="dw-kicker">Pricing Status · Not Finalized</div>
+          <div className="dw-kicker">Exclusive Buyout Candidate · No Public Pricing</div>
           <h1 className="dw-h2" style={{ fontSize: "clamp(2.4rem, 5vw, 4.2rem)", marginTop: 12 }}>
-            Plans Are <span style={{ color: "var(--dw-accent)" }}>Proposed</span> — No Pricing Set Yet.
+            No Public <span style={{ color: "var(--dw-accent)" }}>Pricing</span> or Checkout.
           </h1>
           <p style={{ marginTop: 16, maxWidth: 680, fontSize: 15, lineHeight: 1.65, color: "var(--dw-muted)" }}>
-            The founder has not approved commercial pricing, subscriptions, or trial terms. This
-            page outlines proposed tier scopes only — zero prices, discounts, or payment flows are
-            active.
+            Creator Engine is evaluated as an exclusive one-buyer buyout — not a public subscription
+            SaaS. There are no active plans, trials, discounts, or payment flows. UniEraX and all
+            other UniEraX products are excluded from the deal.
           </p>
         </div>
       </section>
@@ -100,11 +100,11 @@ export function Pricing() {
           </div>
 
           <div className="dw-cta-row" style={{ marginTop: 36 }}>
-            <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-primary">
-              Launch Local Workspace <ArrowRight className="w-4 h-4" />
-            </a>
-            <Link to="/contact" className="dw-btn">
-              Contact About Licensing
+            <Link to="/contact" className="dw-btn dw-btn-primary">
+              Request a Private Demo <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link to="/features" className="dw-btn">
+              Review Module Scope
             </Link>
           </div>
         </div>

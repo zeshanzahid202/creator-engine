@@ -12,9 +12,10 @@ export function Features() {
             Honest Capabilities. <span style={{ color: "var(--dw-accent)" }}>One Local Graph.</span>
           </h1>
           <p style={{ marginTop: 16, maxWidth: 680, fontSize: 15, lineHeight: 1.65, color: "var(--dw-muted)" }}>
-            Creator Engine ships a Project Launcher plus 16 modules connected to 224 FastAPI v1
-            endpoint decorators and 38 SQLite tables. Current audit totals: 13 working, 4 partial
-            (04 AI Video, 12 Publishing, 13 Analytics, 15 Review &amp; Collab), 0 broken.
+            Creator Engine ships a Project Launcher plus 16 modules connected to 225 live FastAPI v1
+            operations across 24 endpoint files and 43 SQLite tables (42 app tables +{" "}
+            <code className="font-mono">alembic_version</code>). Current audit totals: 13 working, 4
+            partial (04 AI Video, 12 Publishing, 13 Analytics, 15 Review &amp; Collab), 0 broken.
           </p>
         </div>
       </section>

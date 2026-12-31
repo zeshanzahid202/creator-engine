@@ -22,7 +22,7 @@ const RAIL_ITEMS_LEFT = [
 ];
 
 const RAIL_ITEMS_RIGHT = [
-  "224 ENDPOINTS",
+  "225 API OPS",
   "16 MODULES + LAUNCHER",
   "TYPESCRIPT SDK",
   "PYTHON SDK",
@@ -100,14 +100,13 @@ export function Home() {
             </p>
 
             <div className="dw-cta-row">
-              <Link to="/download" className="dw-btn dw-btn-primary">
-                <Download className="w-4 h-4" />
-                <span>Desktop Package (RC)</span>
-              </Link>
-              <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-dark-ghost">
-                <span>Launch Local Studio</span>
+              <Link to="/contact" className="dw-btn dw-btn-primary">
+                <span>Request a Private Demo</span>
                 <ArrowRight className="w-4 h-4" />
-              </a>
+              </Link>
+              <Link to="/features" className="dw-btn dw-btn-dark-ghost">
+                <span>Explore 16 Modules</span>
+              </Link>
             </div>
 
             <div className="dw-fact-strip">
@@ -423,13 +422,14 @@ export function Home() {
           </div>
 
           <div className="dw-cta-row" style={{ marginTop: 36 }}>
-            <Link to="/download" className="dw-btn dw-btn-primary">
+            <Link to="/contact" className="dw-btn dw-btn-primary">
+              <span>Request a Private Demo</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link to="/download" className="dw-btn">
               <Download className="w-4 h-4" />
               <span>Inspect RC Download Status</span>
             </Link>
-            <a href={STUDIO_WEB_URL} className="dw-btn">
-              Open Local Studio <ArrowRight className="w-4 h-4" />
-            </a>
           </div>
         </div>
       </section>

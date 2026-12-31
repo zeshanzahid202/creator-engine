@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Sparkles, Video, Clock, TrendingUp, CheckCircle2, ArrowRight } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
 
@@ -32,19 +33,19 @@ export function CreatorSolutions() {
         </div>
         <div className="p-8 rounded-2xl bg-pearl-surface dark:bg-obsidian-surface border border-pearl-border dark:border-obsidian-border space-y-3">
           <Video className="w-8 h-8 text-obsidian-sand" />
-          <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Multi-Platform Publishing</h3>
+          <h3 className="font-heading text-xl font-bold text-pearl-text dark:text-white">Editorial Calendar (Partial)</h3>
           <p className="text-xs text-pearl-muted dark:text-obsidian-muted leading-relaxed">
-            Schedule approved clips directly across YouTube Shorts, TikTok, Instagram Reels, and LinkedIn from your calendar.
+            Plan approved clips in offline DAY/WEEK/MONTH views with .ICS export. Live OAuth publishing to external social platforms is gated until credentials are configured.
           </p>
         </div>
       </div>
 
       <div className="text-center pt-8">
-        <a href="http://localhost:3001">
+        <Link to="/contact">
           <Button variant="ai" size="lg">
-            Launch Solo Creator Studio
+            Request a Private Demo
           </Button>
-        </a>
+        </Link>
       </div>
     </div>
   );

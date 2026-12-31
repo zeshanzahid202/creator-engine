@@ -4,8 +4,8 @@ export const STUDIO_WEB_URL = "http://127.0.0.1:3002/";
 
 export const REAL_METRICS = [
   { value: "16+1", label: "Modules + Launcher", detail: "13 working · 4 partial · 0 broken" },
-  { value: "224", label: "API Endpoints", detail: "FastAPI v1 across 23 router files" },
-  { value: "38", label: "SQLite Tables", detail: "Local-first persistent storage" },
+  { value: "225", label: "API Operations", detail: "FastAPI v1 across 24 endpoint files" },
+  { value: "43", label: "SQLite Tables", detail: "42 app tables + alembic_version" },
   { value: "2", label: "Typed SDKs", detail: "TypeScript & Python client packages" },
 ];
 

@@ -8,12 +8,12 @@ export function Contact() {
   return (
     <div className="py-20 max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
       <div className="text-center">
-        <Badge variant="default" className="mb-3">Direct Support</Badge>
+        <Badge variant="default" className="mb-3">Exclusive Buyout Inquiry</Badge>
         <h1 className="font-heading text-4xl font-bold text-pearl-text dark:text-white">
-          Contact UniEraX Engineering
+          Request a Private Demo
         </h1>
         <p className="mt-2 text-sm text-pearl-muted dark:text-obsidian-muted">
-          Have questions regarding local hardware compatibility, agency onboarding, or custom deployments?
+          Creator Engine is available for exclusive one-buyer evaluation. UniEraX and other UniEraX products are not included in the deal.
         </p>
       </div>
 
@@ -21,9 +21,9 @@ export function Contact() {
         {submitted ? (
           <div className="text-center py-8 space-y-3">
             <CheckCircle2 className="w-12 h-12 text-pearl-sienna dark:text-obsidian-sand mx-auto" />
-            <h3 className="font-heading text-xl font-bold">Message Received</h3>
+            <h3 className="font-heading text-xl font-bold">Inquiry Captured Locally</h3>
             <p className="text-xs text-pearl-muted dark:text-obsidian-muted">
-              Our engineering team responds within one business day.
+              Note: this local preview form does not send email or call a backend server yet.
             </p>
           </div>
         ) : (
@@ -71,7 +71,7 @@ export function Contact() {
               />
             </div>
             <Button type="submit" variant="ai" className="w-full">
-              <Send className="w-4 h-4 mr-1.5" /> Send Inquiry
+              <Send className="w-4 h-4 mr-1.5" /> Request a Private Demo
             </Button>
           </form>
         )}

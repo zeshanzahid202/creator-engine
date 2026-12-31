@@ -19,10 +19,10 @@ export function DownloadCenter() {
           </p>
 
           <div className="dw-cta-row">
-            <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-primary">
-              <span>Launch Local Web Studio</span>
+            <Link to="/contact" className="dw-btn dw-btn-primary">
+              <span>Request a Private Demo</span>
               <ExternalLink className="w-4 h-4" />
-            </a>
+            </Link>
             <Link to="/docs" className="dw-btn">
               System Docs &amp; Setup Guide
             </Link>

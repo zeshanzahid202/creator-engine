@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Users, Briefcase, CheckSquare, Palette, Shield, ArrowRight } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
 
@@ -50,11 +51,11 @@ export function AgencySolutions() {
       </div>
 
       <div className="text-center pt-8">
-        <a href="http://localhost:3001/agency">
+        <Link to="/contact">
           <Button variant="primary" size="lg">
-            Explore Agency Workspace (Port 3001)
+            Request a Private Demo
           </Button>
-        </a>
+        </Link>
       </div>
     </div>
   );

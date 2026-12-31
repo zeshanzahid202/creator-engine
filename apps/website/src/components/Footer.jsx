@@ -18,7 +18,7 @@ export function Footer() {
             </div>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href={STUDIO_WEB_URL} className="dw-btn dw-btn-primary">Launch Local Studio</a>
+            <Link to="/contact" className="dw-btn dw-btn-primary">Request a Private Demo</Link>
             <Link to="/download" className="dw-btn dw-btn-dark-ghost">Windows RC Status</Link>
           </div>
         </div>
@@ -27,7 +27,7 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-obsidian-border">
           <div className="lg:col-span-1 space-y-4">
             <p className="text-sm text-obsidian-muted leading-relaxed">
-              Project Launcher + 16 studio modules over FastAPI (224 endpoints), SQLite (38 tables),
+              Project Launcher + 16 studio modules over FastAPI (225 live operations), SQLite (43 tables),
               TypeScript &amp; Python SDKs, and Electron.
             </p>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-mono border border-obsidian-border text-obsidian-sand">
@@ -51,7 +51,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-obsidian-muted">
               <li><Link to="/solutions/creators" className="hover:text-obsidian-text">For Creators</Link></li>
               <li><Link to="/solutions/agencies" className="hover:text-obsidian-text">For Agencies</Link></li>
-              <li><Link to="/pricing" className="hover:text-obsidian-text">Proposed Plans (TBD)</Link></li>
+              <li><Link to="/pricing" className="hover:text-obsidian-text">Acquisition Scope</Link></li>
               <li><Link to="/download" className="hover:text-obsidian-text">Desktop RC Package</Link></li>
             </ul>
           </div>
@@ -61,8 +61,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-obsidian-muted">
               <li><Link to="/docs" className="hover:text-obsidian-text">Technical Docs</Link></li>
               <li><Link to="/about" className="hover:text-obsidian-text">System Overview</Link></li>
-              <li><Link to="/login" className="hover:text-obsidian-text">Sign In</Link></li>
-              <li><Link to="/signup" className="hover:text-obsidian-text">Create Account</Link></li>
+              <li><Link to="/login" className="hover:text-obsidian-text">Local Workspace Auth</Link></li>
             </ul>
           </div>
 
@@ -78,7 +77,7 @@ export function Footer() {
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-obsidian-muted font-mono">
-          <div>© {new Date().getFullYear()} UniEraX Creator Engine · Local-First Architecture.</div>
+          <div>© {new Date().getFullYear()} Creator Engine · Exclusive buyout candidate (UniEraX &amp; other products excluded).</div>
           <div className="flex items-center gap-3">
             <span>FastAPI · SQLite · React · Electron</span>
             <span>·</span>

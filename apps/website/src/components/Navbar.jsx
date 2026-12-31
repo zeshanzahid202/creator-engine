@@ -13,8 +13,7 @@ export function Navbar() {
     { label: "Templates", path: "/showcase" },
     { label: "Docs", path: "/docs" },
     { label: "Download", path: "/download" },
-    { label: "Pricing", path: "/pricing" },
-    { label: "Account", path: "/login" },
+    { label: "Local Auth", path: "/login" },
   ];
 
   return (
@@ -56,19 +55,12 @@ export function Navbar() {
 
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
           <ThemeToggle />
-          <a
-            href={STUDIO_WEB_URL}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold border border-pearl-border dark:border-obsidian-border bg-pearl-surface dark:bg-obsidian-surface text-pearl-text dark:text-obsidian-text hover:border-obsidian-accent transition-colors"
-          >
-            <span>Launch Studio</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </a>
           <Link
-            to="/download"
+            to="/contact"
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text hover:bg-obsidian-accent-hover transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>RC Package</span>
+            <span>Request a Private Demo</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -97,11 +89,8 @@ export function Navbar() {
             </Link>
           ))}
           <div className="pt-2 flex flex-col gap-2">
-            <a href={STUDIO_WEB_URL} className="w-full text-center px-4 py-2 rounded-full text-sm font-semibold border border-pearl-border dark:border-obsidian-border">
-              Launch Studio
-            </a>
-            <Link to="/download" onClick={() => setMobileOpen(false)} className="w-full text-center px-4 py-2 rounded-full text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text">
-              RC Package
+            <Link to="/contact" onClick={() => setMobileOpen(false)} className="w-full text-center px-4 py-2 rounded-full text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text">
+              Request a Private Demo
             </Link>
           </div>
         </div>

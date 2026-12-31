@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Scissors, Sparkles, CheckCircle2, ArrowRight, ShieldCheck, Cpu } from "lucide-react";
 import { Badge, Button } from "@unierax/ui";
 
@@ -73,11 +74,11 @@ export function Clipping() {
             </div>
           </div>
           <div className="pt-4">
-            <a href="http://localhost:3001/clipping">
+            <Link to="/contact">
               <Button variant="ai" className="w-full">
-                Launch AI Clipping Studio (Port 3001)
+                Request a Private Demo
               </Button>
-            </a>
+            </Link>
           </div>
         </div>
       </div>

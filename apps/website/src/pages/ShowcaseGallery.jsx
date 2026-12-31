@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { ArrowRight, ExternalLink, Layers, Palette } from "lucide-react";
-
-const STUDIO_WEB_URL = "http://127.0.0.1:3002/";
+import { Link } from "react-router-dom";
+import { ArrowRight, Layers, Palette } from "lucide-react";
 
 const INDUSTRY_TEMPLATES = [
   { industry: "Luxury & Fashion", brand: "Maison", campaign: "Sérum Nocturne No. 09 Global Launch", formats: "1:1, 4:5, 9:16, 16:9", palette: "#FF4A1F / #B44A22 / #F4EEE3" },
@@ -42,13 +41,13 @@ export function ShowcaseGallery() {
           </p>
         </div>
 
-        <a
-          href={STUDIO_WEB_URL}
+        <Link
+          to="/contact"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-pearl-accent dark:bg-obsidian-accent text-obsidian-text shrink-0"
         >
-          <span>Open Templates in Studio</span>
-          <ExternalLink className="w-4 h-4" />
-        </a>
+          <span>Request a Private Demo</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -79,9 +78,9 @@ export function ShowcaseGallery() {
             <p className="text-xs text-pearl-muted dark:text-obsidian-muted">{t.campaign}</p>
             <div className="pt-2 border-t border-pearl-border dark:border-obsidian-border flex items-center justify-between text-[11px] font-mono">
               <span className="inline-flex items-center gap-1"><Palette className="w-3.5 h-3.5" /> {t.palette}</span>
-              <a href={STUDIO_WEB_URL} className="text-pearl-accent dark:text-obsidian-sand font-semibold inline-flex items-center gap-1 hover:underline">
-                Use Kit <ArrowRight className="w-3 h-3" />
-              </a>
+              <Link to="/contact" className="text-pearl-accent dark:text-obsidian-sand font-semibold inline-flex items-center gap-1 hover:underline">
+                Request Demo <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
           </div>
         ))}

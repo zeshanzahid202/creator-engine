@@ -28,7 +28,8 @@ export function DocsPage() {
             <li>CPU: Intel Core i5-8350U (4C/8T) or equivalent</li>
             <li>RAM: 8 GB system memory (minimum)</li>
             <li>Storage: 2 GB free disk space (+ exports folder)</li>
-            <li>Runtime: Node.js 18+ &amp; Python 3.11+ (or packaged Electron bundle)</li>
+            <li>Runtime: Node.js 20+ LTS, Python 3.11–3.14 &amp; host FFmpeg on PATH</li>
+            <li>API / DB: 225 live operations · 205 paths · 24 endpoint files · 43 SQLite tables</li>
           </ul>
         </div>
 
